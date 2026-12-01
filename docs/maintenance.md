@@ -13,7 +13,7 @@
 
 纯文档变更进行内容、链接和上传检查，不递增模组版本或覆盖安装包。仅规划或预览的任务按指定范围处理。不要把生成包、测试结果或本地工作指令加入提交。
 
-独立规划器回归可执行 `dotnet run --project validation/stage2/PlannerHarness/PlannerHarness.csproj`（需 .NET 9 SDK，无需启动游戏）。其余现场夹具依赖调用者准备的隔离世界与实际模组列表。
+独立规划器回归可执行 `dotnet run --project validation/stage2/PlannerHarness/PlannerHarness.csproj`（需 .NET 10 LTS SDK，无需启动游戏）。其余现场夹具依赖调用者准备的隔离世界与实际模组列表。
 
 ## 分层验证
 
@@ -61,7 +61,7 @@ try {
 
 玩家旅程通过 `AE2_PLAYER_JOURNEY` 和该脚本的 `journey` 模式启用。它依赖本地专用测试世界，源码仓库不包含这些存档。新机器不能直接假定可运行；先建立独立测试世界与临时角色，验证范围后再启用。不要用玩家原始世界补上缺失夹具。
 
-日志必须出现对应完成标记：`AE2 REGRESSION COMPLETE`、`AE2 UI REGRESSION COMPLETE`、`AE2 JOURNEY COMPLETE`；同时检查 `FAILED`、异常与夹具恢复记录。测试进程退出或模组菜单出现，都不等于测试通过。`validation/stage2/` 的独立 harness 是历史辅助输入，需检查当前 API、生成文件与 .NET 9 SDK，不替代本版真实 tML 检查。
+日志必须出现对应完成标记：`AE2 REGRESSION COMPLETE`、`AE2 UI REGRESSION COMPLETE`、`AE2 JOURNEY COMPLETE`；同时检查 `FAILED`、异常与夹具恢复记录。测试进程退出或模组菜单出现，都不等于测试通过。CI 在 .NET 10 上运行 `PlannerHarness`。同目录的 `BusHarness` 和 `CraftCommitHarness` 保留历史 .NET 9 配置。重现它们需要匹配的旧版模组源码。总线提取脚本匹配返回 `void` 的 `ExportInto`，合成测试桩使用旧版 `Job` 接口。当前源码分别改为返回 `long` 和读取 `Job.Paused`。
 
 ## 已知验证基线
 
