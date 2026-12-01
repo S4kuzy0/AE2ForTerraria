@@ -1,22 +1,26 @@
 using System;
+using System.Collections.Generic;
 using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.Localization;
 using Terraria.UI;
 
 namespace AE2ForTerraria.UI
 {
-	/// <summary>
-	/// 网络概览里的一行。
-	///
-	/// 以前一行是 4 个独立控件(两行 UIText + 一个占用条面板 + 一个隐形点击框),
-	/// 位置全靠绝对坐标算 —— 窗口一缩放就容易错位。现在整行自己画:
-	/// 左侧强调条 + 隔行底色 + 名字 + 构成色块 + 容量条 + 趋势三角形 + 严重度药丸。
-	/// </summary>
+	/// <summary>A selectable network summary in the network overview.</summary>
 	public sealed class UIOverviewRow : UIElement
 	{
+		public const int MinimumHeight = 78;
+		private const float BodyScale = .68f;
+		private const float NameScale = .82f;
+		private const float Gap = 10f;
+		private static readonly Item EmptyHover = new();
+
+		public bool InventoryKnown = true;
+		public long MaxTypes = -1;
 		public string Name = string.Empty;
 		public string Position = string.Empty;
 		public int Blocks;
@@ -52,13 +56,15 @@ namespace AE2ForTerraria.UI
 		};
 
 		private static string[] _labels;
+		private static GameCulture _labelCulture;
 
 		private static string[] Labels
 		{
 			get
 			{
-				if (_labels == null)
+				if (_labels == null || _labelCulture != Language.ActiveCulture)
 				{
+					_labelCulture = Language.ActiveCulture;
 					_labels = new[]
 					{
 						ModText.Get("LblDrives", "驱动器"),
@@ -113,164 +119,170 @@ namespace AE2ForTerraria.UI
 			return 1;
 		}
 
-		protected override void DrawSelf(SpriteBatch spriteBatch)
+		protected override void DrawSelf(SpriteBatch batch)
 		{
-			CalculatedStyle dims = GetDimensions();
-			var rect = dims.ToRectangle();
-			bool hover = ContainsPoint(Main.MouseScreen);
+			var rect = GetDimensions().ToRectangle();
+			bool hover = IsMouseHovering;
+			Color fill = Selected ? UITheme.BtnHot : hover ? UITheme.Btn : Striped ? UITheme.PanelAlt : UITheme.Panel;
+			UITheme.FillOutline(batch, rect, fill, Selected || hover ? UITheme.BorderHot : UITheme.WindowBorder);
+			if (Selected) UITheme.Fill(batch, new Rectangle(rect.X + 1, rect.Y + 1, 3, rect.Height - 2), UITheme.AccentHot);
 
-			// 斑马纹 + 选中底色 + 悬停提亮
-			if (Striped)
+			float left = rect.Left + 10, right = rect.Right - 10;
+			float width = right - left;
+			string name = (Name ?? string.Empty).ReplaceLineEndings(" ");
+			string position = Fit(Position, BodyScale, width * .4f);
+			float positionWidth = Measure(position, BodyScale);
+			string title = Fit(name, NameScale, width - positionWidth - (positionWidth > 0 ? Gap : 0));
+			float headerY = rect.Y + (InventoryKnown ? 3 : 12);
+			DrawText(batch, title, left, headerY, UITheme.Text, NameScale);
+			DrawText(batch, position, right - positionWidth, headerY + 2, UITheme.Muted);
+
+			if (!InventoryKnown)
 			{
-				UITheme.Fill(spriteBatch, rect, UITheme.Zebra);
+				string hint = ModText.Get("OverviewReadTerminal", "打开终端查看库存");
+				DrawText(batch, Fit(hint, BodyScale, width), left, rect.Y + 39, UITheme.TextDim);
+				if (hover) ShowHover(name + "  " + Position + "\n" + hint);
+				return;
 			}
 
-			if (Selected)
+			string kinds = ModText.Get("LabelKinds", "类");
+			string items = ModText.Get("LabelItems", "件");
+			string bytes = ModText.Get("LabelBytes", "字节");
+			string blocks = ModText.Get("LabelBlocks", "方块");
+			string counts = UIFormat.Count(Blocks) + " " + blocks
+				+ "  ·  " + UIFormat.Count(Types) + " " + kinds + "  ·  " + UIFormat.Count(Items) + " " + items;
+			string interval = TrendMinutes > 0 ? TrendMinutes + " " + ModText.Get("LblMinutes", "分钟") : string.Empty;
+			string trend = TrendMinutes > 0 ? interval + "   " + SignedCount(TrendBytes) + " " + bytes
+				+ "  " + SignedCount(TrendItems) + " " + items : string.Empty;
+			float trendRoom = width - Measure(counts, BodyScale) - Gap;
+			if (TrendMinutes > 0 && Measure(trend, BodyScale) > trendRoom)
+				trend = SignedCount(TrendItems) + " " + items + " / " + interval;
+			float trendWidth = Measure(trend, BodyScale);
+			DrawText(batch, Fit(counts, BodyScale, width), left, rect.Y + 23, UITheme.TextDim);
+			if (trendWidth > 0 && trendWidth <= trendRoom)
+				DrawText(batch, trend, right - trendWidth, rect.Y + 23, UITheme.Muted);
+
+			string capacity = CapacityCaption(kinds, bytes, out float ratio);
+			string caption = Fit(capacity, BodyScale, width);
+			DrawText(batch, caption, left, rect.Y + 40, UITheme.TextDim);
+			float barLeft = left + Measure(caption, BodyScale) + Gap;
+			if (ratio >= 0 && right - barLeft >= 30f)
+				UITheme.Bar(batch, new Rectangle((int)barLeft, rect.Y + 46, (int)(right - barLeft), 7),
+					ratio, UITheme.CapacityColor(ratio));
+
+			bool hasWarning = !string.IsNullOrEmpty(Warning);
+			if (hasWarning)
 			{
-				UITheme.FillRounded(spriteBatch, rect, UITheme.Accent * 0.22f, 3);
-				UITheme.Fill(spriteBatch, new Rectangle(rect.X, rect.Y + 2, 3, rect.Height - 4),
-					UITheme.Accent);
+				Color color = Severity >= 2 ? UITheme.Danger : UITheme.Warn;
+				UITheme.DrawDot(batch, (int)left + 3, rect.Y + 65, 3, color);
+				DrawText(batch, Fit(Warning, BodyScale, width - 13), left + 13, rect.Y + 57, color);
 			}
-			else if (hover)
+			else DrawComposition(batch, left, right, rect.Y + 57);
+
+			if (!hover) return;
+			float mouseY = Main.MouseScreen.Y - rect.Y;
+			if (mouseY < 22) ShowHover(name + "  " + Position);
+			else if (mouseY < 39)
 			{
-				UITheme.FillRounded(spriteBatch, rect,
-					UITheme.Blend(UITheme.Accent * 0.35f, UITheme.Accent * 0.5f, 0.5f), 3);
+				string exact = UIFormat.Exact(Blocks) + " " + blocks + "  ·  " + UIFormat.Exact(Types)
+					+ " " + kinds + "  ·  " + UIFormat.Exact(Items) + " " + items;
+				if (TrendMinutes > 0) exact += "\n" + interval + "   " + (TrendBytes >= 0 ? "+" : "")
+					+ UIFormat.Exact(TrendBytes) + " " + bytes + "  " + (TrendItems >= 0 ? "+" : "")
+					+ UIFormat.Exact(TrendItems) + " " + items;
+				ShowHover(exact);
 			}
-
-			float x = dims.X + 10f;
-			float y = dims.Y + 3f;
-			float right = dims.X + dims.Width - 10f;
-
-			float ratio = MaxBytes > 0 && MaxBytes != long.MaxValue
-				? MathHelper.Clamp(UsedBytes / (float)MaxBytes, 0f, 1f)
-				: 0f;
-
-			Color severityColor = Severity >= 2 ? UITheme.Danger : UITheme.Warn;
-
-			// —— 第一行:名字 + 坐标 / 方块 / 类 / 件 ——
-			if (Severity > 0)
-			{
-				UITheme.DrawDot(spriteBatch, (int)x + 3, (int)y + 7, 3, severityColor);
-				x += 12f;
-			}
-
-			Vector2 nameSize = Utils.DrawBorderString(spriteBatch, Name, new Vector2(x, y),
-				Selected ? UITheme.Text : UITheme.TextDim, 0.8f);
-
-			string meta = Position + "   " + Blocks + " " + ModText.Get("LabelBlocks", "方块")
-				+ "   " + Types + " " + ModText.Get("LabelKinds", "类")
-				+ "   " + UIFormat.Count(Items) + " " + ModText.Get("LabelItems", "件");
-
-			Utils.DrawBorderString(spriteBatch, meta,
-				new Vector2(x + nameSize.X + 10f, y + 1f), UITheme.Muted, 0.7f);
-
-			if (Severity > 0)
-			{
-				Vector2 warnSize = FontAssets.MouseText.Value.MeasureString(Warning) * 0.7f;
-				UITheme.DrawPill(spriteBatch, (int)(right - warnSize.X - 12f), (int)y - 1,
-					Warning, severityColor, 0.7f);
-			}
-
-			// —— 第二行:方块构成色块 + 趋势 ——
-			y = dims.Y + 18f;
-			x = dims.X + 10f;
-
-			float reserved = 0f;
-
-			if (TrendMinutes > 0)
-			{
-				string trend = (TrendBytes >= 0 ? "+" : "") + UIFormat.Count(TrendBytes)
-					+ " / " + (TrendItems >= 0 ? "+" : "") + TrendItems
-					+ "   " + TrendMinutes + " " + ModText.Get("LblMinutes", "分钟");
-
-				Vector2 trendSize = FontAssets.MouseText.Value.MeasureString(trend) * 0.7f;
-				reserved = trendSize.X + 22f;
-
-				bool up = TrendBytes >= 0;
-				Color trendColor = up ? UITheme.Ok : UITheme.Warn;
-
-				if (up)
-				{
-					UITheme.DrawTriangleUp(spriteBatch, (int)(right - trendSize.X - 12f), (int)y + 6,
-						trendColor);
-				}
-				else
-				{
-					UITheme.DrawTriangleDown(spriteBatch, (int)(right - trendSize.X - 12f), (int)y + 6,
-						trendColor);
-				}
-
-				Utils.DrawBorderString(spriteBatch, trend, new Vector2(right - trendSize.X, y + 1f),
-					trendColor, 0.7f);
-			}
-
-			if (Composition != null)
-			{
-				int hidden = 0;
-
-				for (int i = 0; i < Composition.Length && i < KindColors.Length; i++)
-				{
-					if (Composition[i] <= 0)
-					{
-						continue;
-					}
-
-					string entry = Labels[i] + " " + Composition[i];
-					Vector2 size = FontAssets.MouseText.Value.MeasureString(entry) * 0.7f;
-
-					// 放不下就不再往下画,末尾用「+N」收尾
-					if (x + 14f + size.X > right - reserved)
-					{
-						hidden++;
-						continue;
-					}
-
-					UITheme.DrawSwatch(spriteBatch, (int)x, (int)y + 3, KindColors[i], 7);
-					Utils.DrawBorderString(spriteBatch, entry, new Vector2(x + 11f, y + 1f),
-						UITheme.TextDim, 0.7f);
-
-					x += 14f + size.X + 12f;
-				}
-
-				if (hidden > 0)
-				{
-					Utils.DrawBorderString(spriteBatch, "+" + hidden, new Vector2(x, y + 1f),
-						UITheme.Muted, 0.7f);
-				}
-			}
-
-			// —— 第三行:容量条 ——
-			y = dims.Y + 33f;
-
-			if (MaxBytes == long.MaxValue)
-			{
-				Utils.DrawBorderString(spriteBatch, ModText.Get("LabelCapacity", "容量") + " · "
-					+ ModText.Get("LabelUsed", "已用") + " " + UIFormat.Count(UsedBytes) + " "
-					+ ModText.Get("LabelBytes", "字节") + " · " + ModText.Get("DigitalSingularityCapacity", "数字奇点"),
-					new Vector2(x, y), UITheme.TextDim, 0.7f);
-			}
-			else if (MaxBytes > 0)
-			{
-				string text = UIFormat.Count(UsedBytes) + " / " + UIFormat.Count(MaxBytes)
-					+ " " + ModText.Get("LabelBytes", "字节")
-					+ "  (" + (int)(ratio * 100f) + "%)";
-
-				Vector2 size = FontAssets.MouseText.Value.MeasureString(text) * 0.7f;
-				Color barColor = UITheme.CapacityColor(ratio);
-
-				UITheme.Bar(spriteBatch,
-					new Rectangle((int)x, (int)y + 2, Math.Max(60, (int)(right - x - size.X - 10f)), 7),
-					ratio, barColor);
-
-				Utils.DrawBorderString(spriteBatch, text,
-					new Vector2(right - size.X, y), ratio >= 0.95f ? UITheme.Danger : UITheme.TextDim,
-					0.7f);
-			}
+			else if (mouseY < 56) ShowHover(capacity);
 			else
 			{
-				Utils.DrawBorderString(spriteBatch, ModText.Get("StatusNoCapacity", "无容量"),
-					new Vector2(x, y), UITheme.Warn, 0.7f);
+				var details = new List<string>();
+				if (hasWarning) details.Add(Warning);
+				for (int i = 0; i < Math.Min(Composition?.Length ?? 0, KindColors.Length); i++)
+					if (Composition[i] > 0) details.Add(Labels[i] + " " + Composition[i]);
+				if (details.Count > 0) ShowHover(string.Join("\n", details));
 			}
+		}
+
+		private string CapacityCaption(string kinds, string bytes, out float ratio)
+		{
+			ratio = -1;
+			if (MaxTypes == long.MaxValue)
+				return ModText.Get("DigitalSingularityCapacity", "数字奇点") + "  ·  "
+					+ ModText.Get("LabelUsed", "已用") + " " + UIFormat.Count(Types) + " " + kinds;
+
+			bool finiteBytes = MaxBytes > 0 && MaxBytes < long.MaxValue;
+			long used = finiteBytes ? UsedBytes : Types;
+			long limit = finiteBytes ? MaxBytes : MaxTypes;
+			if (limit > 0)
+			{
+				ratio = Math.Clamp((float)used / limit, 0, 1);
+				return ModText.Get("LabelCapacity", "容量") + "  " + UIFormat.Count(used) + " / "
+					+ UIFormat.Count(limit) + " " + (finiteBytes ? bytes : kinds)
+					+ "  (" + (int)(ratio * 100) + "%)";
+			}
+			if (MaxTypes < 0 && MaxBytes == long.MaxValue)
+				return ModText.Get("LabelUsed", "已用") + " " + UIFormat.Count(UsedBytes) + " " + bytes;
+			return ModText.Get("StatusNoCapacity", "无容量");
+		}
+
+		private void DrawComposition(SpriteBatch batch, float left, float right, float y)
+		{
+			int length = Math.Min(Composition?.Length ?? 0, KindColors.Length);
+			int remaining = 0;
+			for (int i = 0; i < length; i++)
+				if (Composition[i] > 0) remaining++;
+			for (int i = 0; i < length; i++)
+			{
+				if (Composition[i] <= 0) continue;
+				string label = Labels[i] + " " + Composition[i];
+				float width = 11 + Measure(label, BodyScale);
+				float more = remaining > 1 ? Gap + Measure("+" + (remaining - 1), BodyScale) : 0;
+				if (left + width + more > right)
+				{
+					DrawText(batch, Fit("+" + remaining, BodyScale, right - left), left, y, UITheme.Muted);
+					break;
+				}
+				UITheme.DrawSwatch(batch, (int)left, (int)y + 5, KindColors[i], 6);
+				DrawText(batch, label, left + 11, y, UITheme.TextDim);
+				left += width + Gap;
+				remaining--;
+			}
+		}
+
+		private static string SignedCount(long value)
+		{
+			long magnitude = value == long.MinValue ? long.MaxValue : Math.Abs(value);
+			return (value < 0 ? "-" : "+") + UIFormat.Count(magnitude);
+		}
+
+		private static float Measure(string value, float scale)
+			=> string.IsNullOrEmpty(value) ? 0 : FontAssets.MouseText.Value.MeasureString(value).X * scale;
+
+		private static string Fit(string text, float scale, float width)
+		{
+			if (string.IsNullOrEmpty(text) || width <= 0) return string.Empty;
+			if (Measure(text, scale) <= width) return text;
+			const string ellipsis = "…";
+			if (Measure(ellipsis, scale) > width) return string.Empty;
+			int low = 0, high = text.Length;
+			while (low < high)
+			{
+				int mid = low + (high - low + 1) / 2;
+				if (Measure(text[..mid] + ellipsis, scale) <= width) low = mid;
+				else high = mid - 1;
+			}
+			if (low > 0 && char.IsHighSurrogate(text[low - 1])) low--;
+			return text[..low] + ellipsis;
+		}
+
+		private static void DrawText(SpriteBatch batch, string text, float x, float y, Color color, float scale = BodyScale)
+		{
+			if (!string.IsNullOrEmpty(text)) Utils.DrawBorderString(batch, text, new Vector2(x, y), color, scale);
+		}
+
+		private static void ShowHover(string text)
+		{
+			Main.HoverItem = EmptyHover;
+			Main.hoverItemName = text;
 		}
 	}
 }

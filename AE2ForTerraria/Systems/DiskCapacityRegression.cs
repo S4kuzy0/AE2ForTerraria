@@ -19,6 +19,7 @@ public static class DiskCapacityRegression
     public static void Run(Action<bool, string> check)
     {
         CheckVariants(check);
+        CheckMultiDeviceCraft(check);
         int[] tiers = { ModContent.ItemType<MEDisk1K>(), ModContent.ItemType<MEDisk4K>(),
             ModContent.ItemType<MEDisk16K>(), ModContent.ItemType<MEDisk64K>() };
         long[] capacities = { 32, 64, 128, 256 };
@@ -113,6 +114,51 @@ public static class DiskCapacityRegression
         check(!LegacyContentVisibility.IsHiddenFromCatalog(terminal)
             && Main.recipe.Take(Recipe.numRecipes).Any(r=>r!=null && !r.Disabled && r.createItem.type==terminal),
             "unified crafting terminal remains obtainable after hiding the legacy access terminal");
+    }
+
+    private static void CheckMultiDeviceCraft(Action<bool, string> check)
+    {
+        var wood = ItemKey.Crafted(ItemID.Wood);
+        var stone = ItemKey.Crafted(ItemID.StoneBlock);
+        var gel = ItemKey.Crafted(ItemID.Gel);
+        var source = new MEStorageUnitEntity { IsWhitelist = true, Filter = new() { wood.Type } };
+        source.Ledger.Restore(wood, 4);
+        var full = new MEStorageUnitEntity();
+        full.Ledger.MaxTypes = 1;
+        full.Ledger.Restore(gel, 8);
+        var small = new MEStorageUnitEntity();
+        small.Ledger.MaxAmountPerType = 2;
+        var spare = new MEStorageUnitEntity();
+        var units = new List<IMEStorage> { source, source, full, small, spare };
+        var consumed = new Dictionary<ItemKey, long> { [wood] = 5 };
+        var produced = new Dictionary<ItemKey, long> { [stone] = 4 };
+        int sourceVersion = source.Ledger.Version, fullVersion = full.Ledger.Version;
+
+        check(!StorageTransaction.TryApply(units, consumed, produced, out _, out var failure)
+            && failure == StorageTransactionFailure.IngredientsChanged
+            && source.Ledger.GetAmount(wood) == 4 && source.Ledger.Version == sourceVersion,
+            "a repeated storage reference cannot double the available ingredients or commit a partial withdrawal");
+
+        consumed[wood] = 3;
+        check(StorageTransaction.TryApply(units, consumed, produced, out _)
+            && source.Ledger.GetAmount(wood) == 1 && source.Ledger.GetAmount(stone) == 0
+            && small.Ledger.GetAmount(stone) == 2 && spare.Ledger.GetAmount(stone) == 2,
+            "multi-device craft respects the source partition and splits output in device order at the quantity limit");
+        check(full.Ledger.Version == fullVersion && full.Ledger.GetAmount(gel) == 8
+            && source.Ledger.Version == sourceVersion + 1 && small.Ledger.Version == 1 && spare.Ledger.Version == 1,
+            "only devices contributing ingredients or accepting output publish a new inventory revision");
+
+        consumed[wood] = 1;
+        produced[stone] = long.MaxValue;
+        sourceVersion = source.Ledger.Version;
+        int smallVersion = small.Ledger.Version, spareVersion = spare.Ledger.Version;
+        check(!StorageTransaction.TryApply(units, consumed, produced, out _, out failure)
+            && failure == StorageTransactionFailure.OutputRejected
+            && source.Ledger.GetAmount(wood) == 1 && source.Ledger.Version == sourceVersion
+            && small.Ledger.GetAmount(stone) == 2 && small.Ledger.Version == smallVersion
+            && spare.Ledger.GetAmount(stone) == 2 && spare.Ledger.Version == spareVersion
+            && full.Ledger.Version == fullVersion,
+            "a rejected multi-device output leaves every live quantity and inventory revision intact");
     }
 
     private static void CheckVariants(Action<bool,string> check)

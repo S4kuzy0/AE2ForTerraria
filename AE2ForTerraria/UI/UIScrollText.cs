@@ -3,107 +3,89 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.GameContent;
+using Terraria.GameContent.UI.Elements;
+using Terraria.GameInput;
 using Terraria.UI;
 
-namespace AE2ForTerraria.UI
+namespace AE2ForTerraria.UI;
+
+public sealed class UIScrollText : UIElement
 {
-	/// <summary>
-	/// 一块可以滚轮上下滚的纯文本(帮助页用)。
-	///
-	/// tML 的 UIText 不做裁剪 —— 内容超出框会直接画到框外面去。
-	/// 所以这里自己一行一行画,只画落在框里的那些行,滚轮往下滚 = 往后看。
-	/// </summary>
-	public sealed class UIScrollText : UIElement
-	{
-		private readonly List<string> _lines = new List<string>();
+    private const int TextInset = 10;
+    private const int ScrollbarSpace = 24;
+    private readonly UIScrollbar _scrollbar = new();
+    private readonly List<(string Text, bool Heading)> _lines = new();
+    private string[] _paragraphs = Array.Empty<string>();
+    private float _width = -1, _scale;
+    public float TextScale = .72f;
+    public float LineHeight = 19f;
+    public Color TextColor = UITheme.TextDim;
 
-		public float TextScale = 0.72f;
-		public float LineHeight = 19f;
-		public Color TextColor = UITheme.TextDim;
+    public UIScrollText()
+    {
+        _scrollbar.Left.Set(-18, 1);
+        _scrollbar.Top.Set(4, 0);
+        _scrollbar.Width.Set(14, 0);
+        _scrollbar.Height.Set(-8, 1);
+        Append(_scrollbar);
+    }
 
-		private int _scroll;
+    public void SetText(string text)
+    {
+        _paragraphs = (text ?? "").Replace("\r\n", "\n").Split('\n');
+        _width = -1;
+        _scrollbar.ViewPosition = 0;
+    }
 
-		public void SetText(string text)
-		{
-			_lines.Clear();
+    private void ArrangeLines()
+    {
+        var bounds = GetDimensions();
+        float width = Math.Max(1, bounds.Width - TextInset - ScrollbarSpace);
+        if (width != _width || _scale != TextScale)
+        {
+            _width = width;
+            _scale = TextScale;
+            _lines.Clear();
+            foreach (string paragraph in _paragraphs)
+            {
+                bool heading = paragraph.StartsWith("【") || paragraph.StartsWith("[");
+                foreach (var line in UITextWrap.Paragraph(paragraph, width, TextScale))
+                    _lines.Add((line, heading));
+            }
+        }
+        float visible = Math.Max(1, bounds.Height - TextInset * 2);
+        _scrollbar.SetView(visible, Math.Max(visible, _lines.Count * LineHeight));
+    }
 
-			if (!string.IsNullOrEmpty(text))
-			{
-				foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
-				{
-					_lines.Add(line);
-				}
-			}
+    public override void Update(GameTime time)
+    {
+        ArrangeLines();
+        base.Update(time);
+        if (!ContainsPoint(Main.MouseScreen)) return;
+        int wheel = PlayerInput.ScrollWheelDelta / 120;
+        if (wheel == 0) return;
+        _scrollbar.ViewPosition -= wheel * LineHeight * 2;
+        PlayerInput.ScrollWheelDelta = 0;
+        PlayerInput.LockVanillaMouseScroll("AE2ForTerraria");
+    }
 
-			_scroll = 0;
-		}
-
-		private int MaxScroll
-		{
-			get
-			{
-				float content = _lines.Count * LineHeight + 16f;
-				return Math.Max(0, (int)(content - GetDimensions().Height));
-			}
-		}
-
-		public override void Update(GameTime gameTime)
-		{
-			base.Update(gameTime);
-
-			if (!ContainsPoint(Main.MouseScreen))
-			{
-				return;
-			}
-
-			// 滚轮往下滚 = 往后看(和浏览器网格、Recipe Browser 一致)
-			int wheel = Terraria.GameInput.PlayerInput.ScrollWheelDelta / 120;
-
-			if (wheel == 0)
-			{
-				return;
-			}
-
-			_scroll = Math.Clamp(_scroll - wheel * (int)LineHeight * 2, 0, MaxScroll);
-			Terraria.GameInput.PlayerInput.ScrollWheelDelta = 0;
-			Terraria.GameInput.PlayerInput.LockVanillaMouseScroll("AE2ForTerraria");
-		}
-
-		protected override void DrawSelf(SpriteBatch spriteBatch)
-		{
-			CalculatedStyle dims = GetDimensions();
-			var box = dims.ToRectangle();
-
-			UITheme.FillRounded(spriteBatch, box, UITheme.PanelAlt * 0.9f, 4);
-			UITheme.Outline(spriteBatch, box, UITheme.Border);
-
-			float y = dims.Y + 8f - _scroll;
-			float left = dims.X + 10f;
-
-			foreach (string line in _lines)
-			{
-				if (y > dims.Y + dims.Height - 4f)
-				{
-					break;
-				}
-
-				if (y + LineHeight >= dims.Y + 4f && !string.IsNullOrEmpty(line))
-				{
-					Terraria.Utils.DrawBorderString(spriteBatch, line,
-						new Vector2(left, y), TextColor, TextScale);
-				}
-
-				y += LineHeight;
-			}
-
-			// 还有内容没露出来时,右下角给个小箭头
-			if (MaxScroll > 0)
-			{
-				UITheme.DrawTriangleDown(spriteBatch,
-					(int)(dims.X + dims.Width - 14f),
-					(int)(dims.Y + dims.Height - 16f), UITheme.Muted);
-			}
-		}
-	}
+    protected override void DrawSelf(SpriteBatch batch)
+    {
+        ArrangeLines();
+        var bounds = GetDimensions().ToRectangle();
+        UITheme.FillRounded(batch, bounds, UITheme.Panel, 4);
+        UITheme.Outline(batch, bounds, UITheme.Border);
+        float firstY = bounds.Y + TextInset - _scrollbar.ViewPosition;
+        int firstLine = Math.Max(0, (int)Math.Ceiling(_scrollbar.ViewPosition / LineHeight));
+        for (int i = firstLine; i < _lines.Count; i++)
+        {
+            float y = firstY + i * LineHeight;
+            if (y + LineHeight > bounds.Bottom - TextInset + 1) break;
+            var line = _lines[i];
+            if (line.Heading)
+                UITheme.Fill(batch, new Rectangle(bounds.X + 4, (int)y + 3, 2, 12), UITheme.Info);
+            Utils.DrawBorderString(batch, line.Text, new Vector2(bounds.X + TextInset, y),
+                line.Heading ? UITheme.Info : TextColor, TextScale);
+        }
+    }
 }

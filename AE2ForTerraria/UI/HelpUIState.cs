@@ -2,6 +2,7 @@ using System;
 using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent.UI.Elements;
+using Terraria.GameInput;
 using Terraria.UI;
 
 namespace AE2ForTerraria.UI
@@ -17,11 +18,11 @@ namespace AE2ForTerraria.UI
 		/// <summary>
 		/// 帮助正文的回退文案。**要和 Localization 里的 `UI.HelpBody` 保持一致** ——
 		/// 以前 hjson 有 5 段、代码里只有 2 段,漏翻的语言会看到残缺的帮助。
-		/// 行尽量短(40 个字以内),窄窗口下才不会顶出框。
 		/// </summary>
 		private const string HelpFallback =
 			"【搜索】\n"
-			+ "Tab 开物品浏览器 / O 网络概览 / P 打开绑定的终端\n"
+			+ "物品浏览器  {0}\n网络概览  {1}\n已绑定的远程终端  {2}\n"
+			+ "可在设置 → 控制中修改绑定。\n"
 			+ "中文 / 英文 / 全拼 / 拼音首字母都能搜\n"
 			+ "@模组名 = 只看这个模组的物品\n"
 			+ "← → Home End 移光标,Delete 删一个,Ctrl+A 全选\n"
@@ -35,7 +36,7 @@ namespace AE2ForTerraria.UI
             + "收藏树持续读取终端库存，只展开缺少材料；盔甲悬停查看套装效果\n"
             + "Shift + 滚轮横向查看深层分支；重复配方点击引用可跳转\n"
             + "历史保留最近十次浏览，重开先回目录，记录跨重启保存\n"
-			+ "排序按钮:默认 / 时间点 / 名称 / 最近查看\n"
+			+ "在排序菜单选择获取阶段、名称或物品属性，点箭头切换正序和倒序。\n"
 			+ "\n【窗口】\n"
 			+ "窗口的任意空位按住左键就能拖,不用非去抓边框\n"
 			+ "只拖右下角斜线缩放；其余边框移动，右上角重置布局\n"
@@ -49,7 +50,7 @@ namespace AE2ForTerraria.UI
 			+ "Shift + 左键  网格 = 取一整叠,背包格 = 存进网络\n"
 			+ "Alt + 左键    网格 = 收藏合成树，不取出物品\n"
 			+ "Ctrl + 左键   网格 = 加入多选,配合「取出选中」\n"
-			+ "M = 开关随身掉落磁铁(配置里另有总开关)\n"
+			+ "随身掉落磁铁开关  {3}（配置里另有总开关）\n"
 			+ "\n【网络】\n"
 			+ "维持库存 = 少于设定数量自动补货(格子上有青色角标)\n"
 			+ "驱动器 / 存储单元 / 存储总线都能设分区清单\n"
@@ -62,9 +63,9 @@ namespace AE2ForTerraria.UI
 		public override void OnInitialize()
 		{
 			InitWindow(Geometry, ModText.Get("BtnHelp", "? 帮助"));
-            _guide = new UIButton("终端入门", .75f);
+            _guide = new UIButton("", .75f, primary: true);
             _guide.OnLeftClick += (_, _) => UISystem.OpenGuide(GuidePage.Tutorial);
-            _goals = new UIButton("收藏目标 · 下一步", .75f);
+            _goals = new UIButton("", .75f);
             _goals.OnLeftClick += (_, _) => UISystem.OpenGuide(GuidePage.Goals);
             Window.Append(_guide); Window.Append(_goals);
 
@@ -75,8 +76,7 @@ namespace AE2ForTerraria.UI
 			_body = new UIScrollText();
 			Window.Append(_body);
 
-			_body.SetText(ModText.Get("HelpBody", HelpFallback));
-			_hint.SetText(ModText.Get("HelpHint", "滚轮上下翻;这篇帮助没有分页"));
+			RefreshText();
 
 			RequestLayout();
 		}
@@ -84,8 +84,23 @@ namespace AE2ForTerraria.UI
 		/// <summary>语言切换 / 重新打开时刷一遍正文。</summary>
 		public void RefreshText()
 		{
-			_body?.SetText(ModText.Get("HelpBody", HelpFallback));
-			_hint?.SetText(ModText.Get("HelpHint", "滚轮上下翻;这篇帮助没有分页"));
+			var mode = PlayerInput.UsingGamepad ? InputMode.XBoxGamepad : InputMode.Keyboard;
+			RefreshText(PlayerInput.CurrentProfile, mode);
+		}
+
+		internal void RefreshText(PlayerInputProfile profile, InputMode mode)
+		{
+			var bindings = profile != null && profile.InputModes.TryGetValue(mode, out var settings) ? settings.KeyStatus : null;
+			// Some menu and older profiles omit newly registered mod actions entirely.
+			string Binding(string action) => bindings != null && bindings.TryGetValue($"{nameof(AE2ForTerraria)}/{action}", out var keys)
+				&& keys is { Count: > 0 } ? string.Join(" / ", keys) : ModText.Get("UnboundKey", "未绑定");
+
+			_body.SetText(ModText.Format("HelpBody", HelpFallback,
+				Binding(AE2ForTerraria.SearchBinding), Binding(AE2ForTerraria.OverviewBinding),
+				Binding(AE2ForTerraria.RemoteBinding), Binding(AE2ForTerraria.MagnetBinding)));
+			_hint.SetText(ModText.Get("HelpHint", "聊天输入 /meguide 可直接打开终端入门"));
+			_guide.SetText(ModText.Get("GuideTutorial", "终端入门"), .75f, false);
+			_goals.SetText(ModText.Get("GuideFavoriteGoals", "收藏目标 · 下一步"), .75f, false);
 		}
 
 		protected override void ApplyLayout()

@@ -58,6 +58,7 @@ namespace AE2ForTerraria.UI
         private int _dropQuery, _rightType;
         private double _rightAt = -10;
         private UIButton _clearDrop;
+        private static string AllModsLabel => ModText.Get("SearchAllMods", "全部模组");
         private bool IsFavorite(int type) => BrowserFavorites.Contains(type, _category == Category.Npc);
 
 		// 搜索框完全自己做:一个面板当外框,一个 UIText 显示查询串。
@@ -72,7 +73,8 @@ namespace AE2ForTerraria.UI
 		
 		private UIButton _helpButton;
 		private UIText _status;
-		private UIText _statusHint;
+		private UIElement _emptyHost;
+		private UIButton _emptyAction;
 		private UIItemGrid _grid;
 		private UIGridScrollBar _scrollBar;
 
@@ -142,7 +144,7 @@ namespace AE2ForTerraria.UI
             Window.Append(_categories);
             _details = new UIBrowserDetails(Window);
             _details.FavoriteChanged = Refresh;
-            _modButton = new UIButton("全部模组");
+            _modButton = new UIButton(AllModsLabel);
             _modButton.OnLeftClick += (_, _) => ShowModMenu();
             Window.Append(_modButton);
             _filterButton = new UIButton("筛选");
@@ -248,14 +250,14 @@ namespace AE2ForTerraria.UI
 			_status.TextColor = UITheme.TextDim; _status.TextOriginX = 0;
 			Window.Append(_status);
 
-			// 状态拆两行:窗口拉到最小宽度时一整行必然溢出
-			_statusHint = new UIText(string.Empty, 0.7f, false);
-			_statusHint.TextColor = UITheme.Muted;
-			Window.Append(_statusHint);
-
-			// 状态文字那一块看起来就是空位,点它也能拖窗口
+			// Keep recovery above the grid and below any later menu or detail overlay.
+			_emptyHost = new UIElement { IgnoresMouseInteraction = true };
+			Window.Append(_emptyHost);
+			_emptyAction = new UIButton(string.Empty);
+			_emptyAction.Width.Set(0, 1);
+			_emptyAction.Height.Set(0, 1);
+			_emptyAction.OnLeftClick += (_, _) => RecoverEmptyResults();
 			AddDragTarget(_status);
-			AddDragTarget(_statusHint);
 
 			RequestLayout();
 		}
@@ -495,7 +497,8 @@ namespace AE2ForTerraria.UI
             float gridHeight = Math.Max(43, h - Pad - top);
             Place(_grid, Pad, top, inner - 12, gridHeight);
             Place(_scrollBar, w - Pad - 9, top, 9, Math.Min(gridHeight, Math.Max(12, h - 28 - top)));
-            _statusHint.Remove();
+            if (_emptyHost != null)
+                Place(_emptyHost, Pad + (inner - 12 - 150) / 2, top + (gridHeight - 28) / 2, 150, 28);
             // Cover the catalogue without rebuilding it, so returning keeps search and scroll.
             _details.SetBounds(Pad, SearchTop, inner, Math.Max(120, h - Pad - SearchTop));
             KeepResizeGripInFront();
@@ -759,7 +762,7 @@ namespace AE2ForTerraria.UI
 				if (owner != "ModLoader") owners.Add(owner);
 			}
 			_itemMods = owners.OrderBy(name => name == "Terraria" ? 0 : 1).ThenBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
-			if (_modFilter != null && !owners.Contains(_modFilter)) { _modFilter = null; _modButton.SetText("全部模组"); }
+			if (_modFilter != null && !owners.Contains(_modFilter)) { _modFilter = null; _modButton.SetText(AllModsLabel); }
 			_built = true;
 
 			// 一次性把「名字 / 全拼 / 首字母」算好,免得第一次按键卡一下。
@@ -771,7 +774,7 @@ namespace AE2ForTerraria.UI
 		private void ShowModMenu()
 		{
 			if (!_built) BuildLists();
-			UIChoiceMenu.Show(Window, _modButton, new[] { "全部模组" }.Concat(_itemMods).ToArray(),
+			UIChoiceMenu.Show(Window, _modButton, new[] { AllModsLabel }.Concat(_itemMods).ToArray(),
 				(index, label) => { _modFilter = index == 0 ? null : label; _modButton.SetText(label); Refresh(); });
 		}
 
@@ -891,7 +894,50 @@ namespace AE2ForTerraria.UI
             _grid.GroupIdentity = stage => Systems.StorageSystem.Progression?.GetTier(stage)?.Id ?? "unknown";
             _grid.GroupLabel = StageLabel; _grid.ProgressionTooltip = _grid.GroupOf != null;
             _grid.SetItems(_filtered);
+			UpdateEmptyAction();
 			UpdateStatus();
+		}
+
+		private bool HasCatalogFilters => _modFilter != null || _filter != 0 || _favoritesOnly
+			|| _dropQuery != 0 || _categories.Category != 0 || _categories.Child != 0;
+
+		private void UpdateEmptyAction()
+		{
+			bool hasQuery = !string.IsNullOrWhiteSpace(_query);
+			if (!_built || _filtered.Count != 0 || !hasQuery && !HasCatalogFilters)
+			{
+				_emptyHost.IgnoresMouseInteraction = true;
+				_emptyAction.Remove();
+				return;
+			}
+			_emptyAction.SetText(hasQuery ? ModText.Get("SearchClearQuery", "清除搜索词")
+				: ModText.Get("SearchClearFilters", "清除筛选"));
+			_emptyHost.IgnoresMouseInteraction = false;
+			if (_emptyAction.Parent == null) _emptyHost.Append(_emptyAction);
+		}
+
+		private void RecoverEmptyResults()
+		{
+			if (_filtered.Count != 0 || _emptyAction.Parent == null || _grid.InputBlocked?.Invoke() == true) return;
+			_typing = false;
+			ImeInput.Blur();
+			if (string.IsNullOrWhiteSpace(_query))
+			{
+				_modFilter = null;
+				_modButton.SetText(AllModsLabel);
+				_filter = 0;
+				_favoritesOnly = false;
+				_filterButton.Selected = false;
+				_dropQuery = 0;
+				_clearDrop.Remove();
+				if (_categories.Category != 0 || _categories.Child != 0) _categories.SetMode(_category == Category.Npc);
+				RequestLayout();
+			}
+			_query = string.Empty;
+			_caret = 0;
+			_selectAll = false;
+			UpdateSearchText();
+			Refresh();
 		}
 
         private int Direction(int value) => _sortDescending ? -Math.Sign(value) : value;
@@ -940,7 +986,8 @@ namespace AE2ForTerraria.UI
         }
         private void UpdateStatus()
         {
-            if (_status != null) _status.SetText(_filtered.Count == 0 ? "没有匹配结果" : "共 " + _filtered.Count + " 项");
+            if (_status != null) _status.SetText(_filtered.Count == 0 ? ModText.Get("SearchNoResults", "没有匹配结果")
+                : ModText.Format("SearchResultCount", "共 {0} 项", _filtered.Count));
         }
 	}
 

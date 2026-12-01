@@ -6,7 +6,6 @@ using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.UI;
 
 namespace AE2ForTerraria.UI;
@@ -117,6 +116,7 @@ internal sealed class UIGuideList : UIElement
     private float _width = -1;
     private int _height;
     private readonly Canvas _canvas;
+    private static int TextInset(GuideRow row) => row.Item > 0 || row.Npc > 0 || row.Satisfied.HasValue ? 28 : 10;
     internal UIGuideList()
     {
         OverflowHidden = true;
@@ -141,19 +141,10 @@ internal sealed class UIGuideList : UIElement
         _width = width; _layout.Clear(); _height = 0;
         foreach (var row in Rows)
         {
-            float available = Math.Max(24, width - 52);
+            float available = Math.Max(24, width - 9 - TextInset(row) - (row.Link == GuideLink.None ? 6 : 17));
             var lines = new List<string>();
             foreach (string paragraph in row.Text.Split('\n'))
-            {
-                string remaining = paragraph;
-                if (remaining.Length == 0) lines.Add("");
-                while (remaining.Length > 0)
-                {
-                    int count = remaining.Length;
-                    while (count > 1 && FontAssets.MouseText.Value.MeasureString(remaining[..count]).X * .64f > available) count--;
-                    lines.Add(remaining[..count]); remaining = remaining[count..];
-                }
-            }
+                lines.AddRange(UITextWrap.Paragraph(paragraph, available, .64f));
             int height = Math.Max(27, lines.Count * 18 + 10);
             _layout.Add((row, lines.ToArray(), _height, height)); _height += height + (row.Heading ? 4 : 1);
         }
@@ -184,6 +175,8 @@ internal sealed class UIGuideList : UIElement
                 bool hover = owner.ContainsPoint(Main.MouseScreen) && bounds.Contains(Main.MouseScreen.ToPoint());
                 if (entry.Row.Heading || entry.Row.Link != GuideLink.None)
                     UITheme.Fill(batch, bounds, hover && entry.Row.Link != GuideLink.None ? UITheme.BtnHot : UITheme.PanelAlt);
+                if (entry.Row.Heading)
+                    UITheme.Fill(batch, new Rectangle(bounds.X, y + 3, 2, bounds.Height - 6), UITheme.Info);
                 if (entry.Row.Item > 0 || entry.Row.Npc > 0)
                     UIBrowserDetails.DrawIcon(batch, entry.Row.Item, entry.Row.Npc, new Rectangle(bounds.X + 2, y + 2, 23, 23));
                 else if (entry.Row.Satisfied.HasValue)
@@ -192,9 +185,10 @@ internal sealed class UIGuideList : UIElement
                     UITheme.Fill(batch, new Rectangle(bounds.X + 20, y + 20, 5, 5), entry.Row.Satisfied.Value ? UITheme.Ok : UITheme.Warn);
                 Color color = entry.Row.Satisfied == false ? UITheme.Warn : entry.Row.Satisfied == true ? UITheme.Ok : entry.Row.Heading ? UITheme.Info : UITheme.Text;
                 for (int i = 0; i < entry.Lines.Length; i++)
-                    Utils.DrawBorderString(batch, entry.Lines[i], new Vector2(bounds.X + 28, y + 5 + i * 18), color, .64f);
+                    Utils.DrawBorderString(batch, entry.Lines[i], new Vector2(bounds.X + TextInset(entry.Row), y + 5 + i * 18), color, .64f);
                 if (entry.Row.Link != GuideLink.None)
                 {
+                    UITheme.DrawTriangle(batch, bounds.Right - 8, bounds.Center.Y, true, hover ? UITheme.Text : UITheme.Info);
                     owner._hits.Add((Rectangle.Intersect(bounds, area), entry.Row));
                     if (hover) Main.hoverItemName = "点击继续查看；返回可回到上一页";
                 }

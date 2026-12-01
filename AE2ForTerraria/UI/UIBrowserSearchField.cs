@@ -13,6 +13,9 @@ namespace AE2ForTerraria.UI;
 internal sealed class UIBrowserSearchField : UIElement
 {
     public string Text { get; private set; } = "";
+    public bool ShowMagnifier = true;
+    public string Placeholder;
+    public void SetText(string text) => Text = text ?? "";
     public Func<bool> Focused;
     public Action EndInput;
     private bool _wasFocused;
@@ -33,10 +36,10 @@ internal sealed class UIBrowserSearchField : UIElement
         var d = GetDimensions(); var rect = d.ToRectangle(); bool focused = Focused?.Invoke() == true;
         UITheme.FillRounded(batch, rect, UITheme.Field, 4);
         UITheme.Outline(batch, rect, focused ? UITheme.Accent : UITheme.Border);
-        UITheme.DrawMagnifier(batch, rect.X + 7, rect.Y + (rect.Height - 11) / 2, UITheme.Muted);
-        string text = Text.Length == 0 && !focused ? "搜索名称或拼音" : Text + (focused ? "|" : "");
-        while (text.Length > 1 && FontAssets.MouseText.Value.MeasureString(text).X * .85f > d.Width - 36) text = text.Substring(1);
-        Utils.DrawBorderString(batch, text, new Vector2(d.X + 27, d.Y + 6), Text.Length == 0 ? UITheme.Muted : UITheme.Text, .85f);
+        if (ShowMagnifier) UITheme.DrawMagnifier(batch, rect.X + 7, rect.Y + (rect.Height - 11) / 2, UITheme.Muted);
+        string text = Text.Length == 0 && !focused ? (Placeholder ?? ModText.Get("OverviewSearchName", "搜索名称或拼音")) : Text + (focused ? "|" : "");
+        while (text.Length > 1 && FontAssets.MouseText.Value.MeasureString(text).X * .85f > d.Width - (ShowMagnifier ? 36 : 16)) text = text.Substring(1);
+        Utils.DrawBorderString(batch, text, new Vector2(d.X + (ShowMagnifier ? 27 : 7), d.Y + (d.Height - 16) / 2), Text.Length == 0 ? UITheme.Muted : UITheme.Text, .85f);
     }
     public void DrawCandidates()
     {

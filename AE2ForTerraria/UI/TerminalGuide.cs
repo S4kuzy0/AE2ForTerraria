@@ -12,6 +12,22 @@ namespace AE2ForTerraria.UI;
 
 internal static class TerminalGuide
 {
+    // The authorized multiplayer inventory snapshot contains stock, not a complete device list.
+    private static bool HasLocalTopology => Main.netMode != NetmodeID.MultiplayerClient;
+
+    private static GuideRow StorageConnection()
+    {
+        if (!HasLocalTopology)
+        {
+            if (UISystem.ActiveNetworkContents?.Any(entry => entry.Value > 0) == true)
+                return new("存储连接：已从服务器读到库存。设备数量与容量请到设备处核对。", Link: GuideLink.Network, Satisfied: true);
+            return new("存储连接待检查：当前库存为空，设备数量与容量请到设备处核对。", Link: GuideLink.Network);
+        }
+        int count = UISystem.ActiveNetwork?.Count ?? 0;
+        return new(count > 0 ? $"存储连接：{count} 个设备" : "存储未连接：将终端与驱动器相邻放置或用电缆连通。",
+            Link: GuideLink.Network, Satisfied: count > 0);
+    }
+
     internal static List<GuideRow> Storage()
     {
         var rows = new List<GuideRow> { new("存取失败 · 逐项排查", Heading: true) };
@@ -23,10 +39,10 @@ internal static class TerminalGuide
             rows.Add(new("查看第一个终端教程", Link: GuideLink.Tutorial)); return rows;
         }
         rows.Add(new("网络读取：" + (UISystem.TerminalReadable ? "已就绪" : UISystem.TerminalAccessStatus), Satisfied: UISystem.TerminalReadable));
-        rows.Add(new("存取权限：" + (UISystem.TerminalCanUse ? "允许使用" : "需要网络所有者授予使用权限"), Satisfied: UISystem.TerminalCanUse));
         if (!UISystem.TerminalReadable) return rows;
-        var storage = UISystem.ActiveNetwork;
-        rows.Add(new("存储连接：" + (storage?.Count > 0 ? storage.Count + " 个设备" : "未连接；将终端与驱动器用电缆连通"), Satisfied: storage?.Count > 0));
+        rows.Add(new("存取权限：" + (UISystem.TerminalCanUse ? "允许使用" : "需要网络所有者授予使用权限"), Satisfied: UISystem.TerminalCanUse));
+        rows.Add(StorageConnection());
+        var storage = HasLocalTopology ? UISystem.ActiveNetwork : null;
         if (storage != null)
             foreach (var unit in storage)
             {
@@ -50,26 +66,32 @@ internal static class TerminalGuide
 
     internal static List<GuideRow> Tutorial()
     {
-        bool open = PinnedInventory.HasOpenTerminal && UISystem.TerminalReadable;
-        var terminal = open ? UISystem.ActiveCraftingTerminal : null;
-        var storage = open ? UISystem.ActiveNetwork : null;
-        var drives = storage?.OfType<MEDiskDriveEntity>().ToArray() ?? System.Array.Empty<MEDiskDriveEntity>();
+        bool open = PinnedInventory.HasOpenTerminal;
+        bool readable = open && UISystem.TerminalReadable;
+        var connection = readable ? StorageConnection()
+            : new GuideRow(open ? UISystem.TerminalAccessStatus : "待检查：请打开准备使用的终端。", Link: GuideLink.Storage);
+        bool? diskInstalled = readable && HasLocalTopology
+            ? UISystem.ActiveNetwork?.OfType<MEDiskDriveEntity>().Any(d => d.Disks.Any(i => i?.ModItem is MEStorageDisk && !i.IsAir)) == true : null;
+        var terminal = readable ? UISystem.ActiveCraftingTerminal : null;
+        bool? stationInstalled = terminal?.ConnectedStations().Any(i => i != null && WikiGuidance.Loaded(i.type) && i.createTile >= 0);
+        if (!HasLocalTopology && stationInstalled != true) stationInstalled = null;
         var rows = new List<GuideRow> { new("第一个终端 · 跟着做", Heading: true),
             new("可以边玩边打开本页。状态反映当前打开的终端；关闭终端后显示待检查，不会冒充已完成。"),
             new("准备：电缆、驱动器、磁盘、终端", Heading: true) };
         foreach (int type in new[] { ModContent.ItemType<MECable>(), ModContent.ItemType<MEDiskDrive>(),
             ModContent.ItemType<MEDisk1K>(), ModContent.ItemType<MECraftingTerminal>() })
             rows.Add(WikiGuidance.ItemLink(type, "查看当前配方与获取方法："));
-        rows.Add(new("第一步：放置并连接", Heading: true, Satisfied: open ? storage?.Count > 0 : null));
+        rows.Add(new("第一步：放置并连接", Heading: true, Satisfied: connection.Satisfied));
         rows.Add(new("把驱动器与终端相邻放置，或用连续电缆连接。右键终端，确认读取到存储设备。"));
         rows.Add(new("连接示意：驱动器 — 电缆 — 终端。可直接相邻；本模组不要求另接 MC 的电力或频道设备。"));
-        rows.Add(new(open ? "当前连接：" + (storage?.Count ?? 0) + " 个存储设备" : "待检查：请打开准备使用的终端。", Link: GuideLink.Storage));
-        rows.Add(new("第二步：给驱动器装盘", Heading: true, Satisfied: open ? drives.Any(d => d.Disks.Any(i => i != null && WikiGuidance.Loaded(i.type))) : null));
+        rows.Add(connection with { Link = GuideLink.Storage });
+        rows.Add(new("第二步：给驱动器装盘", Heading: true, Satisfied: diskInstalled));
         rows.Add(new("右键驱动器，将磁盘放入槽位。换盘前检查剩余容量；物品存在驱动器中，盘只增加容量。"));
+        if (readable && !HasLocalTopology) rows.Add(new("装盘状态待检查：请右键驱动器查看磁盘槽。"));
         rows.Add(new("查看连接与容量", Link: GuideLink.Storage));
-        rows.Add(new("第三步：存入一些材料", Heading: true, Satisfied: open ? UISystem.ActiveNetworkContents?.Any(p => p.Value > 0) == true : null));
+        rows.Add(new("第三步：存入一些材料", Heading: true, Satisfied: readable ? UISystem.ActiveNetworkContents?.Any(p => p.Value > 0) : null));
         rows.Add(new("打开终端，Shift＋左键背包物品存入；也可手持物品点击终端目录。目录左键拿起，放回背包。"));
-        rows.Add(new("第四步：安装工作站", Heading: true, Satisfied: terminal == null ? null : terminal.ConnectedStations().Any(i => i != null && WikiGuidance.Loaded(i.type) && i.createTile >= 0)));
+        rows.Add(new("第四步：安装工作站", Heading: true, Satisfied: stationInstalled));
         rows.Add(new("将工作台、熔炉等物品放进终端工作站槽；所需工作站随配方变化，查看配方检查页确认。"));
         rows.Add(WikiGuidance.ItemLink(ItemID.WorkBench, "从工作台开始："));
         rows.Add(new("第五步：检查并制作", Heading: true));

@@ -1364,6 +1364,69 @@ public sealed class UiRegressionSystem : ModSystem
     }
 
     private static string WindowLayoutTestPath => Path.Combine(Main.SavePath,"AE2-Validation","menu-layout-test.txt");
+
+    private void ValidateHelpControls()
+    {
+        var mode = Terraria.GameInput.InputMode.Keyboard;
+        var profile = new Terraria.GameInput.PlayerInputProfile("AE2 help regression");
+        profile.Initialize(Terraria.GameInput.PresetProfiles.Redigit);
+        var keys = profile.InputModes[mode].KeyStatus;
+        keys["AE2ForTerraria/OpenSearch"] = new() { "F7", "F8" };
+        keys["AE2ForTerraria/OpenNetworkOverview"] = new() { "F9" };
+        keys.Remove("AE2ForTerraria/OpenRemoteTerminal");
+        keys["AE2ForTerraria/ToggleMagnet"] = new();
+        foreach (var size in new[] { new Point(800, 600), new Point(1280, 720) })
+        {
+                SetViewport(size.X, size.Y, 1f);
+                var help = new HelpUIState(); help.Activate(); help.RefreshText(profile, mode);
+                help.FitToScreen(); help.Update(new GameTime());
+                var body = Field<UIScrollText>(help, "_body");
+                string text = string.Join("\n", Field<string[]>(body, "_paragraphs"));
+                string unbound = ModText.Get("UnboundKey", "未绑定");
+                string expected = Terraria.Localization.Language.GetTextValue("Mods.AE2ForTerraria.UI.HelpBody", "F7 / F8", "F9", unbound, unbound);
+                Assert(text == expected.Replace("\r\n", "\n") && !keys.ContainsKey("AE2ForTerraria/OpenRemoteTerminal")
+                    && keys["AE2ForTerraria/ToggleMagnet"].Count == 0,
+                    "help distinguishes assigned, missing and empty bindings without writing the input profile at " + size.X);
+                var scroll = Field<UIScrollbar>(body, "_scrollbar");
+                var lines = Field<List<(string Text, bool Heading)>>(body, "_lines");
+                float room = scroll.GetDimensions().X - body.GetDimensions().X - 10;
+                Assert(lines.Count > 0 && lines.All(line => Terraria.GameContent.FontAssets.MouseText.Value.MeasureString(line.Text).X * body.TextScale <= room),
+                    "wrapped help stays left of its scrollbar at " + size.X);
+                scroll.ViewPosition = float.MaxValue;
+                RenderProbe(help, "Help-controls-tail-" + size.X);
+                Assert(scroll.ViewPosition > 0 && Field<UIButton>(help, "_guide").Primary,
+                    "the final help section is reachable and the tutorial has a primary action at " + size.X);
+        }
+    }
+
+    private void ValidateRemoteTutorial()
+    {
+        int oldMode = Main.netMode;
+        var stockProperty = typeof(UISystem).GetProperty(nameof(UISystem.ActiveNetworkContents));
+        var oldStock = UISystem.ActiveNetworkContents;
+        var read = (TerminalReadState)typeof(UISystem).GetField("TerminalRead", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null);
+        try
+        {
+            Main.netMode = NetmodeID.MultiplayerClient;
+            read.Begin(UISystem.ActiveTerminalPos);
+            Assert(!TerminalGuide.Storage().Any(row => row.Text.Contains("授予使用权限")),
+                "a pending inventory read is not reported as a denied write permission");
+            read.Apply(read.Position, read.Epoch, NetworkRegistry.LevelReadOnly);
+            stockProperty!.SetValue(null, new Dictionary<ItemKey, long>());
+            var tutorial = TerminalGuide.Tutorial();
+            Assert(tutorial.Single(row => row.Text.Contains("第一步")).Satisfied == null
+                && tutorial.Single(row => row.Text.Contains("第二步")).Satisfied == null
+                && !TerminalGuide.Storage().Any(row => row.Text.Contains("类别占用")),
+                "empty remote stock does not imply a disconnected network, an empty drive or a locally cached capacity");
+            stockProperty.SetValue(null, new Dictionary<ItemKey, long> { [ItemKey.Crafted(ItemID.Wood)] = 1 });
+            tutorial = TerminalGuide.Tutorial();
+            Assert(tutorial.Single(row => row.Text.Contains("第一步")).Satisfied == true
+                && tutorial.Single(row => row.Text.Contains("第二步")).Satisfied == null,
+                "authorized remote stock proves a connection without claiming a disk was installed");
+        }
+        finally { read.Reset(); Main.netMode = oldMode; stockProperty!.SetValue(null, oldStock); }
+    }
+
     private void ValidateWikiGuidance()
     {
         using var preferences = BrowserPreferences.Isolate(Path.Combine(Main.SavePath, "AE2-Validation", "wiki-" + Guid.NewGuid().ToString("N")));
@@ -1374,6 +1437,16 @@ public sealed class UiRegressionSystem : ModSystem
         var restoreViewport = CaptureViewport();
         try
         {
+            ValidateHelpControls();
+            UISystem.Interface.SetState(null);
+            UISystem.OverlayInterface.SetState(null);
+            Assert(CommandLoader.GetHelp(CommandType.Chat).Any(entry => entry.Item1 == "meguide" && entry.Item2.Length > 0),
+                "the no-equipment tutorial command is listed in tModLoader chat help");
+            ModContent.GetInstance<MEGuideCommand>().Action(null, "/meguide", Array.Empty<string>());
+            Assert(UISystem.OverlayInterface.CurrentState is GuideUIState starter
+                && starter.Rows.Any(row => row.Text.Contains("第一步") && row.Satisfied == null)
+                && !PinnedInventory.HasOpenTerminal, "chat opens the tutorial before the first network exists");
+            UISystem.Close();
             var terminal = NewTerminal(TerminalViewMode.Craft);
             typeof(UISystem).GetProperty(nameof(UISystem.TerminalState))!.SetValue(null, terminal);
             UISystem.Interface.SetState(terminal);
@@ -1381,6 +1454,7 @@ public sealed class UiRegressionSystem : ModSystem
             var stationSets = UISystem.GetStationHosts().Select(host => (host.Stations, Original: host.Stations.ToArray())).ToArray();
             var drive = UISystem.ActiveNetwork.OfType<MEDiskDriveEntity>().First();
             var originalDisk = drive.Disks[0];
+            ValidateRemoteTutorial();
             try
             {
                 foreach (var host in stationSets)
@@ -1472,6 +1546,75 @@ public sealed class UiRegressionSystem : ModSystem
         }
     }
 
+    private void RenderMaintenanceComparison(RegressionWorld world)
+    {
+        var restoreViewport = CaptureViewport();
+        var overview = new NetworkOverviewUIState();
+        var help = new HelpUIState();
+        void Large(int type, int x, int y)
+        {
+            for (int dx = 0; dx < 2; dx++)
+                for (int dy = 0; dy < 2; dy++)
+                    world.SetTile(x + dx, y + dy, type, (short)(dx * 18), (short)(dy * 18));
+        }
+        try
+        {
+            int terminalType = ModContent.TileType<MECraftingTerminalTile2x2>();
+            int driveType = ModContent.TileType<MEDiskDriveTile2x2>();
+            world.Place(new MECraftingTerminalEntity(), terminalType, 30, 30);
+            Large(terminalType, 30, 30);
+            var drive = world.Place(new MEDiskDriveEntity(), driveType, 32, 30);
+            Large(driveType, 32, 30);
+            world.Place(new MEDiskDriveEntity(), driveType, 54, 48);
+            Large(driveType, 54, 48);
+            drive.Disks[0] = new Item(ModContent.ItemType<MEDisk1K>()); drive.RefreshCapacity();
+            drive.Ledger.Insert(ItemKey.Crafted(ItemID.Wood), 321);
+            drive.Ledger.Insert(ItemKey.Crafted(ItemID.Gel), 37);
+            NetworkRegistry.SetName(MENetwork.CanonicalAnchor(MENetwork.Collect(30, 30)), "基地仓库");
+            NetworkRegistry.SetName(MENetwork.CanonicalAnchor(MENetwork.Collect(54, 48)), "矿区中转站");
+            Assert(MENetwork.CollectAllNetworks().Count == 2 && drive.Ledger.StoredTotalAmount == 358,
+                "comparison scene contains two networks and exactly 358 items");
+            SetViewport(1280, 720, 1f);
+            foreach (var state in new MovableWindowState[] {overview, help})
+            {
+                state.Activate();
+                foreach (var size in new[] { new Point(475, 350), new Point(720, 460) })
+                {
+                    state.Layout.W = size.X; state.Layout.H = size.Y;
+                    state.Layout.X = (1280 - size.X) / 2; state.Layout.Y = (720 - size.Y) / 2;
+                    state.FitToScreen(); state.Recalculate();
+                    if (state == overview) overview.RefreshNetworks(); else help.RefreshText();
+                    for (int i = 0; i < 12; i++)
+                        state.Update(new GameTime(TimeSpan.FromSeconds(1 + i / 60.0), TimeSpan.FromSeconds(1.0 / 60)));
+                    if (state == overview)
+                    {
+                        var rows = Field<List<UIElement>>(overview, "_spawned").OfType<UIOverviewRow>().ToList();
+                        Assert(rows.Count == 2 && rows[0].Blocks == 2 && rows[0].Items == 358
+                            && rows[0].MaxTypes == 32 && rows[0].Composition[0] == 1 && rows[0].Composition[2] == 1
+                            && rows[0].Warning == "" && rows[1].MaxTypes == 0 && rows[1].Warning.Contains(ModText.Get("OverviewInsertDisk", "")),
+                            "overview distinguishes an integrated 2x2 terminal, a finite type disk and an empty drive at " + size.X);
+                    }
+                    RenderProbe(state, (state == overview ? "Overview-stocked-" : "Help-bindings-") + size.X + "x" + size.Y);
+                }
+            }
+            var firstRow = Field<List<UIElement>>(overview, "_spawned").OfType<UIOverviewRow>().First();
+            firstRow.OnClick();
+            Assert(!Field<UIButton>(overview, "_bindButton").Enabled, "a crafting network does not offer a legacy remote binding");
+            Field<UIBrowserSearchField>(overview, "_nameBox").SetText("改名后的仓库");
+            Click(overview, "_renameButton");
+            Assert(Field<List<UIElement>>(overview, "_spawned").OfType<UIOverviewRow>().Any(r => r.Selected && r.Name == "改名后的仓库"),
+                "renaming refreshes the network by anchor and keeps it selected");
+            Click(overview, "_tabButton");
+            Assert(Field<UIList>(overview, "_permissionList").Parent != null
+                && Field<UIBrowserSearchField>(overview, "_nameBox").Parent == null,
+                "permission tab shows a scrollable list without rename controls");
+        }
+        finally
+        {
+            world.Reset(); restoreViewport();
+        }
+    }
+
     private void RenderChecks()
     {
         if (_done || Main.dedServ || !Main.gameMenu || !StorageSystem.Ready
@@ -1499,6 +1642,7 @@ public sealed class UiRegressionSystem : ModSystem
             string dir=Path.Combine(Main.SavePath,"AE2-Validation"); Directory.CreateDirectory(dir);
             world=new RegressionWorld();
             Main.player[playerIndex]=new Player {whoAmI=playerIndex,active=true,name="界面回归玩家",position=new Vector2(480,480)};
+            RenderMaintenanceComparison(world);
             Main.LocalPlayer.inventory[0] = new Item(ModContent.ItemType<MEDisk1K>());
             Main.LocalPlayer.inventory[1] = new Item(ModContent.ItemType<MEDisk4K>());
             Main.LocalPlayer.inventory[2] = new Item(ItemID.Wood, 75);
@@ -1538,6 +1682,7 @@ public sealed class UiRegressionSystem : ModSystem
             ValidatePartialGrid();
             ValidateProgressionUI();
             ValidateUnifiedBackNavigation();
+            SearchEmptyRegression.Run(NewSearch(), Assert, RenderProbe);
             ValidateBrowser();
             ValidateDropCollector();
             foreach (var size in new[] { new Point(800,600), new Point(1280,720), new Point(1920,1080) })

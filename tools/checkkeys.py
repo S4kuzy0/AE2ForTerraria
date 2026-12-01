@@ -1,42 +1,128 @@
-# -*- coding: utf-8 -*-
-"""本地化键对齐检查:代码里用到的 UI 键必须在 zh / en 两份 hjson 里都有。"""
-import glob
-import io
-import os
+"""Check tModLoader translation paths, composite format arguments and UI references."""
+from pathlib import Path
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "AE2ForTerraria")
-ROOT = os.path.normpath(ROOT)
-
-code_keys = set()
-for path in glob.glob(os.path.join(ROOT, "**", "*.cs"), recursive=True):
-    text = io.open(path, encoding="utf-8-sig").read()
-    code_keys |= set(re.findall(r'ModText\.(?:Get|Format|Safe)\("([A-Za-z0-9_]+)"', text))
+import hjson
 
 
-def load(path):
-    text = io.open(path, encoding="utf-8-sig").read()
-    return set(re.findall(r"^\t([A-Za-z0-9_]+):", text, re.M))
+ROOT = Path(__file__).resolve().parents[1] / "AE2ForTerraria"
+CULTURES = ("en-US", "zh-Hans")
+# Skip string literals and comments when locating a call in C# source.
+SOURCE_TOKEN = re.compile(
+    r'//[^\n]*|/\*.*?\*/|"""[\s\S]*?"""|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'
+    r"'(?:\\.|[^'\\])*'|\bModText\s*\.\s*(?P<method>Get|Safe|Format)\s*\(\s*",
+    re.DOTALL,
+)
+KEY_ARGUMENT = re.compile(r'"(?P<key>\w+)"\s*(?P<end>[,+])')
+STRING_ARGUMENT = re.compile(r'\s*"((?:\\.|[^"\\])*)"\s*[,)]')
+FORMAT_TOKEN = re.compile(
+    r"\{\{|\}\}|\{\$[\w.]+\}|\{(?P<index>[0-9]+)(?:\s*,\s*-?[0-9]+)?(?::[^{}]*)?\}|[{}]"
+)
 
 
-zh = load(os.path.join(ROOT, "Localization", "zh-Hans_Mods.AE2ForTerraria.hjson"))
-en = load(os.path.join(ROOT, "Localization", "en-US_Mods.AE2ForTerraria.hjson"))
+def arguments(text, *, strict=False):
+    indices = set()
+    for token in FORMAT_TOKEN.finditer(text):
+        if token["index"] is not None:
+            indices.add(int(token["index"]))
+        elif strict and token[0] in ("{", "}"):
+            raise ValueError(f"invalid composite format near {text[token.start():token.start() + 16]!r}")
+    return indices
 
-# HelpPageN 是拼出来的;Vanilla_ 之类的下划线结尾键是「前缀 + 运行时名字」,
-# 都不是 hjson 里能直接找到的静态键。
-dynamic = [k for k in code_keys if k.startswith("HelpPage") or k.endswith("_")]
-static = [k for k in code_keys if k not in dynamic]
 
-print("代码引用键: %d(静态 %d,动态 %d)" % (len(code_keys), len(static), len(dynamic)))
-print("zh 键 %d / en 键 %d" % (len(zh), len(en)))
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate HJSON key: {key}")
+        result[key] = value
+    return result
 
-missing_zh = sorted(k for k in static if k not in zh)
-missing_en = sorted(k for k in static if k not in en)
 
-print("代码有、zh 缺: %s" % (missing_zh if missing_zh else "无"))
-print("代码有、en 缺: %s" % (missing_en if missing_en else "无"))
-print("zh 多出: %s" % (sorted(zh - en) if zh - en else "无"))
-print("en 多出: %s" % (sorted(en - zh) if en - zh else "无"))
+def leaves(tree, prefix=()):
+    for key, value in tree.items():
+        path = (*prefix, key)
+        if isinstance(value, dict):
+            yield from leaves(value, path)
+        elif isinstance(value, str):
+            yield path, value
+        else:
+            raise ValueError(f"{'.'.join(path)} must be a text value")
 
-sys.exit(1 if (missing_zh or missing_en) else 0)
+
+def check(root):
+    catalogs = {}
+    for culture in CULTURES:
+        path = root / "Localization" / f"{culture}_Mods.AE2ForTerraria.hjson"
+        try:
+            tree = hjson.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_keys)
+            catalogs[culture] = dict(leaves(tree))
+        except (ValueError, OSError) as error:
+            raise ValueError(f"{path.name}: {error}") from error
+
+    referenced, prefixes, dynamic = set(), set(), set()
+    expected_formats = {}
+    sources = [file.read_text(encoding="utf-8-sig") for file in sorted(root.rglob("*.cs"))
+               if not {"bin", "obj"}.intersection(file.relative_to(root).parts)]
+    for source in sources:
+        for token in SOURCE_TOKEN.finditer(source):
+            if not token["method"]:
+                continue
+            match = KEY_ARGUMENT.match(source, token.end())
+            if not match:
+                dynamic.add(source[token.end():].split(",", 1)[0].strip())
+                continue
+            key = match["key"]
+            if match["end"] == "+":
+                prefixes.add(key)
+                if key == "Vanilla_":
+                    referenced.update(key + stage for stage in re.findall(r'new\s+Checkpoint\s*\(\s*"(\w+)"', source))
+                continue
+            referenced.add(key)
+            if token["method"] == "Format":
+                fallback = STRING_ARGUMENT.match(source, match.end())
+                expected_formats.setdefault(key, set())
+                if fallback:
+                    expected_formats[key].add(frozenset(arguments(fallback[1], strict=True)))
+
+    # The partition editor accepts a key via an initializer, including its default.
+    if "HintKey" in dynamic:
+        for source in sources:
+            referenced.update(re.findall(r'\bHintKey\s*=\s*"(\w+)"', source))
+
+    errors = []
+    all_paths = set.union(*(set(table) for table in catalogs.values()))
+    for culture, table in catalogs.items():
+        ui = {path[1] for path in table if len(path) == 2 and path[0] == "UI"}
+        print(f"{culture}: {len(table)} translation paths, {len(ui)} UI keys")
+        errors.extend(f"{culture}: missing {'.'.join(path)}" for path in sorted(all_paths - table.keys()))
+        errors.extend(f"{culture}: code references missing UI.{key}" for key in sorted(referenced - ui))
+        errors.extend(f"{culture}: no UI key with dynamic prefix {prefix}" for prefix in sorted(prefixes)
+                      if not any(key.startswith(prefix) for key in ui))
+
+    first, second = CULTURES
+    for path in sorted(catalogs[first].keys() & catalogs[second].keys()):
+        formats = expected_formats.get(path[1]) if len(path) == 2 and path[0] == "UI" else None
+        try:
+            en, zh = (arguments(catalogs[c][path], strict=formats is not None) for c in CULTURES)
+        except ValueError as error:
+            errors.append(f"{'.'.join(path)}: {error}")
+            continue
+        if en != zh:
+            errors.append(f"{'.'.join(path)}: format indices differ, {first} {sorted(en)}, {second} {sorted(zh)}")
+        elif formats and any(indices != en for indices in formats):
+            errors.append(f"{'.'.join(path)}: indices {sorted(en)} differ from the C# fallback")
+
+    print(f"{len(referenced)} referenced UI keys; dynamic prefixes: {', '.join(sorted(prefixes)) or 'none'};"
+          f" variable expressions: {', '.join(sorted(dynamic)) or 'none'}")
+    for error in errors:
+        print(error, file=sys.stderr)
+    return not errors
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(0 if check(ROOT) else 1)
+    except ValueError as error:
+        sys.exit(str(error))

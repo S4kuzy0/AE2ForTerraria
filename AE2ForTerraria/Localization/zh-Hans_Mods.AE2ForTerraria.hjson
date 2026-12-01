@@ -296,6 +296,23 @@ Configs: {
 }
 
 UI: {
+	SearchAllMods: 全部模组
+	SearchResultCount: 共 {0} 项
+	SearchClearQuery: 清除搜索词
+	SearchClearFilters: 清除筛选
+	SearchNoResults: 没有匹配结果
+	OverviewReadTerminal: 打开终端查看库存
+	OverviewName: 网络名称
+	OverviewRenameSent: 已请求重命名
+	OverviewSearchName: 搜索名称或拼音
+	OverviewNetworks: 网络列表
+	OverviewTutorial: 终端入门
+	OverviewBindingHint: 远程绑定需要旧版 ME 访问终端。
+	OverviewInsertDisk: 装入存储盘后即可存物
+	OverviewTypeLimit: 类别位已用完，加盘可存新类别
+	OverviewAddTerminal: 连接合成终端即可下单制作
+	OverviewEmpty: 先连接合成终端和驱动器，再给驱动器装盘。
+	OverviewSelect: 选择一个网络，可打开终端、改名或管理权限。
 	DigitalSingularityCapacity: 数字奇点
 	TitleItemBrowser: 物品浏览器
 	TitleDrive: ME 磁盘驱动器
@@ -353,7 +370,7 @@ UI: {
 	LabelQuantityTyping: 输入数量
 	LabelTarget: 当前目标
 	LabelTargetNone: 无
-	LabelSlots: 槽位
+	LabelSlots: 工作站槽位 {0} 格（{1} 排，最多 {2} 排）
 	LabelRows: 排
 	LabelMax: 最多
 	LabelStatus: 状态
@@ -473,8 +490,8 @@ UI: {
 	LblBuses: 总线
 	LblBridges: 桥接
 	LblCables: 线缆
-	DiagNoStorage: 没有存储方块 —— 只能看,存不进东西
-	DiagFull: 容量已满 —— 再存会存不进去
+	DiagNoStorage: 连接磁盘驱动器即可存物
+	DiagFull: 字节额度已用完，请扩容
 	DiagAlmostFull: 容量已用 {0}% —— 该换更大的磁盘了
 	DiagNoAssembler: 没有分子装配室 —— 无法自动合成
 	DiagNoCpu: 没有合成 CPU —— 下单只能一件一件做
@@ -483,8 +500,8 @@ UI: {
 	MsgNoNetworks: 这个世界里还没找到 ME 网络
 	MsgNetworkCount: 共 {0} 个网络
 	MsgNetworkRenamed: 网络名字已更新
-	BtnOpenNetworkTerminal: 打开该网络的终端
-	BtnBindNetwork: 设为远程绑定
+	BtnOpenNetworkTerminal: 打开终端
+	BtnBindNetwork: 远程绑定
 	MsgBoundNetwork: 已把这个网络设为远程终端绑定
 	MsgSelectNetwork: 先点一行选中一个网络
 	BtnPermissions: 权限设置
@@ -664,11 +681,18 @@ UI: {
 	HintDriveContents: 左键取一个堆叠,右键取全部
 	LblMoreIngredients: …还有 {0} 种材料(放大窗口可显示更多)
 	BtnHelp: ? 帮助
-	HelpHint: 滚轮上下翻;这篇帮助不分页
+	HelpHint: 聊天输入 /meguide 可直接打开终端入门
+	GuideTutorial: 终端入门
+	GuideFavoriteGoals: 收藏目标 · 下一步
+	GuideCommandDescription: 打开 ME 终端入门，查看设备配方和搭建步骤。
+	UnboundKey: 未绑定
 	HelpBody:
 		'''
 		【搜索】
-		Tab 开物品浏览器 / O 网络概览 / P 打开绑定的终端
+		物品浏览器  {0}
+		网络概览  {1}
+		已绑定的远程终端  {2}
+		可在设置 → 控制中修改绑定。
 		中文 / 英文 / 全拼 / 拼音首字母都能搜
 		@模组名 = 只看这个模组的物品
 		← → Home End 移光标,Delete 删一个,Ctrl+A 全选
@@ -683,7 +707,7 @@ UI: {
 		收藏树持续读取终端库存，只展开缺少材料；盔甲悬停查看套装效果
 		Shift + 滚轮横向查看深层分支；重复配方点击引用跳转
 		历史保存最近十次浏览；每次打开先回目录，记录跨重启保存
-		排序按钮:默认 / 时间点 / 名称 / 最近查看
+		在排序菜单选择获取阶段、名称或物品属性，点箭头切换正序和倒序。
 
 		【窗口】
 		窗口的任意空位按住左键就能拖,不用非去抓边框
@@ -700,7 +724,7 @@ UI: {
 		Shift + 左键  网格 = 取一整叠,背包格 = 存进网络
 		Alt + 左键    网格 = 收藏合成树，不取出物品
 		Ctrl + 左键   网格 = 加入多选,配合「取出选中」
-		M = 开关随身掉落磁铁(配置里另有总开关)
+		随身掉落磁铁开关  {3}（配置里另有总开关）
 
 		【网络】
 		维持库存 = 少于设定数量自动补货(格子上有青色角标)

@@ -14,7 +14,7 @@ try {
     if ($repo.full_name -ine $Repository -or $repo.private -or $repo.visibility -ne 'public') { throw 'Expected the public repository; no visibility change is performed by this script.' }
     $branch = & git branch --show-current
     if ($LASTEXITCODE -ne 0 -or -not $branch) { throw 'A checked-out branch is required.' }
-    & git add --all -- .gitignore README.md LICENSE AE2ForTerraria docs tools ui-preview validation
+    & git add --all -- .gitignore .github README.md LICENSE AE2ForTerraria docs tools ui-preview validation
     if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the Git index.' }
     & $Python (Join-Path $PSScriptRoot 'check_git_upload.py')
     if ($LASTEXITCODE -ne 0) { throw 'Upload checks failed; nothing was committed or pushed.' }

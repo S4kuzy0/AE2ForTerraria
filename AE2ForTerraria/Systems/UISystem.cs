@@ -451,7 +451,7 @@ namespace AE2ForTerraria.Systems
 
 			var focused=OverlayInterface?.CurrentState as MovableWindowState
                 ?? SecondaryInterface?.CurrentState as MovableWindowState ?? Interface.CurrentState as MovableWindowState;
-            if (focused?.SearchBoxFocused == true || ImeInput.CompositionString.Length>0) return;
+            if (Main.drawingPlayerChat || focused?.SearchBoxFocused == true || ImeInput.CompositionString.Length>0) return;
             if (uiOpen && Main.keyState.IsKeyDown(Keys.Escape) && Main.oldKeyState.IsKeyUp(Keys.Escape))
             {
                 if (UIChoiceMenu.IsOpen) UIChoiceMenu.Close();

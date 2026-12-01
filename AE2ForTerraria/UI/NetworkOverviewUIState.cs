@@ -26,7 +26,10 @@ namespace AE2ForTerraria.UI
 		private sealed class Row
 		{
 			public Point16 Anchor;
-			public List<Point16> Blocks;
+			public int BlockCount;
+			public long MaxTypes;
+			public Point16? CraftTerminal;
+			public Point16? AccessTerminal;
 			public int Storages;
 			public long UsedBytes;
 			public long MaxBytes;
@@ -51,11 +54,16 @@ namespace AE2ForTerraria.UI
 		private readonly List<UIElement> _spawned = new List<UIElement>();
 
 		private UIText _status;
-		private UITextBox _nameBox;
+		private UIBrowserSearchField _nameBox;
+		private bool _editingName;
+		private UIButton _guideButton;
+		private UIUnderlineTab _listTab;
+		private UIList _permissionList;
+		private UIScrollbar _permissionScroll;
 		private UITextPanel<string> _renameButton;
 		private UITextPanel<string> _refreshButton;
 		private UITextPanel<string> _openTerminalButton;
-		private UITextPanel<string> _bindButton;
+		private UIButton _bindButton;
 		private UITextPanel<string> _sourceButton;
 		private UITextPanel<string> _transferButton;
 		private Point16 _transferSource = new Point16(-1, -1);
@@ -66,7 +74,9 @@ namespace AE2ForTerraria.UI
 		private int _selected = -1;
 		private int _page;
 		/// <summary>每行现在有两行文字(信息 + 方块构成),所以行高加大了。</summary>
-		private const int RowHeight = 46;
+		private const int RowHeight = UIOverviewRow.MinimumHeight + 2;
+		private const int ListTop = 90;
+		private int RowsPerPage => Math.Max(1, ((int)Geo.H - ListTop - 98) / RowHeight);
 		private bool _showPermissions;
 		private UITextPanel<string> _tabButton;
 		private UIPartitionEditor _lockEditor;
@@ -120,16 +130,15 @@ namespace AE2ForTerraria.UI
 		{
 			InitWindow(Geometry, ModText.Get("TitleNetworks", "ME 网络概览"));
 
-			_hint = new UIText(ModText.Get("HintNetworks",
-				"点一行选中它,然后在下面输入名字改名。名字存在世界存档里。"), 0.72f, false);
+			_hint = new UIText(string.Empty, 0.78f) { TextColor = UITheme.TextDim };
 			Window.Append(_hint);
-
-			_status = new UIText(string.Empty, 0.75f, false);
-			_status.TextColor = UITheme.TextDim;
+			_status = new UIText(string.Empty, 0.82f);
 			Window.Append(_status);
-
-			_nameBox = new UITextBox(string.Empty, 0.8f, false);
-			_nameBox.BackgroundColor = UITheme.Field;
+			_nameBox = new UIBrowserSearchField {
+				Placeholder = ModText.Get("OverviewName", "网络名称"), ShowMagnifier = false,
+				Focused = () => _editingName, EndInput = () => _editingName = false
+			};
+			_nameBox.OnLeftClick += (_, _) => _editingName = true;
 			Window.Append(_nameBox);
 
 			_renameButton = MakeButton(ModText.Get("BtnRename", "重命名"), () =>
@@ -145,18 +154,22 @@ namespace AE2ForTerraria.UI
 				if (Main.netMode == NetmodeID.MultiplayerClient)
 				{
 					MENet.RenameNetwork(row.Anchor, _nameBox.Text);
+					UIStatus.Toast(ModText.Get("OverviewRenameSent", "已请求重命名"));
 				}
 				else
 				{
 					NetworkRegistry.SetName(row.Anchor, _nameBox.Text);
+					UIStatus.Toast(ModText.Get("MsgNetworkRenamed", "网络名字已更新"));
 				}
 
-				UIStatus.Toast(ModText.Get("MsgNetworkRenamed", "网络名字已更新"));
+				_editingName = false;
 				RefreshNetworks();
-				_nameBox.SetText(NetworkRegistry.GetName(_rows[_selected].Anchor) ?? string.Empty);
 			});
 
-			_refreshButton = MakeButton(ModText.Get("BtnRefresh", "刷新"), RefreshNetworks);
+			_refreshButton = MakeButton(ModText.Get("BtnRefresh", "刷新"), () => {
+				RefreshNetworks();
+				RequestSelectedPolicy();
+			});
 
 			// 省掉「跑过去」的两个动作
 			_openTerminalButton = MakeButton(ModText.Get("BtnOpenNetworkTerminal", "打开该网络的终端"), () =>
@@ -166,22 +179,17 @@ namespace AE2ForTerraria.UI
 					return;
 				}
 
-				// 从网络里任意一格都能打开(终端会自己找驱动器 / 装配室 / CPU)
-				Point16 spot = FindUsableBlock(row);
-				UISystem.OpenTerminal(spot.X, spot.Y, TerminalViewMode.Access);
+				Point16? target = row.AccessTerminal is Point16 access
+					? Nearest(row.CraftTerminal, access) : row.CraftTerminal;
+				if (target is not Point16 spot) return;
+				UISystem.OpenTerminal(spot.X, spot.Y,
+					row.CraftTerminal == spot ? TerminalViewMode.Craft : TerminalViewMode.Access);
 			});
 
-			_bindButton = MakeButton(ModText.Get("BtnBindNetwork", "设为远程绑定"), () =>
+			_bindButton = MakeButton(ModText.Get("BtnBindNetwork", "远程绑定"), () =>
 			{
-				if (!TryGetSelected(out Row row))
-				{
-					return;
-				}
-
-				Point16 spot = FindUsableBlock(row);
-
-				// 绑定到玩家身上,之后按键(默认 P)就能远程打开
-				Main.LocalPlayer.GetModPlayer<Systems.MEPlayer>().BindTerminal(spot.X, spot.Y);
+				if (!TryGetSelected(out Row row) || row.AccessTerminal is not Point16 spot) return;
+				Main.LocalPlayer.GetModPlayer<MEPlayer>().BindTerminal(spot.X, spot.Y);
 				UIStatus.Toast(ModText.Get("MsgBoundNetwork", "已把这个网络设为远程终端绑定"));
 			});
 
@@ -194,7 +202,7 @@ namespace AE2ForTerraria.UI
 				}
 
 				_transferSource = row.Anchor;
-				UpdateTransferLabel();
+				Refresh();
 
 				UIStatus.Toast(ModText.Get("MsgSourceSet",
 					"已把选中的网络设为转移来源,再选中目标网络点「接收转移」"));
@@ -242,12 +250,14 @@ namespace AE2ForTerraria.UI
 
 			_prevButton = MakeButton(ModText.Get("PrevPage", "◀ 上一页"), () =>
 			{
+				_selected = -1; _editingName = false;
 				_page = System.Math.Max(0, _page - 1);
 				Refresh();
 			});
 
 			_nextButton = MakeButton(ModText.Get("NextPage", "下一页 ▶"), () =>
 			{
+				_selected = -1; _editingName = false;
 				_page++;
 				Refresh();
 			});
@@ -255,52 +265,70 @@ namespace AE2ForTerraria.UI
 			_pageLabel = new UIText(string.Empty, 0.72f, false);
 			Window.Append(_pageLabel);
 
-			// 权限设置页(和网络列表共用同一个窗口,切换显示)
-			_tabButton = new UIButton(ModText.Get("BtnPermissions", "权限设置"), 0.78f, false);
-			_tabButton.OnLeftClick += (evt, element) =>
-			{
-				_showPermissions = !_showPermissions;
-				_showLocks = false;
-				_tabButton.SetText(_showPermissions
-					? ModText.Get("BtnNetworkList", "返回网络列表")
-					: ModText.Get("BtnPermissions", "权限设置"));
-				Refresh();
+			_listTab = MakeTab(ModText.Get("OverviewNetworks", "网络"), () => SwitchPage(false, false));
+			_tabButton = MakeTab(ModText.Get("BtnPermissions", "权限设置"), () => SwitchPage(true, false));
+			_lockTabButton = MakeTab(ModText.Get("BtnLocks", "锁定清单"), () => SwitchPage(false, true));
+			_guideButton = (UIButton)MakeButton(ModText.Get("OverviewTutorial", "终端入门"),
+				() => UISystem.OpenGuide(GuidePage.Tutorial));
+			_permissionList = new UIList { ListPadding = 3 };
+			_permissionList.ManualSortMethod = _ => { };
+			_permissionScroll = new UIScrollbar();
+			_permissionScroll.SetView(100, 1000);
+			_permissionList.SetScrollbar(_permissionScroll);
+			_lockEditor = new UIPartitionEditor {
+				ShowModeButton = false, HintKey = "HintLockedList",
+				HintFallback = "点选要锁定的物品，支持名称与拼音搜索"
 			};
-			Window.Append(_tabButton);
-
-			// 锁定清单:复用同一个勾选网格编辑器
-			_lockEditor = new UIPartitionEditor
-			{
-				ShowModeButton = false,
-				HintKey = "HintLockedList",
-				HintFallback = "锁定清单:被锁的物品只有所有者 / 管理者能取;点格子勾选 / 取消"
-			};
-			Window.Append(_lockEditor);
-
-			_lockTabButton = new UIButton(ModText.Get("BtnLocks", "锁定清单"), 0.78f, false);
-			_lockTabButton.OnLeftClick += (evt, element) =>
-			{
-				_showLocks = !_showLocks;
-				_showPermissions = false;
-				_tabButton.SetText(ModText.Get("BtnPermissions", "权限设置"));
-				_lockTabButton.SetText(_showLocks
-					? ModText.Get("BtnNetworkList", "返回网络列表")
-					: ModText.Get("BtnLocks", "锁定清单"));
-
-				if (_showLocks && TryGetSelectedQuiet(out Row row))
-				{
-					_lockHost = new LockListHost(row.Anchor);
-					_lockEditor.Bind(_lockHost, row.Anchor);
-				}
-
-				Refresh();
-			};
-			Window.Append(_lockTabButton);
-
 			RequestLayout();
 		}
 
 		private UIText _hint;
+		public override bool SearchBoxFocused => _editingName;
+
+		private UIUnderlineTab MakeTab(string text, Action onClick)
+		{
+			var tab = new UIUnderlineTab(text);
+			tab.OnLeftClick += (_, _) => onClick();
+			Window.Append(tab);
+			return tab;
+		}
+
+		private void SwitchPage(bool permissions, bool locks)
+		{
+			if ((permissions || locks) && !TryGetSelected(out _)) return;
+			_showPermissions = permissions;
+			_showLocks = locks;
+			_editingName = false;
+			_permissionScroll.ViewPosition = 0;
+			RequestSelectedPolicy();
+			Refresh();
+		}
+
+		private void RequestSelectedPolicy()
+		{
+			if ((_showPermissions || _showLocks) && Main.netMode == NetmodeID.MultiplayerClient && TryGetSelectedQuiet(out Row row))
+				MENet.RequestSecurity(row.Anchor);
+		}
+
+		protected override void UpdateWindow(GameTime time)
+		{
+			if (_editingName && Main.mouseLeft && !_nameBox.ContainsPoint(Main.MouseScreen)) _editingName = false;
+			base.UpdateWindow(time);
+		}
+
+		public override void OnDeactivate()
+		{
+			if (_editingName) ImeInput.Blur();
+			_editingName = false;
+			base.OnDeactivate();
+		}
+
+		protected override void DrawHoverTooltip(Microsoft.Xna.Framework.Graphics.SpriteBatch batch)
+		{
+			if (_editingName) _nameBox.DrawCandidates();
+			if (_bindButton.Parent != null && !_bindButton.Enabled && _bindButton.ContainsPoint(Main.MouseScreen))
+				UITooltip.Draw(batch, _bindButton.Text, ModText.Get("OverviewBindingHint", "仅旧版 ME 访问终端支持远程绑定"));
+		}
 
 		private bool TryGetSelected(out Row row)
 		{
@@ -316,67 +344,29 @@ namespace AE2ForTerraria.UI
 			return false;
 		}
 
-		/// <summary>挑一格能用开终端的位置:优先存储方块,其次第一格。</summary>
-		/// <summary>
-		/// 健康检查:只报「少了什么会导致什么不能用」。
-		/// 正常时返回空串(不占地方)。
-		/// </summary>
 		private static string Diagnose(Row row)
 		{
-			if (row.Storages == 0)
-			{
-				return ModText.Get("DiagNoStorage", "没有存储方块 —— 只能看,存不进东西");
-			}
-
-			if (row.MaxBytes > 0 && row.MaxBytes != long.MaxValue)
-			{
-				float ratio = (float)row.UsedBytes / row.MaxBytes;
-
-				if (ratio >= 0.95f)
-				{
-					return ModText.Get("DiagFull", "容量已满 —— 再存会存不进去");
-				}
-
-				if (ratio >= 0.8f)
-				{
-					return ModText.Format("DiagAlmostFull", "容量已用 {0}% —— 该换更大的磁盘了",
-						(int)(ratio * 100f));
-				}
-			}
-
-			if (row.Assemblers == 0)
-			{
-				return ModText.Get("DiagNoAssembler", "没有分子装配室 —— 无法自动合成");
-			}
-
-			if (row.Cpus == 0)
-			{
-				return ModText.Get("DiagNoCpu", "没有合成 CPU —— 下单只能一件一件做");
-			}
-
-			if (row.Terminals == 0)
-			{
-				return ModText.Get("DiagNoTerminal", "没有终端方块 —— 只能右键方块打开界面");
-			}
-
+			if (Main.netMode == NetmodeID.MultiplayerClient) return string.Empty;
+			if (row.Storages == 0) return ModText.Get("DiagNoStorage", "连接一台磁盘驱动器");
+			if (row.MaxTypes == 0) return ModText.Get("OverviewInsertDisk", "向驱动器装入存储盘");
+			if (row.MaxTypes != long.MaxValue && row.Types >= row.MaxTypes)
+				return ModText.Get("OverviewTypeLimit", "类别位已用完，增加磁盘可存入新类别");
+			if (row.MaxBytes != long.MaxValue && row.MaxBytes > 0 && row.UsedBytes >= row.MaxBytes)
+				return ModText.Get("DiagFull", "字节额度已用完，请扩容");
+			if (!row.CraftTerminal.HasValue && row.Assemblers == 0)
+				return ModText.Get("OverviewAddTerminal", "连接合成终端即可下单制作");
 			return string.Empty;
 		}
 
-		private static Point16 FindUsableBlock(Row row)
+		// On a network with several entrances, prefer the one closest to the player.
+		private static Point16 Nearest(Point16? current, Point16 candidate)
 		{
-			foreach (Point16 point in row.Blocks)
-			{
-				if (TileEntity.ByPosition.TryGetValue(point, out TileEntity entity)
-					&& entity is IMEStorage)
-				{
-					return point;
-				}
-			}
-
-			return row.Blocks.Count > 0 ? row.Blocks[0] : row.Anchor;
+			Vector2 player = Main.LocalPlayer.Center;
+			float Distance(Point16 p) => Vector2.DistanceSquared(player, new Vector2(p.X * 16 + 8, p.Y * 16 + 8));
+			return current is Point16 old && Distance(old) <= Distance(candidate) ? old : candidate;
 		}
 
-		private UITextPanel<string> MakeButton(string text, System.Action onClick)
+		private UIButton MakeButton(string text, System.Action onClick)
 		{
 			var button = new UIButton(text, 0.78f, false);
 			button.OnLeftClick += (evt, element) => onClick();
@@ -387,6 +377,7 @@ namespace AE2ForTerraria.UI
 		/// <summary>重新扫一遍世界里的网络。</summary>
 		public void RefreshNetworks()
 		{
+			Point16? previous = TryGetSelectedQuiet(out Row selected) ? selected.Anchor : null;
 			_rows.Clear();
 			_selected = -1;
 
@@ -394,14 +385,15 @@ namespace AE2ForTerraria.UI
 			{
 				var row = new Row
 				{
-					Anchor = MENetwork.CanonicalAnchor(blocks),
-					Blocks = blocks
+					Anchor = MENetwork.CanonicalAnchor(blocks)
 				};
 
 				foreach (Point16 point in blocks)
 				{
 					// 方块构成:排查「为什么没容量 / 为什么不能合成」时最有用
-					switch (Main.tile[point.X, point.Y].TileType)
+					if (MachineTiles.Origin(point.X, point.Y) != point) continue;
+					row.BlockCount++;
+					switch (MachineTiles.CanonicalType(Main.tile[point.X, point.Y].TileType))
 					{
 						case var t when t == MEBlocks.DiskDrive:
 							row.Drives++;
@@ -409,8 +401,12 @@ namespace AE2ForTerraria.UI
 						case var t when t == ModContent.TileType<MEStorageUnitTile>():
 							row.Units++;
 							break;
-						case var t when t == ModContent.TileType<MECraftingTerminalTile>()
-							|| t == ModContent.TileType<MEAccessTerminalTile>():
+						case var t when t == ModContent.TileType<MECraftingTerminalTile>():
+							row.CraftTerminal = Nearest(row.CraftTerminal, point);
+							row.Terminals++;
+							break;
+						case var t when t == ModContent.TileType<MEAccessTerminalTile>():
+							row.AccessTerminal = Nearest(row.AccessTerminal, point);
 							row.Terminals++;
 							break;
 						case var t when t == ModContent.TileType<MEMolecularAssemblerTile>():
@@ -433,10 +429,11 @@ namespace AE2ForTerraria.UI
 							break;
 					}
 
-					if (TileEntity.ByPosition.TryGetValue(point, out TileEntity entity)
+					if (Main.netMode != NetmodeID.MultiplayerClient && TileEntity.ByPosition.TryGetValue(point, out TileEntity entity)
 						&& entity is IMEStorage storage)
 					{
 						row.Storages++;
+						row.MaxTypes = StorageAmounts.Add(row.MaxTypes, storage.Ledger.MaxTypes);
 						row.UsedBytes = StorageAmounts.Add(row.UsedBytes, storage.Ledger.UsedBytes);
 						row.MaxBytes = StorageAmounts.Add(row.MaxBytes, storage.Ledger.MaxBytes);
 						row.Types = StorageAmounts.Add(row.Types, storage.Ledger.StoredTypeCount);
@@ -446,11 +443,6 @@ namespace AE2ForTerraria.UI
 
 				_rows.Add(row);
 			}
-
-			// 成就进度提示:还有哪些没做完,点出来给玩家看
-			UITextCache.Set(_hint, ModText.Get("HintNetworks",
-					"点一行选中它,然后在下面输入名字改名。名字存在世界存档里。")
-				+ "    |    " + Systems.AchievementHint.Progress());
 
 			// 有名字的排前面,然后按坐标
 			_rows.Sort((a, b) =>
@@ -465,6 +457,14 @@ namespace AE2ForTerraria.UI
 				return byY != 0 ? byY : a.Anchor.X.CompareTo(b.Anchor.X);
 			});
 
+			if (previous.HasValue) _selected = _rows.FindIndex(row => row.Anchor == previous.Value);
+			if (_selected >= 0) {
+				_page = _selected / RowsPerPage;
+				if (!_editingName) _nameBox.SetText(NetworkRegistry.GetName(_rows[_selected].Anchor));
+			} else {
+				_showPermissions = _showLocks = _editingName = false;
+				_lockHost = null;
+			}
 			Refresh();
 		}
 
@@ -477,12 +477,13 @@ namespace AE2ForTerraria.UI
 
 			_spawned.Clear();
 
-			int perPage = System.Math.Max(1, (int)((Geo.H - 212f) / RowHeight));
+			int perPage = RowsPerPage;
 			int pages = System.Math.Max(1, (_rows.Count + perPage - 1) / perPage);
 			_page = System.Math.Clamp(_page, 0, pages - 1);
 
 			_pageLabel.SetText(ModText.Format("StatusPageOf", "第 {0}/{1} 页", _page + 1, pages));
 
+			ArrangeControls(pages);
 			if (_showPermissions)
 			{
 				BuildPermissionRows();
@@ -529,7 +530,7 @@ namespace AE2ForTerraria.UI
 			{
 				int index = start + i;
 				Row row = _rows[index];
-				float top = 162f + i * RowHeight;
+				float top = ListTop + i * RowHeight;
 
 				string name = NetworkRegistry.GetName(row.Anchor)
 					?? ModText.Get("LblUnnamed", "(未命名)");
@@ -549,7 +550,9 @@ namespace AE2ForTerraria.UI
 				{
 					Name = name,
 					Position = "(" + row.Anchor.X + ", " + row.Anchor.Y + ")",
-					Blocks = row.Blocks.Count,
+					Blocks = row.BlockCount,
+					MaxTypes = row.MaxTypes,
+					InventoryKnown = Main.netMode != NetmodeID.MultiplayerClient,
 					Types = row.Types,
 					Items = row.Items,
 					UsedBytes = row.UsedBytes,
@@ -569,15 +572,17 @@ namespace AE2ForTerraria.UI
 					OnClick = () =>
 					{
 						_selected = index;
+						_editingName = false;
+						_lockHost = null;
 						_nameBox.SetText(NetworkRegistry.GetName(row.Anchor) ?? string.Empty);
 						Refresh();
 					}
 				};
 
 				rowElement.Left.Set(Pad + 4f, 0f);
-				rowElement.Top.Set(top - 4f, 0f);
+				rowElement.Top.Set(top, 0f);
 				rowElement.Width.Set(System.Math.Max(120f, Geo.W - Pad * 2f - 8f), 0f);
-				rowElement.Height.Set(RowHeight - 2f, 0f);
+				rowElement.Height.Set(UIOverviewRow.MinimumHeight, 0f);
 				Window.Append(rowElement);
 				_spawned.Add(rowElement);
 			}
@@ -600,12 +605,6 @@ namespace AE2ForTerraria.UI
 			int myLevel = NetworkRegistry.GetLevel(row.Anchor, myName);
 			bool canManage = myLevel >= Systems.NetworkRegistry.LevelManage;
 
-			if (!canManage && Main.netMode == NetmodeID.MultiplayerClient)
-			{
-				// 拿服务器上的真实权限
-				MENet.RequestSecurity(row.Anchor);
-			}
-
 			_status.SetText(ModText.Get("LblOwner", "所有者") + ": "
 				+ (string.IsNullOrEmpty(owner) ? ModText.Get("LblUnnamed", "(无主)")
 					: owner)
@@ -614,7 +613,7 @@ namespace AE2ForTerraria.UI
 				+ (canManage ? string.Empty
 					: "    " + ModText.Get("HintNeedManage", "(只有所有者能改)")));
 
-			float top = 162f;
+			_permissionList.Clear();
 
 			foreach (Player player in Main.player)
 			{
@@ -623,18 +622,14 @@ namespace AE2ForTerraria.UI
 					continue;
 				}
 
-				if (top > Geo.H - 44f)
-				{
-					break;
-				}
-
 				int level = NetworkRegistry.GetLevel(row.Anchor, player.name);
 
 				var label = new UIText(player.name + "   " + LevelName(level), 0.78f, false);
-				label.Left.Set(Pad + 8f, 0f);
-				label.Top.Set(top, 0f);
-				Window.Append(label);
-				_spawned.Add(label);
+				var playerRow = new UIElement();
+				playerRow.Width.Set(0, 1); playerRow.Height.Set(24, 0);
+				label.Width.Set(-134, 1); label.DynamicallyScaleDownToWidth = true;
+				label.Top.Set(3, 0);
+				playerRow.Append(label);
 
 				if (canManage)
 				{
@@ -655,15 +650,13 @@ namespace AE2ForTerraria.UI
 
 						Refresh();
 					};
-					cycle.Left.Set(Geo.W - Pad - 130f, 0f);
-					cycle.Top.Set(top - 4f, 0f);
+					cycle.Left.Set(-126, 1);
 					cycle.Width.Set(122f, 0f);
 					cycle.Height.Set(24f, 0f);
-					Window.Append(cycle);
-					_spawned.Add(cycle);
+					playerRow.Append(cycle);
 				}
 
-				top += 28f;
+				_permissionList.Add(playerRow);
 			}
 
 			// 存取日志(审计):最近 8 条,新在前
@@ -700,40 +693,30 @@ namespace AE2ForTerraria.UI
 
 				Refresh();
 			};
-			lockButton.Left.Set(Pad + 8f, 0f);
-			lockButton.Top.Set(top + 6f, 0f);
-			lockButton.Width.Set(150f, 0f);
-			lockButton.Height.Set(24f, 0f);
-			Window.Append(lockButton);
-			_spawned.Add(lockButton);
+			var lockRow = new UIElement();
+			lockRow.Width.Set(0, 1); lockRow.Height.Set(26, 0);
+			lockButton.Width.Set(140, 0); lockButton.Height.Set(24, 0);
+			lockRow.Append(lockButton);
 
 			var lockCount = new UIText(ModText.Get("LblLocked", "已锁定") + " " + locked.Count + " "
 				+ ModText.Get("StatusItemsSuffix", "项")
 				+ (locked.Count > 0 ? "  —  " + ModText.Get("HintLocked", "锁定物品只有所有者 / 管理者能取") : string.Empty),
 				0.72f, false);
-			lockCount.Left.Set(Pad + 166f, 0f);
-			lockCount.Top.Set(top + 10f, 0f);
-			lockCount.TextColor = locked.Count > 0 ? new Color(255, 210, 140) : new Color(190, 205, 230);
-			Window.Append(lockCount);
-			_spawned.Add(lockCount);
-
-			top += 32f;
+			lockCount.Left.Set(148, 0); lockCount.Top.Set(4, 0);
+			lockCount.Width.Set(-150, 1); lockCount.DynamicallyScaleDownToWidth = true;
+			lockRow.Append(lockCount);
+			_permissionList.Add(lockRow);
 
 			List<string> audit = NetworkRegistry.GetAudit(row.Anchor);
 
 			var header = new UIText(ModText.Get("LblAudit", "存取日志") + " (" + audit.Count + "):",
 				0.75f, false);
-			header.Left.Set(Pad + 8f, 0f);
-			header.Top.Set(top + 6f, 0f);
-			Window.Append(header);
-			_spawned.Add(header);
-
-			top += 28f;
+			_permissionList.Add(header);
 			int shown = 0;
 
 			foreach (string line in audit)
 			{
-				if (shown++ >= 8 || top > Geo.H - 30f)
+				if (shown++ >= 8)
 				{
 					break;
 				}
@@ -746,13 +729,8 @@ namespace AE2ForTerraria.UI
 					: line;
 
 				var logLine = new UIText(text, 0.72f, false);
-				logLine.Left.Set(Pad + 16f, 0f);
-				logLine.Top.Set(top, 0f);
-				logLine.TextColor = new Color(190, 205, 230);
-				Window.Append(logLine);
-				_spawned.Add(logLine);
-
-				top += 20f;
+				logLine.Width.Set(0, 1); logLine.DynamicallyScaleDownToWidth = true;
+				_permissionList.Add(logLine);
 			}
 		}
 
@@ -780,108 +758,67 @@ namespace AE2ForTerraria.UI
 			return false;
 		}
 
-		private void UpdateTransferLabel()
+		private void Place(UIElement element, float x, float y, float width, float height, bool visible = true)
 		{
-			if (_sourceButton == null)
-			{
-				return;
-			}
+			if (!visible) { element.Remove(); return; }
+			if (element.Parent == null) Window.Append(element);
+			element.Left.Set(x, 0); element.Top.Set(y, 0);
+			element.Width.Set(width, 0); element.Height.Set(height, 0);
+			element.Recalculate();
+		}
 
-			_sourceButton.SetText(_transferSource.X < 0
-				? ModText.Get("BtnAsSource", "作为来源")
-				: ModText.Get("BtnSourceIs", "来源已选"));
+		private void ArrangeControls(int pages)
+		{
+			bool list = !_showPermissions && !_showLocks;
+			bool selected = TryGetSelectedQuiet(out Row row);
+			bool editing = list && selected;
+			float x = Pad + 4, w = Geo.W - 2 * x, bottom = Geo.H - 34;
+			Place(_listTab, x, 35, 80, 22);
+			Place(_tabButton, x + 84, 35, 80, 22, selected);
+			Place(_lockTabButton, x + 168, 35, 80, 22, selected);
+			_listTab.Selected = list;
+			((UIUnderlineTab)_tabButton).Selected = _showPermissions;
+			((UIUnderlineTab)_lockTabButton).Selected = _showLocks;
+			Place(_refreshButton, x + w - 62, 35, 62, 22);
+			Place(_status, x, 65, w, 20);
+			_status.DynamicallyScaleDownToWidth = true;
+
+			Place(_hint, x, _rows.Count == 0 ? 102 : bottom - 32, w, 23, list && !selected);
+			_hint.DynamicallyScaleDownToWidth = true;
+			_hint.SetText(_rows.Count == 0
+				? ModText.Get("OverviewEmpty", "从一台合成终端和一台装盘的驱动器开始。")
+				: ModText.Get("OverviewSelect", "选择网络，打开终端或管理设备。"));
+			Place(_nameBox, x, bottom - 55, w - 180, 23, editing);
+			Place(_renameButton, x + w - 174, bottom - 55, 84, 23, editing);
+			Place(_bindButton, x + w - 84, bottom - 55, 84, 23, editing);
+			_bindButton.Enabled = row?.AccessTerminal != null;
+			_sourceButton.SetText(selected && _transferSource == row.Anchor
+				? ModText.Get("BtnSourceIs", "来源已选") : ModText.Get("BtnAsSource", "作为来源"));
+			float actionWidth = (w - 12) / 3;
+			Place(_openTerminalButton, x, bottom - 28, actionWidth, 23, editing);
+			((UIButton)_openTerminalButton).Enabled = row?.CraftTerminal != null || row?.AccessTerminal != null;
+			((UIButton)_openTerminalButton).Primary = true;
+			Place(_sourceButton, x + actionWidth + 6, bottom - 28, actionWidth, 23, editing);
+			Place(_transferButton, x + 2 * (actionWidth + 6), bottom - 28, actionWidth, 23, editing);
+			((UIButton)_transferButton).Enabled = selected && _transferSource.X >= 0 && _transferSource != row.Anchor;
+			Place(_prevButton, x, bottom, 65, 22, list && pages > 1);
+			Place(_nextButton, x + 71, bottom, 65, 22, list && pages > 1);
+			((UIButton)_prevButton).Enabled = _page > 0;
+			((UIButton)_nextButton).Enabled = _page + 1 < pages;
+			Place(_pageLabel, x + 144, bottom + 3, 100, 20, list && pages > 1);
+			Place(_guideButton, x + w - 88, bottom, 84, 22);
+
+			if (_showLocks) {
+				if (_lockEditor.Parent == null) Window.Append(_lockEditor);
+				_lockEditor.Place(x, ListTop, w, bottom - ListTop - 5);
+			} else _lockEditor.Remove();
+			Place(_permissionList, x, ListTop, w - 24, bottom - ListTop - 5, _showPermissions);
+			Place(_permissionScroll, x + w - 19, ListTop, 18, bottom - ListTop - 5, _showPermissions);
 		}
 
 		protected override void ApplyLayout()
 		{
 			base.ApplyLayout();
-
-			float w = Geo.W;
-			float h = Geo.H;
-
-			_hint.Left.Set(Pad + 8f, 0f);
-			_hint.Top.Set(38f, 0f);
-
-			_status.Left.Set(Pad + 8f, 0f);
-			_status.Top.Set(60f, 0f);
-
-			_nameBox.Left.Set(Pad + 8f, 0f);
-			_nameBox.Top.Set(88f, 0f);
-			_nameBox.Width.Set(System.Math.Max(160f, w - Pad * 2f - 260f), 0f);
-			_nameBox.Height.Set(26f, 0f);
-
-			_renameButton.Left.Set(w - Pad - 240f, 0f);
-			_renameButton.Top.Set(88f, 0f);
-			_renameButton.Width.Set(110f, 0f);
-			_renameButton.Height.Set(26f, 0f);
-
-			_refreshButton.Left.Set(w - Pad - 122f, 0f);
-			_refreshButton.Top.Set(88f, 0f);
-			_refreshButton.Width.Set(110f, 0f);
-			_refreshButton.Height.Set(26f, 0f);
-
-			_openTerminalButton.Left.Set(Pad + 8f, 0f);
-			_openTerminalButton.Top.Set(122f, 0f);
-			_openTerminalButton.Width.Set(180f, 0f);
-			_openTerminalButton.Height.Set(26f, 0f);
-
-			_bindButton.Left.Set(Pad + 196f, 0f);
-			_bindButton.Top.Set(122f, 0f);
-			_bindButton.Width.Set(140f, 0f);
-			_bindButton.Height.Set(26f, 0f);
-
-			_sourceButton.Left.Set(Pad + 344f, 0f);
-			_sourceButton.Top.Set(122f, 0f);
-			_sourceButton.Width.Set(120f, 0f);
-			_sourceButton.Height.Set(26f, 0f);
-
-			_transferButton.Left.Set(Pad + 472f, 0f);
-			_transferButton.Top.Set(122f, 0f);
-			_transferButton.Width.Set(130f, 0f);
-			_transferButton.Height.Set(26f, 0f);
-
-			_prevButton.Left.Set(Pad + 8f, 0f);
-			_prevButton.Top.Set(h - 34f, 0f);
-			_prevButton.Width.Set(96f, 0f);
-			_prevButton.Height.Set(26f, 0f);
-
-			_nextButton.Left.Set(Pad + 112f, 0f);
-			_nextButton.Top.Set(h - 34f, 0f);
-			_nextButton.Width.Set(96f, 0f);
-			_nextButton.Height.Set(26f, 0f);
-
-			_pageLabel.Left.Set(Pad + 220f, 0f);
-			_pageLabel.Top.Set(h - 29f, 0f);
-
-			_tabButton.Left.Set(w - Pad - 150f, 0f);
-			_tabButton.Top.Set(h - 34f, 0f);
-			_tabButton.Width.Set(146f, 0f);
-			_tabButton.Height.Set(26f, 0f);
-
-			_lockTabButton.Left.Set(w - Pad - 286f, 0f);
-			_lockTabButton.Top.Set(h - 34f, 0f);
-			_lockTabButton.Width.Set(130f, 0f);
-			_lockTabButton.Height.Set(26f, 0f);
-
-			// 锁定编辑器占据列表区域
-			_lockEditor.Place(Pad + 4f, 150f,
-				System.Math.Max(160f, w - Pad * 2f - 8f),
-				System.Math.Max(120f, h - 150f - 44f));
-			_lockEditor.Left.Set(_showLocks ? Pad + 4f : -10000f, 0f);
-			_lockEditor.IgnoresMouseInteraction = !_showLocks;
-
-            UIElement[] connectionActions = { _openTerminalButton, _bindButton, _sourceButton, _transferButton };
-            float actionWidth = (w - Pad * 2 - 18) / 4;
-            for (int i = 0; i < connectionActions.Length; i++)
-            { connectionActions[i].Left.Set(Pad + i * (actionWidth + 6), 0); connectionActions[i].Width.Set(actionWidth, 0); connectionActions[i].Height.Set(22, 0); }
-            UIElement[] footer = { _prevButton, _nextButton, _pageLabel, _lockTabButton, _tabButton };
-            float[] weights = { .12f, .12f, .16f, .29f, .31f };
-            float footerX = Pad, available = w - Pad * 2 - 16;
-            for (int i = 0; i < footer.Length; i++)
-            { footer[i].Left.Set(footerX, 0); footer[i].Width.Set(available * weights[i], 0); footer[i].Height.Set(22, 0); footerX += available * weights[i] + 4; }
-            _hint.Width.Set(w - Pad * 2, 0); _hint.DynamicallyScaleDownToWidth = true;
-            _status.Width.Set(w - Pad * 2, 0); _status.DynamicallyScaleDownToWidth = true;
-			Window.Recalculate();
 			Refresh();
 		}
 	}

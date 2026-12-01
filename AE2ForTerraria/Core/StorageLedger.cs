@@ -196,6 +196,16 @@ namespace AE2ForTerraria.Core
 			return copy;
 		}
 
+        /// <summary>Commit a transaction's private draft without allocation. Capacity belongs to each device.</summary>
+        internal void SwapContents(StorageLedger draft)
+        {
+            (_amounts, draft._amounts) = (draft._amounts, _amounts);
+            (_typeTotals, draft._typeTotals) = (draft._typeTotals, _typeTotals);
+            (StoredTotalAmount, draft.StoredTotalAmount) = (draft.StoredTotalAmount, StoredTotalAmount);
+            Version++;
+            draft.Version++;
+        }
+
         /// <summary>Publish a completely decoded save without exposing a cleared or partially restored ledger.</summary>
         internal void ReplaceContents(StorageLedger decoded)
         {

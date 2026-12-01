@@ -11,6 +11,11 @@ namespace AE2ForTerraria
 	{
 		public static AE2ForTerraria Instance => ModContent.GetInstance<AE2ForTerraria>();
 
+		internal const string SearchBinding = "OpenSearch";
+		internal const string RemoteBinding = "OpenRemoteTerminal";
+		internal const string OverviewBinding = "OpenNetworkOverview";
+		internal const string MagnetBinding = "ToggleMagnet";
+
 		/// <summary>打开查询窗口的按键。可在 设置 → 控制 里改。</summary>
 		public static ModKeybind OpenSearchKeybind { get; private set; }
 
@@ -25,10 +30,10 @@ namespace AE2ForTerraria
 
 		public override void Load()
 		{
-			OpenSearchKeybind = KeybindLoader.RegisterKeybind(this, "OpenSearch", "Tab");
-			OpenRemoteTerminalKeybind = KeybindLoader.RegisterKeybind(this, "OpenRemoteTerminal", "P");
-			OpenNetworkOverviewKeybind = KeybindLoader.RegisterKeybind(this, "OpenNetworkOverview", "O");
-			ToggleMagnetKeybind = KeybindLoader.RegisterKeybind(this, "ToggleMagnet", "M");
+			OpenSearchKeybind = KeybindLoader.RegisterKeybind(this, SearchBinding, "Tab");
+			OpenRemoteTerminalKeybind = KeybindLoader.RegisterKeybind(this, RemoteBinding, "P");
+			OpenNetworkOverviewKeybind = KeybindLoader.RegisterKeybind(this, OverviewBinding, "O");
+			ToggleMagnetKeybind = KeybindLoader.RegisterKeybind(this, MagnetBinding, "M");
 		}
 
 		public override void Unload()

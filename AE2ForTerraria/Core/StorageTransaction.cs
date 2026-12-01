@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AE2ForTerraria.Core;
 
@@ -24,35 +25,40 @@ public static class StorageTransaction
         failure = StorageTransactionFailure.None;
         if (storage == null || storage.Count == 0)
         { reason = "没有连接的存储"; failure = StorageTransactionFailure.NoStorage; return false; }
-        var copies = new List<StorageLedger>();
-        var unique = new List<IMEStorage>();
-        foreach (var unit in storage)
-        {
-            if (unique.Exists(u => ReferenceEquals(u.Ledger, unit.Ledger))) continue;
-            unique.Add(unit);
-            copies.Add(unit.Ledger.Copy());
-        }
+        var units = storage.DistinctBy(unit => unit.Ledger).ToArray();
+        var drafts = new StorageLedger[units.Length];
         foreach (var entry in consumed)
         {
             long left = entry.Value;
-            foreach (var ledger in copies) left -= ledger.Extract(entry.Key, left);
+            for (int i = 0; i < units.Length && left > 0; i++)
+            {
+                var ledger = drafts[i] ?? units[i].Ledger;
+                if (ledger.GetAmount(entry.Key) == 0) continue;
+                drafts[i] ??= ledger.Copy();
+                left -= drafts[i].Extract(entry.Key, left);
+            }
             if (left != 0)
             { reason = "原料库存已变化，正在重新规划"; failure = StorageTransactionFailure.IngredientsChanged; return false; }
         }
         foreach (var entry in produced)
         {
             long left = entry.Value;
-            for (int i = 0; i < unique.Count && left > 0; i++)
-                if (unique[i].Allows(entry.Key)) left -= copies[i].Insert(entry.Key, left);
+            for (int i = 0; i < units.Length && left > 0; i++)
+            {
+                if (!units[i].Allows(entry.Key)) continue;
+                if (drafts[i] == null)
+                {
+                    var ledger = units[i].Ledger;
+                    if (ledger.Insert(entry.Key, left, simulate: true) == 0) continue;
+                    drafts[i] = ledger.Copy();
+                }
+                left -= drafts[i].Insert(entry.Key, left);
+            }
             if (left != 0)
             { reason = "产物空间不足或被分区过滤，请腾出容量后重试"; failure = StorageTransactionFailure.OutputRejected; return false; }
         }
-        for (int i = 0; i < unique.Count; i++)
-        {
-            var ledger = unique[i].Ledger;
-            ledger.Clear();
-            foreach (var entry in copies[i].Entries) ledger.Restore(entry.Key, entry.Value);
-        }
+        for (int i = 0; i < units.Length; i++)
+            if (drafts[i] != null) units[i].Ledger.SwapContents(drafts[i]);
         return true;
     }
 }

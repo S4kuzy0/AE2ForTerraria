@@ -299,6 +299,23 @@ Configs: {
 }
 
 UI: {
+	SearchAllMods: All mods
+	SearchResultCount: "{0} matches"
+	SearchClearQuery: Clear search
+	SearchClearFilters: Clear filters
+	SearchNoResults: No matches
+	OverviewReadTerminal: Open the terminal to read inventory
+	OverviewName: Network name
+	OverviewRenameSent: Rename requested
+	OverviewSearchName: Search by name or pinyin
+	OverviewNetworks: Networks
+	OverviewTutorial: Getting started
+	OverviewBindingHint: Remote binding requires a legacy ME Access Terminal.
+	OverviewInsertDisk: Insert a storage disk to store items
+	OverviewTypeLimit: All type slots used. Add a disk for new types.
+	OverviewAddTerminal: Connect a crafting terminal to place orders
+	OverviewEmpty: Connect a crafting terminal to a drive, then insert a disk.
+	OverviewSelect: Select a network to open its terminal, rename it or manage access.
 	DigitalSingularityCapacity: Digital Singularity
 	TitleItemBrowser: Item Browser
 	TitleDrive: ME Disk Drive
@@ -356,7 +373,7 @@ UI: {
 	LabelQuantityTyping: Amount
 	LabelTarget: Target
 	LabelTargetNone: none
-	LabelSlots: Slots
+	LabelSlots: Slots: {0} ({1} rows, maximum {2})
 	LabelRows: rows
 	LabelMax: max
 	LabelStatus: Status
@@ -476,8 +493,8 @@ UI: {
 	LblBuses: buses
 	LblBridges: bridges
 	LblCables: cables
-	DiagNoStorage: no storage block -- you can look but not store
-	DiagFull: capacity is full -- further deposits will be refused
+	DiagNoStorage: Connect a disk drive to store items
+	DiagFull: Byte capacity reached. Add storage.
 	DiagAlmostFull: capacity {0}% used -- time for bigger disks
 	DiagNoAssembler: no molecular assembler -- auto-crafting is impossible
 	DiagNoCpu: no crafting CPU -- orders are made one item at a time
@@ -486,8 +503,8 @@ UI: {
 	MsgNoNetworks: No ME network found in this world yet
 	MsgNetworkCount: "{0} networks"
 	MsgNetworkRenamed: Network name updated
-	BtnOpenNetworkTerminal: Open this network's terminal
-	BtnBindNetwork: Bind as remote
+	BtnOpenNetworkTerminal: Open terminal
+	BtnBindNetwork: Bind remote
 	MsgBoundNetwork: Bound this network as the remote terminal
 	MsgSelectNetwork: Click a row to select a network first
 	BtnPermissions: Permissions
@@ -667,11 +684,18 @@ UI: {
 	HintDriveContents: Left-click takes a stack, right-click takes all
 	LblMoreIngredients: ... {0} more ingredients (enlarge the window to see them)
 	BtnHelp: ? Help
-	HelpHint: Scroll with the wheel; this help has no pages
+	HelpHint: Type /meguide in chat to open the terminal tutorial
+	GuideTutorial: Terminal tutorial
+	GuideFavoriteGoals: Favorite goals · Next steps
+	GuideCommandDescription: Open the ME terminal tutorial for device recipes and setup instructions.
+	UnboundKey: Unbound
 	HelpBody:
 		'''
 		[Search]
-		Tab opens the item browser / O network overview / P the bound terminal
+		Item browser  {0}
+		Network overview  {1}
+		Bound remote terminal  {2}
+		Change bindings in Settings → Controls.
 		Chinese / English / full pinyin / initials all work
 		@modname = only items from that mod
 		Left/Right/Home/End move the caret, Delete removes one, Ctrl+A selects all
@@ -686,7 +710,7 @@ UI: {
 		Pinned trees track authorized terminal stock and show missing materials; hover armor for set bonuses
 		Shift + wheel scrolls deep branches horizontally; click a shared recipe reference to jump
 		History keeps the last ten visits across restarts; reopening starts at the catalogue
-		Sort button: default / tier / name / recent
+		Choose a stage, name or item stat from the sort menu. Use the arrow to reverse the order.
 
 		[Windows]
 		Press and drag any empty spot in the window to move it
@@ -703,7 +727,7 @@ UI: {
 		Shift + Left-click  grid = take a full stack, inventory slot = deposit it
 		Alt + Left-click    grid = favorite a recipe tree without withdrawing items
 		Ctrl + Left-click   grid = add to the multi-selection, then "Take selected"
-		M = toggle the personal drop magnet (the config has its own switch)
+		Personal drop magnet toggle  {3} (the config has its own switch)
 
 		[Network]
 		Keep stocked auto-refills when the count drops (slots show a cyan badge)
