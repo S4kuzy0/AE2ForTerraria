@@ -36,6 +36,8 @@ public sealed class CraftPlanner
     private readonly Func<ItemKey, string> _name;
     private readonly Func<ItemKey, string> _acquisition;
     private readonly Func<ItemKey, int> _tier;
+    internal Func<string, int, string> BatchLabel { get; init; } = (name, count) => name + " ×" + count;
+    internal Func<string> SpecialOutputReason { get; init; } = () => "Craft custom outputs manually";
     private sealed class Context
     {
         public int Budget = 3000;
@@ -105,7 +107,7 @@ public sealed class CraftPlanner
         foreach (int index in plan.Recipes)
         {
             Recipe recipe = Main.recipe[index];
-            plan.Steps.Add(_name(ItemKey.Crafted(recipe.createItem.type)) + " · 每次产出 " + recipe.createItem.stack);
+            plan.Steps.Add(BatchLabel(_name(ItemKey.Crafted(recipe.createItem.type)), recipe.createItem.stack));
         }
         return plan;
     }
@@ -148,7 +150,7 @@ public sealed class CraftPlanner
         foreach (int index in state.Recipes)
         {
             Recipe recipe=Main.recipe[index];
-            plan.Steps.Add(_name(ItemKey.Crafted(recipe.createItem.type))+" · 每次产出 "+recipe.createItem.stack);
+            plan.Steps.Add(BatchLabel(_name(ItemKey.Crafted(recipe.createItem.type)), recipe.createItem.stack));
         }
         return plan;
     }
@@ -204,7 +206,7 @@ public sealed class CraftPlanner
             if (recipe==null || recipe.Disabled || recipe.createItem.stack<=0 || (context.Filter!=null && !context.Filter(recipe))) continue;
             string blocked=RecipeExecutionPolicy.BlockReason(recipe);
             if (blocked!=null) { context.Blocked.Add(_name(key)+": "+blocked); continue; }
-            if (!ItemKey.FromItem(recipe.createItem).Equals(key)) { context.Blocked.Add(_name(key)+": 特殊产物数据需手动制作"); continue; }
+            if (!ItemKey.FromItem(recipe.createItem).Equals(key)) { context.Blocked.Add(_name(key) + " · " + SpecialOutputReason()); continue; }
             long crafts=(amount-1)/recipe.createItem.stack+1;
             if (!TryMultiply(crafts,recipe.createItem.stack,out long made)) { context.LimitQuantity(); break; }
             var trial=state.Copy();

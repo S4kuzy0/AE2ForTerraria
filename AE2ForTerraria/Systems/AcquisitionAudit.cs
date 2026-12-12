@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using AE2ForTerraria.Core;
+using AE2ForTerraria.UI;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,6 +13,9 @@ namespace AE2ForTerraria.Systems;
 /// <summary>Explicit menu regression evidence; never runs during ordinary play.</summary>
 internal static class AcquisitionAudit
 {
+    private static object Rows(System.Collections.Generic.IEnumerable<GuideRow> rows) =>
+        rows.Select(r => new { r.Text, r.Item, r.Npc, link = r.Link.ToString(), r.Satisfied, r.Heading, r.Quantity }).ToArray();
+
     internal static void Export()
     {
         var graph=StorageSystem.Progression;
@@ -39,9 +43,26 @@ internal static class AcquisitionAudit
             customShimmer=r.customShimmerResults?.Select(i=>i.type).ToArray() }).ToArray();
         var containers=ContentSamples.ItemsByType.Keys.SelectMany(type=>GameDataIndex.GetContainerDrops(type).Select(drop=>new
         { input=type,output=drop.ItemType,conditions=drop.Conditions.Select(c=>c.GetType().FullName).ToArray() })).ToArray();
+        // Compare actionable rows across languages and window sizes without opening a character.
+        // Keep favourites, personal inventory, recipe signatures and other player data out of this file.
+        var guide = new[] { ItemID.Squirrel, ItemID.FrogLeg, ItemID.BugNet, ItemID.WoodenSword,
+            ItemID.WorkBench, ItemID.Torch, ItemID.NightsEdge }.Select(type =>
+        {
+            long amount = type == ItemID.Torch ? 20 : 1;
+            var summary = WikiGuidance.SourcePage(type, amount, false);
+            var full = WikiGuidance.SourcePage(type, amount, true);
+            var first = summary.FirstOrDefault(r => r.Link == GuideLink.Recipe);
+            var check = first == null ? Array.Empty<GuideRow>()
+                : WikiGuidance.RecipeHelp(type, first.Recipe, first.Quantity).ToArray();
+            var alternates = check.FirstOrDefault(row => row.Link == GuideLink.Substitutes);
+            var members = alternates == null ? Array.Empty<GuideRow>()
+                : WikiGuidance.Substitutes(alternates.Group, alternates.Item, alternates.Quantity).ToArray();
+            return new { type, name = ItemID.Search.GetName(type), summary = Rows(summary), full = Rows(full),
+                check = Rows(check), members = Rows(members) };
+        }).ToArray();
         string directory=Path.Combine(Main.SavePath,"AE2-Validation"); Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory,"acquisition-audit.json"),JsonSerializer.Serialize(new
-        { version=AE2ForTerraria.Instance.Version.ToString(),items,drops,shops,tiers,recipes,containers,captures }));
+        { version=AE2ForTerraria.Instance.Version.ToString(),items,drops,shops,tiers,recipes,containers,captures,guide }));
         AE2ForTerraria.Instance.Logger.Info("AE2 ACQUISITION AUDIT: exported "+items.Length+" item stages without world/player I/O");
     }
 }

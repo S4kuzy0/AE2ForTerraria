@@ -35,7 +35,7 @@ internal static class ProgressionRegression
                 + "; source=" + live.GetExplanation(ItemID.LifeCrystal));
             AE2ForTerraria.Instance.Logger.Info("AE2 EARLIEST FISHING: FrogLeg=" + live.GetTierIndex(ItemKey.Crafted(ItemID.FrogLeg))
                 + "; source=" + live.GetExplanation(ItemID.FrogLeg));
-            check(live.GetTierIndex(ItemKey.Crafted(ItemID.FrogLeg))==0 && live.GetExplanation(ItemID.FrogLeg).Contains("钓鱼"),
+            check(live.GetTierIndex(ItemKey.Crafted(ItemID.FrogLeg))==0 && live.GetExplanation(ItemID.FrogLeg).Contains(ModText.Get("FishAny", "钓鱼：任意有效水域，无 Boss 门槛")),
                 "frog leg uses its direct pre-boss fishing source instead of a later Blood Moon drop or crafting route");
             check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.TorchGod)) == 1,
                 "Torch God has one canonical checkpoint rather than a translated duplicate inferred stage");
@@ -43,12 +43,14 @@ internal static class ProgressionRegression
                 check(live.GetTierIndex(ItemKey.Crafted(item)) == 0, "capturable native critter has a pre-boss Bug Net route: " + item);
             check(live.GetTierIndex(ItemKey.Crafted(ItemID.TruffleWorm)) == ProgressionSources.BossTier(live,NPCID.WallofFlesh),
                 "Truffle Worm capture remains hardmode instead of treating every critter as pre-boss");
-            check(ProgressionWorldSources.Routes(live).Where(r=>r.Output==ItemID.EmpressButterfly && r.Reason.StartsWith("捕虫网捕捉")).All(r=>r.Gate==ProgressionSources.BossTier(live,NPCID.Plantera)),
+            var lacewings = ProgressionWorldSources.Routes(live)
+                .Where(r => r.Output == ItemID.EmpressButterfly && r.Inputs.Contains(ItemID.BugNet)).ToList();
+            check(lacewings.Count > 0 && lacewings.All(r => r.Gate == ProgressionSources.BossTier(live, NPCID.Plantera)),
                 "native Prismatic Lacewing capture keeps Plantera gate without overriding earlier loaded-mod sources");
             check(live.GetTierIndex(ItemKey.Crafted(ItemID.AshWood))==0 && live.GetTierIndex(ItemKey.Crafted(ItemID.SpicyPepper))==0,
                 "natural ash trees and shaken peppers unlock their early ash-wood recipes");
             if(Terraria.ModLoader.ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.TryFind<Terraria.ModLoader.ModItem>("WoodEnchant", out var wood))
-                check(live.GetTierIndex(ItemKey.Crafted(wood.Type)) == 0 && live.GetExplanation(ItemID.Squirrel).Contains("捕捉"),
+                check(live.GetTierIndex(ItemKey.Crafted(wood.Type)) == 0 && live.GetExplanation(ItemID.Squirrel).Contains(ModText.Get("WorldNet", "捕虫网捕捉：")),
                     "real Wood Enchantment inherits natural Squirrel capture instead of Trojan Squirrel boss loot");
             CheckFishing(check, live, sourceAnchors);
             CheckAuditGaps(check,live);
@@ -72,9 +74,9 @@ internal static class ProgressionRegression
         }
         if(live != null)
         {
-            check(live.GetTierIndex(ItemKey.Crafted(ItemID.LifeCrystal))==0 && live.GetExplanation(ItemID.LifeCrystal).Contains("自然"),
+            check(live.GetTierIndex(ItemKey.Crafted(ItemID.LifeCrystal))==0 && live.GetExplanation(ItemID.LifeCrystal).Contains(ModText.Get("WorldHarvest", "世界自然生成 / 采集")),
                 "real life-crystal sorting chooses natural world generation over its later crafting or boss-drop alternatives");
-            check(live.GetTierIndex(ItemKey.Crafted(ItemID.MagicMirror))==0 && live.GetExplanation(ItemID.MagicMirror).Contains("宝箱"),
+            check(live.GetTierIndex(ItemKey.Crafted(ItemID.MagicMirror))==0 && live.GetExplanation(ItemID.MagicMirror).Contains(ModText.Get("WorldChest", "世界生成的地表、地下或生物群系宝箱")),
                 "real early chest loot is ranked by exploration instead of a later crafting route");
         }
         var recipes=Main.recipe; int count=Recipe.numRecipes;
@@ -129,15 +131,16 @@ internal static class ProgressionRegression
             check(graph.GetTierIndex(ItemKey.Crafted(ItemID.Ectoplasm))==1 && ReferenceEquals(graph.Tiers[2],priorNpc)
                 && ReferenceEquals(graph.Tiers[2].IsDowned,priorDowned) && graph.Tiers[2].NpcIds.Contains(NPCID.EyeofCthulhu),
                 "reordering remaps explicit anchors and preserves original NPC records and defeat callbacks");
-            check(graph.GetIntervalName(1).Contains("血肉墙后") && graph.GetIntervalName(1).Contains("克苏鲁之眼前")
-                && graph.GetIntervalName(-1)=="阶段未知","stage labels describe explicit after/before intervals and unknown remains distinct");
+            check(graph.GetIntervalName(1).Contains(ModText.Format("StageAfter", "{0} 后", "血肉墙"))
+                && graph.GetIntervalName(1).Contains(ModText.Format("StageBefore", "（{0} 前）", "克苏鲁之眼"))
+                && graph.GetIntervalName(-1)==ModText.Get("StageUnknown", "阶段未知"),"stage labels describe explicit after/before intervals and unknown remains distinct");
             graph=Graph(Recipe.Create(ItemID.LifeCrystal).AddIngredient(ItemID.Ruby).AddCondition(Condition.Hardmode));
             graph.AnchorItem(ItemKey.Crafted(ItemID.LifeCrystal),"start");
             graph.AnchorItem(ItemKey.Crafted(ItemID.Ruby),"start");
             check(graph.GetTierIndex(ItemKey.Crafted(ItemID.LifeCrystal))==0 && !graph.HasUnlocks(1) && graph.HasUnlocks(2),
                 "a naturally available item stays early while its later newly available recipe still makes a meaningful checkpoint");
-            check(graph.GetDisplayTierIndex(1)==0 && graph.GetIntervalName(0).Contains("血肉墙前")
-                && !graph.GetIntervalName(0).Contains("克苏鲁之眼前") && graph.Tiers.Count==3,
+            check(graph.GetDisplayTierIndex(1)==0 && graph.GetIntervalName(0).Contains(ModText.Format("StageBefore", "（{0} 前）", "血肉墙"))
+                && !graph.GetIntervalName(0).Contains(ModText.Format("StageBefore", "（{0} 前）", "克苏鲁之眼")) && graph.Tiers.Count==3,
                 "empty checkpoints disappear from labels and next-checkpoint text without deleting the editable boss timeline");
             graph=Graph();graph.AnchorItem(ItemKey.Crafted(ItemID.Ruby),"start");
             graph.AnchorItem(ItemKey.Crafted(ItemID.CobaltShield),"bc_fixture_eye");
@@ -145,8 +148,21 @@ internal static class ProgressionRegression
                 "a new direct drop retains its own phase even when it unlocks no crafting recipe");
             graph=Graph(Recipe.Create(ItemID.Torch).AddIngredient(ItemID.Wood));
             graph.AnchorItem(ItemKey.Crafted(ItemID.Ruby),"start");
-            check(!graph.HasUnlocks(1) && !graph.HasUnlocks(2) && graph.GetIntervalName(0)=="Boss 前",
+            check(!graph.HasUnlocks(1) && !graph.HasUnlocks(2) && graph.GetIntervalName(0)==ModText.Get("StageFirst", "Boss 前"),
                 "a timeline with no later unlocks omits every irrelevant boss instead of advertising an unrelated next boss");
+            var queen = Graph();
+            queen.Tiers[1].DisplayName = "蜂后";
+            queen.AnchorItem(ItemKey.Crafted(ItemID.CobaltShield), "bc_fixture_eye");
+            check(queen.GetIntervalName(0).Contains(ModText.Format("StageBefore", "（{0} 前）", "蜂后"))
+                && queen.GetIntervalName(1).Contains(ModText.Format("StageAfter", "{0} 后", "蜂后")),
+                "intervals keep the last character of Queen Bee and other native or modded boss names");
+            var legacy = new ProgressionGraph(new RecipeIndex());
+            new VanillaCheckpointProvider().TryBuild(legacy.Tiers);
+            check(legacy.ResolveOrderEntry("蜂后后") == "queen_bee" && legacy.ResolveOrderEntry("After Queen Bee") == "queen_bee"
+                && legacy.ResolveOrderEntry("Hardmode (after Wall of Flesh)") == "hardmode"
+                && legacy.ResolveOrderEntry("困难模式(血肉墙后)") == "hardmode" && legacy.ResolveOrderEntry("eye") == "eye"
+                && legacy.ResolveOrderEntry("missing mod checkpoint") == null,
+                "legacy Chinese and English checkpoint names map to stable IDs without inventing missing stages");
             CheckContainers(check,Graph);
             graph=Graph();graph.AnchorItem(ItemKey.Crafted(ItemID.SiltBlock),"start");
             check(graph.GetTierIndex(ItemKey.Crafted(ItemID.AmberMosquito))<0,

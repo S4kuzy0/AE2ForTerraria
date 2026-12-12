@@ -722,7 +722,7 @@ namespace AE2ForTerraria.UI
             });
             _grid.GroupOf = _sortMode == 3 ? DisplayStageOf : null;
             _grid.GroupIdentity = stage => Systems.StorageSystem.Progression?.GetTier(stage)?.Id ?? "unknown";
-            _grid.GroupLabel = tier => StorageSystem.Progression?.GetIntervalName(tier) ?? "阶段未知";
+            _grid.GroupLabel = tier => StorageSystem.Progression?.GetIntervalName(tier) ?? ModText.Get("StageUnknown", "阶段未知");
             _grid.ProgressionTooltip = _sortMode == 3;
 
 			_grid.SetKeys(_filtered, resetPage);
@@ -823,7 +823,7 @@ namespace AE2ForTerraria.UI
 			MECraftingCpuEntity cpu = _keepEditHost ?? UISystem.ActiveCraftingCpu;
 			if (cpu == null)
 			{
-				UIStatus.Toast("需要连接合成终端",
+				UIStatus.Toast(ModText.Get("PlanConnect", "需要连接合成终端"),
 					new Color(255, 200, 150));
 				return;
 			}
@@ -940,11 +940,11 @@ namespace AE2ForTerraria.UI
 
 			if (UISystem.ActiveAssembler == null)
 			{
-				Main.NewText("需要连接合成终端", 255, 160, 160);
+				Main.NewText(ModText.Get("PlanConnect", "需要连接合成终端"), 255, 160, 160);
 				return;
 			}
 
-			if (_orderQuantity > 1) { UIStatus.Toast("需要连接合成终端"); return; }
+			if (_orderQuantity > 1) { UIStatus.Toast(ModText.Get("PlanConnect", "需要连接合成终端")); return; }
             UISystem.ActiveAssembler.Target = ItemKey.Crafted(orderType);
 			UISystem.ActiveAssembler.LastStatus = ModText.Get("MsgOrdered", "已下单:") + name;
 			UIStatus.Toast(ModText.Get("StatusNoCpuCraft",
@@ -1262,7 +1262,7 @@ namespace AE2ForTerraria.UI
             if (!UISystem.TerminalCanUse)
             {
                 UIStatus.Toast(string.IsNullOrEmpty(UISystem.TerminalAccessStatus)
-                    ? "需要网络使用权限才能存入物品" : UISystem.TerminalAccessStatus);
+                    ? ModText.Get("PlanDeposit", "需要网络使用权限才能存入物品") : UISystem.TerminalAccessStatus);
                 return true;
             }
 			if (item == null || item.type <= 0 || item.stack <= 0 || item.favorited)

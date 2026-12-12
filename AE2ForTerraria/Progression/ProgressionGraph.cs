@@ -88,7 +88,7 @@ namespace AE2ForTerraria.Progression
 				}
 			}
 
-            if (!Tiers.Exists(t=>t.Id=="start")) Tiers.Insert(0,new ProgressionTier(0,"start","开局","vanilla"));
+            if (!Tiers.Exists(t=>t.Id=="start")) Tiers.Insert(0,new ProgressionTier(0,"start",ModText.Get("Vanilla_start", "开局"),"vanilla"));
 			for (int i = 0; i < Tiers.Count; i++)
 			{
 				Tiers[i].Index = i;
@@ -104,8 +104,7 @@ namespace AE2ForTerraria.Progression
             else
             {
                 var legacy = MEConfig.Instance?.CustomBossOrder;
-                ApplyOrder(legacy == null ? Array.Empty<string>() : legacy.Select(name =>
-                    Tiers.FirstOrDefault(t => t.Id == name || t.DisplayName == name)?.Id).Where(id => id != null).ToArray());
+                ApplyOrder(legacy == null ? Array.Empty<string>() : legacy.Select(ResolveOrderEntry).Where(id => id != null).ToArray());
             }
             _stationItems.Clear();
             foreach (var item in ContentSamples.ItemsByType.Values)
@@ -667,8 +666,8 @@ namespace AE2ForTerraria.Progression
                     if(_explicitItemTier.ContainsKey(key)
                         || _bossAnchored.TryGetValue(key,out int old) && old<=available) return;
                     _bossAnchored[key]=available;
-                    SourceReason(type,"Boss / 事件掉落：" + Tiers[checkpoint].DisplayName
-                        + (gate>checkpoint ? "；附加解锁条件："+Tiers[gate].DisplayName : ""));
+                    SourceReason(type,ModText.Get("StageDrop", "Boss / 事件掉落：") + Tiers[checkpoint].DisplayName
+                        + (gate>checkpoint ? ModText.Get("StageExtra", "；附加解锁条件：")+Tiers[gate].DisplayName : ""));
                     anchoredItems++;
                 }
                 var reported=new HashSet<int>();
@@ -826,6 +825,15 @@ namespace AE2ForTerraria.Progression
 			return index >= 0 && index < Tiers.Count ? Tiers[index] : null;
 		}
 
+        internal string ResolveOrderEntry(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            string direct = Tiers.FirstOrDefault(t => t.Id == name || t.DisplayName == name)?.Id;
+            if (direct != null) return direct;
+            string vanilla = VanillaCheckpointProvider.LegacyId(name);
+            return vanilla == null ? null : Tiers.FirstOrDefault(t => t.Source == "vanilla" && t.Id == vanilla)?.Id;
+        }
+
         public void ApplyOrder(IEnumerable<string> ids)
         {
             var priorIds = Tiers.Select(t => t.Id).ToArray();
@@ -860,28 +868,28 @@ namespace AE2ForTerraria.Progression
         }
         public string GetIntervalName(int index)
         {
-            if (index < 0 || index >= Tiers.Count) return "阶段未知";
+            if (index < 0 || index >= Tiers.Count) return ModText.Get("StageUnknown", "阶段未知");
             EnsureTierCache();
-            string Clean(string name) => name.EndsWith("后") ? name[..^1] : name;
-            string current = index == 0 ? "Boss 前" : Clean(Tiers[index].DisplayName) + "后";
+            string current = index == 0 ? ModText.Get("StageFirst", "Boss 前")
+                : ModText.Format("StageAfter", "{0} 后", Tiers[index].DisplayName);
             int next = index + 1;
             while(next < Tiers.Count && !_effectiveTiers[next]) next++;
-            if(next < Tiers.Count) current += "（" + Clean(Tiers[next].DisplayName) + "前）";
-            if (Tiers[index].Source == "inferred") current += " · 推测";
+            if (next < Tiers.Count) current += ModText.Format("StageBefore", "（{0} 前）", Tiers[next].DisplayName);
+            if (Tiers[index].Source == "inferred") current += ModText.Get("StageInferred", " · 推测");
             return current;
         }
         public string GetExplanation(int type)
         {
             int tier = GetTierIndex(ItemKey.Crafted(type));
-            return GetIntervalName(tier) + "\n" + (tier < 0 ? "尚无可确认的公开解锁依据" : _reasons.GetValueOrDefault(type, "显式阶段设置"));
+            return GetIntervalName(tier) + "\n" + (tier < 0 ? ModText.Get("StageNoEvidence", "尚无可确认的公开解锁依据") : _reasons.GetValueOrDefault(type, ModText.Get("StageExplicit", "显式阶段设置")));
         }
 
 		public string GetTierName(int index)
 		{
 			ProgressionTier tier = GetTier(index);
-            if(tier==null) return "未确定阶段";
-            string name=tier.DisplayName+(tier.Source=="inferred" ? "（推测）" : "");
-            try { if(tier.IsDowned?.Invoke()==true) name+=" · 已击败"; }
+            if(tier==null) return ModText.Get("StageUncertain", "未确定阶段");
+            string name=tier.DisplayName+(tier.Source=="inferred" ? ModText.Get("StageGuess", "（推测）") : "");
+            try { if(tier.IsDowned?.Invoke()==true) name+=ModText.Get("StageDowned", " · 已击败"); }
             catch(Exception ex) { if(MEConfig.DiagnosticsEnabled) AE2ForTerraria.Instance.Logger.Warn("Boss stage status failed: "+tier.Id+" "+ex.Message); }
             return name;
 		}
@@ -976,7 +984,7 @@ namespace AE2ForTerraria.Progression
                 if ((++batch & 127) == 0) yield return true;
                 _inferredCache[entry.Key]=entry.Value;
                 _reasons[entry.Key.Type] = _sourceReasons.GetValueOrDefault(entry.Key.Type,
-                    entry.Value == 0 ? "基础资源" : "Boss / 事件掉落：" + Tiers[entry.Value].DisplayName);
+                    entry.Value == 0 ? ModText.Get("StageBasic", "基础资源") : ModText.Get("StageDrop", "Boss / 事件掉落：") + Tiers[entry.Value].DisplayName);
             }
             foreach(var entry in _explicitItemTier) _inferredCache[entry.Key]=entry.Value;
             var stationUsers=new Dictionary<int,List<int>>();
@@ -1000,10 +1008,11 @@ namespace AE2ForTerraria.Progression
                 if ((++batch & 63) == 0) yield return true;
                 if (route.Gate < 0) continue;
                 if (!_routeHints.TryGetValue(route.Output, out var hints)) _routeHints[route.Output] = hints = new();
-                string conditions = route.Conditions == null ? "" : string.Join("；", route.Conditions.Select(c => c.Description.Value));
-                if (route.Drop != null) conditions += string.Join("；", route.Drop.ConditionDescriptions());
-                string gate = route.Gate > 0 && route.Gate < Tiers.Count ? "；进度条件：" + Tiers[route.Gate].DisplayName : "";
-                hints.Add(new(route.Reason + gate + (conditions.Length > 0 ? "；" + conditions : ""), route.Inputs));
+                IEnumerable<string> requirements = route.Conditions?.Select(c => c.Description.Value) ?? Enumerable.Empty<string>();
+                if (route.Drop != null) requirements = requirements.Concat(route.Drop.ConditionDescriptions());
+                string conditions = string.Join(" · ", requirements);
+                string gate = route.Gate > 0 && route.Gate < Tiers.Count ? ModText.Get("StageRequires", "；进度条件：") + Tiers[route.Gate].DisplayName : "";
+                hints.Add(new(route.Reason + gate + (conditions.Length > 0 ? " · " + conditions : ""), route.Inputs));
             }
             var sourceUsers = new Dictionary<int,List<ProgressionWorldSources.AcquisitionRoute>>();
             foreach(var route in acquisitionRoutes)
@@ -1043,7 +1052,7 @@ namespace AE2ForTerraria.Progression
                     var key = ItemKey.Crafted(route.Item);
                     if(_inferredCache.TryGetValue(key,out int previous) && previous <= best) continue;
                     _inferredCache[key] = best;
-                    _reasons[route.Item] = route.Reason + "；镐力要求 " + route.Pick + "，可用 " + Lang.GetItemNameValue(tool);
+                    _reasons[route.Item] = ModText.Format("StageMining", "{0} · 需要 {1} 镐力 · 可用 {2}", route.Reason, route.Pick, Lang.GetItemNameValue(tool));
                     Notify(route.Item);
                 }
             }
@@ -1071,7 +1080,7 @@ namespace AE2ForTerraria.Progression
                             available=ProgressionSources.DropTier(this,route.Drop,available);
                         if(available<0 || _inferredCache.TryGetValue(key,out int prior) && prior<=available) continue;
                         _inferredCache[key]=available;
-                        _reasons[key.Type]=route.Reason+"："+string.Join("、",route.Inputs.Select(Lang.GetItemNameValue));
+                        _reasons[key.Type]=route.Reason + " · " + string.Join(", ", route.Inputs.Select(Lang.GetItemNameValue));
                         Notify(key.Type);
                         if(ContentSamples.ItemsByType.TryGetValue(key.Type,out var outputItem) && outputItem.pick>0) UpdateMining();
                     }
@@ -1123,11 +1132,11 @@ namespace AE2ForTerraria.Progression
             foreach(var material in recipe.requiredItem)
             {
                 if(material.IsAir || !_inferredCache.TryGetValue(ItemKey.Crafted(material.type),out int value) || value != tier) continue;
-                string source = _reasons.GetValueOrDefault(material.type, "材料阶段");
+                string source = _reasons.GetValueOrDefault(material.type, ModText.Get("StageMaterial", "材料阶段"));
                 if(source.Length > 140) source = source[..140] + "…";
-                return "配方材料：" + Lang.GetItemNameValue(material.type) + "；" + source;
+                return ModText.Format("StageInput", "配方材料 · {0} · {1}", Lang.GetItemNameValue(material.type), source);
             }
-            return "配方材料、工作站及环境条件的最早共同阶段";
+            return ModText.Get("StageCommon", "配方材料、工作站及环境条件的最早共同阶段");
         }
 
         private int RecipeTier(Recipe recipe)

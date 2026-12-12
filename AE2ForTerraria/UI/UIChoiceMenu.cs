@@ -2,7 +2,6 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.UI;
 
 namespace AE2ForTerraria.UI;
@@ -36,13 +35,16 @@ internal sealed class UIChoiceMenu : UIElement
         menu.OnLeftClick += (e, _) =>
         {
             float y = e.MousePosition.Y - menu.GetDimensions().Y - 4;
-            int visible = Math.Max(1, (int)((menu.GetDimensions().Height - 8) / 30));
+            int visible = menu.VisibleCount;
             if (y < 0 || y >= visible * 30 || !menu.ContainsPoint(e.MousePosition)) return;
             int index = menu._scroll + (int)(y / 30);
             if (index >= 0 && index < choices.Length) { Close(); choose(index, choices[index]); }
         };
         _active = menu; host.Append(menu); menu.Position();
+        if (selectedIndex >= menu.VisibleCount) menu._scroll = Math.Min(selectedIndex - menu.VisibleCount + 1,
+            Math.Max(0, choices.Length - menu.VisibleCount));
     }
+    private int VisibleCount => Math.Max(1, (int)((GetDimensions().Height - 8) / 30));
     private void Position()
     {
         _anchorBounds = _anchor.GetDimensions().ToRectangle(); _hostBounds = _host.GetDimensions().ToRectangle();
@@ -60,6 +62,7 @@ internal sealed class UIChoiceMenu : UIElement
         Left.Set(Math.Clamp(anchor.X - content.X, 16, Math.Max(16, content.Width - w - 16)), 0);
         Top.Set(Math.Max(0, y), 0); Width.Set(w, 0); Height.Set(height, 0);
         Recalculate();
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _choices.Length - VisibleCount));
     }
     public override void Update(GameTime time)
     {
@@ -69,7 +72,7 @@ internal sealed class UIChoiceMenu : UIElement
         if (Main.mouseLeft && !_wasDown && !ContainsPoint(Main.MouseScreen) && !_anchor.ContainsPoint(Main.MouseScreen)) { Close(); return; }
         _wasDown = Main.mouseLeft;
         if (!ContainsPoint(Main.MouseScreen)) return;
-        int visible = Math.Max(1, (int)((GetDimensions().Height - 8) / 30));
+        int visible = VisibleCount;
         int delta = Terraria.GameInput.PlayerInput.ScrollWheelDelta / 120;
         _scroll = Math.Clamp(_scroll - delta * 3, 0, Math.Max(0, _choices.Length - visible));
         Terraria.GameInput.PlayerInput.ScrollWheelDelta = 0;
@@ -78,14 +81,14 @@ internal sealed class UIChoiceMenu : UIElement
     protected override void DrawSelf(SpriteBatch batch)
     {
         var d = GetDimensions(); UITheme.Fill(batch, d.ToRectangle(), UITheme.Panel); UITheme.Outline(batch, d.ToRectangle(), UITheme.BorderHot);
-        int visible = Math.Max(1, (int)((d.Height - 8) / 30));
+        int visible = VisibleCount;
         for (int i = _scroll; i < Math.Min(_choices.Length, _scroll + visible); i++)
         {
             var rect = new Rectangle((int)d.X + 4, (int)d.Y + 4 + (i - _scroll) * 30, (int)d.Width - 8, 29);
             if (i == _selectedIndex) UITheme.Fill(batch, rect, UITheme.Accent);
             else if (rect.Contains(Main.MouseScreen.ToPoint())) UITheme.Fill(batch, rect, UITheme.BtnHot);
-            string label = _choices[i];
-            while (label.Length > 1 && FontAssets.MouseText.Value.MeasureString(label).X * .75f > rect.Width - 12) label = label.Substring(0, label.Length - 1);
+            string label = UITextWrap.Fit(_choices[i], .75f, rect.Width - 12);
+            if (label != _choices[i] && rect.Contains(Main.MouseScreen.ToPoint())) Main.hoverItemName = _choices[i];
             Utils.DrawBorderString(batch, label, new Vector2(rect.X + 6, rect.Y + 7), UITheme.Text, .75f);
         }
         if (_choices.Length > visible) UITheme.DrawTriangleDown(batch, (int)d.X + (int)d.Width - 14, (int)d.Y + (int)d.Height - 12, UITheme.Muted);

@@ -592,6 +592,25 @@ namespace AE2ForTerraria.Progression
 		public int Priority => 100;
 		public string Name => "vanilla";
 
+        // Old config lists stored translated interval labels. New lists use stable IDs.
+        internal static string LegacyId(string label) => label switch
+        {
+            "开局" or "Start" => "start",
+            "史莱姆王后" or "After King Slime" => "king_slime",
+            "克苏鲁之眼后" or "After Eye of Cthulhu" => "eye",
+            "世界吞噬者/克苏鲁之脑后" or "After Eater of Worlds / Brain of Cthulhu" => "evil",
+            "骷髅王后" or "After Skeletron" => "skeletron",
+            "蜂后后" or "After Queen Bee" => "queen_bee",
+            "困难模式(血肉墙后)" or "Hardmode (after Wall of Flesh)" => "hardmode",
+            "机械三王后" or "After the mechanical bosses" => "mech",
+            "世纪之花后" or "After Plantera" => "plantera",
+            "石巨人后" or "After Golem" => "golem",
+            "猪龙鱼公爵后" or "After Duke Fishron" => "duke_fishron",
+            "光之女皇后" or "After Empress of Light" => "empress",
+            "月亮领主后" or "After Moon Lord" => "moonlord",
+            _ => null
+        };
+
 		private sealed class Checkpoint
 		{
 			public string Id;
@@ -611,18 +630,18 @@ namespace AE2ForTerraria.Progression
 				switch (id)
 				{
 					case "start": return "开局";
-					case "king_slime": return "史莱姆王后";
-					case "eye": return "克苏鲁之眼后";
-					case "evil": return "世界吞噬者/克苏鲁之脑后";
-					case "skeletron": return "骷髅王后";
-					case "queen_bee": return "蜂后后";
-					case "hardmode": return "困难模式(血肉墙后)";
-					case "mech": return "机械三王后";
-					case "plantera": return "世纪之花后";
-					case "golem": return "石巨人后";
-					case "duke_fishron": return "猪龙鱼公爵后";
-					case "empress": return "光之女皇后";
-					case "moonlord": return "月亮领主后";
+					case "king_slime": return "史莱姆王";
+					case "eye": return "克苏鲁之眼";
+					case "evil": return "世界吞噬者/克苏鲁之脑";
+					case "skeletron": return "骷髅王";
+					case "queen_bee": return "蜂后";
+					case "hardmode": return "血肉墙";
+					case "mech": return "机械三王";
+					case "plantera": return "世纪之花";
+					case "golem": return "石巨人";
+					case "duke_fishron": return "猪龙鱼公爵";
+					case "empress": return "光之女皇";
+					case "moonlord": return "月亮领主";
 					default: return id;
 				}
 			}

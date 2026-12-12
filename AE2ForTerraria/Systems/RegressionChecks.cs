@@ -62,6 +62,7 @@ public static class RegressionChecks
             Suite("adaptive storage", StorageAdaptationRegressionChecks.Run);
             Suite("adaptive content lifecycle", LifecycleAdaptationRegressionChecks.Run);
             Suite("adaptive wiki guidance", WikiGuidanceRegression.Run);
+            Suite("world bestiary", BestiaryRegression.Run);
             Suite("storage bus", StorageBusRegression.Run);
             Suite("storage upgrade", StorageUpgradeRegression.Run);
             Suite("autocrafting operations", AutocraftingRegression.Run);

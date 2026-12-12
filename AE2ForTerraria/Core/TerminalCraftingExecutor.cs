@@ -98,15 +98,7 @@ public sealed class TerminalCraftingExecutor
     public static bool HasStation(IReadOnlyList<Item> stations,int tile)
     {
         foreach (var item in stations)
-        {
-            if (item==null || item.IsAir || item.createTile<0) continue;
-            int found=item.createTile;
-            if (found==tile || (found==TileID.MythrilAnvil && tile==TileID.Anvils)
-                || (found==TileID.AdamantiteForge && (tile==TileID.Furnaces || tile==TileID.Hellforge))
-                || (found==TileID.Hellforge && tile==TileID.Furnaces)
-                || (found==TileID.AlchemyTable && tile==TileID.Bottles)
-                || (TileLoader.GetTile(found)?.AdjTiles is int[] adjacent && Array.IndexOf(adjacent,tile)>=0)) return true;
-        }
+            if (RecipeStation.Provides(item, tile)) return true;
         return false;
     }
 

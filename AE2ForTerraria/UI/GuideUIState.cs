@@ -140,6 +140,16 @@ internal sealed class GuideUIState : MovableWindowState
         switch (row.Link)
         {
             case GuideLink.Sources: Show(GuidePage.Sources, row.Item, quantity: row.Quantity); break;
+            case GuideLink.SourceDetails when _page.Kind == GuidePage.Sources:
+            case GuideLink.ReadyIngredients when _page.Kind == GuidePage.Recipe:
+                if (!_list.Rows.Contains(row)) break;
+                _page = _page with { Expanded = !_page.Expanded };
+                if (_page.Kind == GuidePage.Sources) _list.Scroll = 0;
+                Refresh(false);
+                break;
+            case GuideLink.Substitutes:
+                if (_list.Rows.Contains(row)) Show(GuidePage.Substitutes, row.Item, quantity: row.Quantity, group: row.Group);
+                break;
             case GuideLink.Recipe: Show(GuidePage.Recipe, row.Item, row.Recipe, row.Quantity); break;
             case GuideLink.Tutorial: Show(GuidePage.Tutorial); break;
             case GuideLink.Storage: Show(GuidePage.Storage); break;
@@ -233,9 +243,10 @@ internal sealed class GuideUIState : MovableWindowState
                 _goals.Update(force);
                 rows = GoalRows();
                 break;
-            case GuidePage.Sources: rows = WikiGuidance.Sources(type); break;
+            case GuidePage.Sources: rows = WikiGuidance.SourcePage(type, _page.Quantity, _page.Expanded); break;
             case GuidePage.Npc: rows = WikiGuidance.Npc(type); break;
-            case GuidePage.Recipe: rows = WikiGuidance.RecipeHelp(type, _page.Recipe, _page.Quantity); break;
+            case GuidePage.Substitutes: rows = WikiGuidance.Substitutes(_page.Group, type, _page.Quantity); break;
+            case GuidePage.Recipe: rows = WikiGuidance.RecipeHelp(type, _page.Recipe, _page.Quantity, _page.Expanded); break;
             case GuidePage.Storage: rows = TerminalGuide.Storage(); break;
             case GuidePage.BossPrep:
                 _bossCatalog = BossPreparation.Read();
@@ -263,7 +274,7 @@ internal sealed class GuideUIState : MovableWindowState
         if (gearList) SetGearLabels();
         if (_page.Kind is GuidePage.Materials or GuidePage.MaterialChoice)
             _titleBar.Title = ModText.Get("RouteTitle", "材料路线");
-        if (_page.Kind == GuidePage.Alternatives) _titleBar.Title = ModText.Get("CollectionAlternatives", "替代材料");
+        if (_page.Kind is GuidePage.Alternatives or GuidePage.Substitutes) _titleBar.Title = ModText.Get("CollectionAlternatives", "替代材料");
         if (_page.Kind == GuidePage.Collection) _titleBar.Title = ModText.Get("CollectionTitle", "收集缺料");
     }
     private List<GuideRow> GoalRows() => _page.Kind switch

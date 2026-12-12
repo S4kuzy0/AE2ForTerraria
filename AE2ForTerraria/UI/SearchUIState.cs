@@ -55,6 +55,14 @@ namespace AE2ForTerraria.UI
         private UIButton _modButton, _filterButton, _categoryButton;
         private string _modFilter;
         private int _filter;
+        private readonly BestiaryView _bestiary = new();
+        private BestiaryStatus? BestiaryFilter => _category != Category.Npc ? null : _filter switch
+        {
+            3 => BestiaryStatus.Recorded,
+            4 => BestiaryStatus.Unrecorded,
+            5 => BestiaryStatus.Unknown,
+            _ => null
+        };
         private int _dropQuery, _rightType;
         private double _rightAt = -10;
         private UIButton _clearDrop;
@@ -134,8 +142,8 @@ namespace AE2ForTerraria.UI
 			_npcTab = new UIUnderlineTab(ModText.Get("TabNpcs", "怪物"), 0.75f);
 			_npcTab.OnLeftClick += (evt, element) => SwitchCategory(Category.Npc);
 			Window.Append(_npcTab);
-            _npcTab.SetText("怪物 / NPC");
-            _recipeTab = new UIUnderlineTab("配方", .75f);
+            _npcTab.SetText(ModText.Get("BookTab", "怪物 / NPC"));
+            _recipeTab = new UIUnderlineTab(ModText.Get("BrowseRecipes", "配方"), .75f);
             _recipeTab.OnLeftClick += (_, _) => SwitchCategory(Category.Recipes);
             Window.Append(_recipeTab);
             Window.BackgroundColor = UITheme.WindowBg;
@@ -154,12 +162,10 @@ namespace AE2ForTerraria.UI
             _modButton = new UIButton(AllModsLabel);
             _modButton.OnLeftClick += (_, _) => ShowModMenu();
             Window.Append(_modButton);
-            _filterButton = new UIButton("筛选");
-            _filterButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _filterButton,
-                _category == Category.Npc ? new[] { "全部", "有掉落物", "已收藏" } : new[] { "全部", "材料", "有配方", "有掉落来源", "时装", "非时装", "已收藏" },
-                (index, label) => { _favoritesOnly = index == (_category == Category.Npc ? 2 : 6); _filter = _favoritesOnly ? 0 : index; _filterButton.Selected = index != 0; Refresh(); });
+            _filterButton = new UIButton(ModText.Get("BrowseFilter", "筛选"));
+            _filterButton.OnLeftClick += (_, _) => ShowFilterMenu();
             Window.Append(_filterButton);
-            _clearDrop = new UIButton("清除反查");
+            _clearDrop = new UIButton(ModText.Get("BrowseClearDrops", "清除反查"));
             _clearDrop.OnLeftClick += (_, _) => { _dropQuery = 0; _clearDrop.Remove(); Refresh(); };
 
 			// 圆角输入框:框内左侧放大镜,聚焦时描边变强调色
@@ -177,7 +183,7 @@ namespace AE2ForTerraria.UI
 			UpdateSearchText();
 
 			// 帮助:**单独开一个子页面**
-			_helpButton = new UIButton("帮助", 0.78f, false);
+			_helpButton = new UIButton(ModText.Get("BrowseHelp", "帮助"), 0.78f, false);
 			_helpButton.OnLeftClick += (evt, element) =>
 			{
 				_typing = false;
@@ -185,11 +191,11 @@ namespace AE2ForTerraria.UI
 			};
 			Window.Append(_helpButton);
 
-			_historyButton = new UIButton("历史");
+			_historyButton = new UIButton(ModText.Get("BrowseHistory", "历史"));
             _historyButton.OnLeftClick += (_, _) =>
             {
                 var visits = BrowserHistory.Entries.ToArray();
-                if (visits.Length == 0) { UIStatus.Toast("暂无浏览记录"); return; }
+                if (visits.Length == 0) { UIStatus.Toast(ModText.Get("BrowseNoHistory", "暂无浏览记录")); return; }
                 UIChoiceMenu.Show(Window, _historyButton, visits.Select(visit => visit.Label).ToArray(),
                     (index, _) => _details.ShowVisit(visits[index]));
             };
@@ -202,12 +208,12 @@ namespace AE2ForTerraria.UI
 				CycleSort();
 			};
 			Window.Append(_sortButton);
-            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = "正序，点击切换倒序" };
+            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = ModText.Get("BrowseAsc", "正序，点击切换倒序") };
             _directionButton.OnLeftClick += (_,_) =>
             {
                 UIChoiceMenu.Close(); _sortDescending = !_sortDescending;
                 _directionButton.Icon = _sortDescending ? UIIconButton.IconKind.Down : UIIconButton.IconKind.Up;
-                _directionButton.Hint = _sortDescending ? "倒序，点击切换正序" : "正序，点击切换倒序";
+                _directionButton.Hint = _sortDescending ? ModText.Get("BrowseDesc", "倒序，点击切换正序") : ModText.Get("BrowseAsc", "正序，点击切换倒序");
                 Refresh();
             };
             Window.Append(_directionButton);
@@ -255,6 +261,7 @@ namespace AE2ForTerraria.UI
 
 			_status = new UIText(string.Empty, 0.7f, false);
 			_status.TextColor = UITheme.TextDim; _status.TextOriginX = 0;
+			_status.DynamicallyScaleDownToWidth = true;
 			Window.Append(_status);
 
 			// Keep recovery above the grid and below any later menu or detail overlay.
@@ -271,7 +278,9 @@ namespace AE2ForTerraria.UI
 
 		public void ResetForOpen()
 		{
+			if (_category == Category.Npc) SetFilter(0);
 			_category = Category.Item;
+            _sortButton.SetText(SortLabel());
             _dropQuery = 0; _clearDrop.Remove();
             _categories.SetMode(false); _details.Close(); RequestLayout(); Refresh();
 			_grid.NpcMode = false;
@@ -289,6 +298,7 @@ namespace AE2ForTerraria.UI
 		public override void OnDeactivate()
 		{
 			base.OnDeactivate(); UIBossOrderPanel.Close();
+            _bestiary.Reset();
             _details?.Close();
             UIChoiceMenu.Close();
 			ReleaseIme();
@@ -317,9 +327,10 @@ namespace AE2ForTerraria.UI
 			}
 
 			_category = category;
-            if (category == Category.Npc && _sort != SortMode.Name) { _sort = SortMode.Default; _sortButton.SetText(SortLabel()); }
+            if (category == Category.Npc && _sort != SortMode.Name) _sort = SortMode.Default;
+            _sortButton.SetText(SortLabel());
             _dropQuery = 0; _clearDrop.Remove();
-            _filter = 0; _favoritesOnly = false; _filterButton.Selected = false;
+            SetFilter(0);
             _categories.SetMode(category == Category.Npc);
             _details.Close();
             RequestLayout();
@@ -532,6 +543,8 @@ namespace AE2ForTerraria.UI
 				_built = true;
 				Refresh();
 			}
+
+            if (_built && BestiaryFilter.HasValue && _bestiary.Advance()) Refresh();
 
 			// 窗口内任何一次左键点击都保持输入态(不只是点搜索框)
 			bool mouseLeftNow = Main.mouseLeft;
@@ -813,13 +826,41 @@ namespace AE2ForTerraria.UI
 				Window.Top.Pixels + SearchTop + SearchHeight + 38f));
 		}
 
-        private string SortLabel() => "排序：" + (_category == Category.Npc && _sort == SortMode.Default ? "图鉴" : SortName(_sort));
+        private int FavoritesIndex => _category == Category.Npc ? 2 : 6;
+
+        private void ShowFilterMenu()
+        {
+            string all = ModText.Get("BrowseAll", "全部");
+            string favorites = ModText.Get("BrowseFavorites", "已收藏");
+            string[] choices = _category == Category.Npc
+                ? new[] { all, ModText.Get("BrowseDrops", "有掉落物"), favorites,
+                    NpcBestiary.FilterLabel(BestiaryStatus.Recorded), NpcBestiary.FilterLabel(BestiaryStatus.Unrecorded),
+                    NpcBestiary.FilterLabel(BestiaryStatus.Unknown) }
+                : new[] { all, ModText.Get("BrowseMaterial", "材料"), ModText.Get("BrowseCrafted", "有配方"),
+                    ModText.Get("BrowseDropped", "有掉落来源"), ModText.Get("BrowseVanity", "时装"),
+                    ModText.Get("BrowseNonVanity", "非时装"), favorites };
+            UIChoiceMenu.Show(Window, _filterButton, choices, (index, _) =>
+            {
+                SetFilter(index);
+                Refresh();
+            }, _favoritesOnly ? FavoritesIndex : _filter);
+        }
+
+        private void SetFilter(int index)
+        {
+            _favoritesOnly = index == FavoritesIndex;
+            _filter = _favoritesOnly ? 0 : index;
+            _filterButton.Selected = index != 0;
+            if (!BestiaryFilter.HasValue) _bestiary.Reset();
+        }
+
+        private string SortLabel() => ModText.Get("BrowseSort", "排序：") + (_category == Category.Npc && _sort == SortMode.Default ? ModText.Get("BrowseBook", "图鉴") : SortName(_sort));
 
         private void CycleSort()
         {
             SortMode[] modes = _category == Category.Npc ? new[] { SortMode.Default, SortMode.Name } : Enum.GetValues<SortMode>();
-            var choices = modes.Select(mode => _category == Category.Npc && mode == SortMode.Default ? "图鉴顺序" : SortName(mode))
-                .Concat(new[]{"调整 Boss 顺序"}).ToArray();
+            var choices = modes.Select(mode => _category == Category.Npc && mode == SortMode.Default ? ModText.Get("BrowseBookOrder", "图鉴顺序") : SortName(mode))
+                .Concat(new[]{ModText.Get("BrowseOrder", "调整 Boss 顺序")}).ToArray();
             UIChoiceMenu.Show(Window, _sortButton, choices, (index, _) =>
             {
                 if(index == modes.Length)
@@ -830,10 +871,10 @@ namespace AE2ForTerraria.UI
         }
         private static string SortName(SortMode mode) => mode switch
         {
-            SortMode.Tier => "获取阶段", SortMode.Name => "名称", SortMode.Recent => "最近查看", SortMode.Value => "价值",
-            SortMode.Rarity => "稀有度", SortMode.Damage => "伤害", SortMode.Defence => "防御", SortMode.UseTime => "使用速度",
-            SortMode.Pick => "镐力", SortMode.Axe => "斧力", SortMode.Hammer => "锤力", SortMode.Fishing => "渔力",
-            SortMode.Bait => "饵力", SortMode.Tile => "物块编号", SortMode.WingFlight => "翅膀飞行时间", _ => "默认"
+            SortMode.Tier => ModText.Get("BrowseTier", "获取阶段"), SortMode.Name => ModText.Get("BrowseName", "名称"), SortMode.Recent => ModText.Get("BrowseRecent", "最近查看"), SortMode.Value => ModText.Get("BrowseValue", "价值"),
+            SortMode.Rarity => ModText.Get("BrowseRarity", "稀有度"), SortMode.Damage => ModText.Get("BrowseDamage", "伤害"), SortMode.Defence => ModText.Get("BrowseDefense", "防御"), SortMode.UseTime => ModText.Get("BrowseSpeed", "使用速度"),
+            SortMode.Pick => ModText.Get("BrowsePick", "镐力"), SortMode.Axe => ModText.Get("BrowseAxe", "斧力"), SortMode.Hammer => ModText.Get("BrowseHammer", "锤力"), SortMode.Fishing => ModText.Get("BrowseFishing", "渔力"),
+            SortMode.Bait => ModText.Get("BrowseBait", "饵力"), SortMode.Tile => ModText.Get("BrowseTile", "物块编号"), SortMode.WingFlight => ModText.Get("BrowseFlight", "翅膀飞行时间"), _ => ModText.Get("BrowseDefault", "默认")
         };
         private static int CompareBestiaryOrder(int left, int right)
         {
@@ -858,8 +899,10 @@ namespace AE2ForTerraria.UI
 
 			if (_category == Category.Npc)
 			{
+                var wanted = BestiaryFilter;
 				foreach (int type in NpcIndex.AllTypes)
 				{
+                    if (wanted.HasValue && !_bestiary.Matches(type, wanted.Value)) continue;
 					if ((_dropQuery == 0 || GameDataIndex.GetDrops(type).Any(d => d.item == _dropQuery)) && _categories.Matches(type) && (!_favoritesOnly || IsFavorite(type)) && (_filter != 1 || GameDataIndex.GetDrops(type).Count > 0)
                         && (_modFilter == null || (NPCLoader.GetNPC(type)?.Mod.Name ?? "Terraria") == _modFilter) && NpcIndex.Matches(type, query))
 					{
@@ -923,7 +966,7 @@ namespace AE2ForTerraria.UI
 		private void UpdateEmptyAction()
 		{
 			bool hasQuery = !string.IsNullOrWhiteSpace(_query);
-			if (!_built || _filtered.Count != 0 || !hasQuery && !HasCatalogFilters)
+			if (!_built || _filtered.Count != 0 || BestiaryFilter.HasValue && !_bestiary.Ready || !hasQuery && !HasCatalogFilters)
 			{
 				_emptyHost.IgnoresMouseInteraction = true;
 				_emptyAction.Remove();
@@ -944,9 +987,7 @@ namespace AE2ForTerraria.UI
 			{
 				_modFilter = null;
 				_modButton.SetText(AllModsLabel);
-				_filter = 0;
-				_favoritesOnly = false;
-				_filterButton.Selected = false;
+				SetFilter(0);
 				_dropQuery = 0;
 				_clearDrop.Remove();
 				if (_categories.Category != 0 || _categories.Child != 0) _categories.SetMode(_category == Category.Npc);
@@ -962,7 +1003,7 @@ namespace AE2ForTerraria.UI
         private int Direction(int value) => _sortDescending ? -Math.Sign(value) : value;
         private static int DisplayStageOf(int type) => StorageSystem.Progression?.GetDisplayTierIndex(StageOf(type)) ?? -1;
         private static int StageOf(int type) => StorageSystem.Progression?.GetTierIndex(ItemKey.Crafted(type)) ?? -1;
-        private static string StageLabel(int tier) => StorageSystem.Progression?.GetIntervalName(tier) ?? "阶段未知";
+        private static string StageLabel(int tier) => StorageSystem.Progression?.GetIntervalName(tier) ?? ModText.Get("StageUnknown", "阶段未知");
         private void ApplySort()
         {
             var recent = new Dictionary<int,int>();
@@ -1005,8 +1046,13 @@ namespace AE2ForTerraria.UI
         }
         private void UpdateStatus()
         {
-            if (_status != null) _status.SetText(_filtered.Count == 0 ? ModText.Get("SearchNoResults", "没有匹配结果")
-                : ModText.Format("SearchResultCount", "共 {0} 项", _filtered.Count));
+            if (_status == null) return;
+            string result = _filtered.Count == 0 ? ModText.Get("SearchNoResults", "没有匹配结果")
+                : ModText.Format("SearchResultCount", "共 {0} 项", _filtered.Count);
+            if (BestiaryFilter is { } wanted)
+                result = !_bestiary.Ready ? ModText.Get("BookChecking", "正在读取图鉴…")
+                    : NpcBestiary.Label(wanted) + " · " + result;
+            _status.SetText(result);
         }
 	}
 

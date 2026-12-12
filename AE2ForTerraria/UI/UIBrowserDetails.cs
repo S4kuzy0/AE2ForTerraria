@@ -64,12 +64,12 @@ internal sealed class UIBrowserDetails : UIElement
     public UIBrowserDetails(UIElement host, bool terminal = false)
     {
         _host = host;
-        _back = Button("返回", Back);
-        _forward = Button("前进", Forward);
-        _previous = Button("上一配方", () => CycleRecipe(-1));
-        _next = Button("下一配方", () => CycleRecipe(1));
+        _back = Button(ModText.Get("GuideBack", "返回"), Back);
+        _forward = Button(ModText.Get("BrowseForward", "前进"), Forward);
+        _previous = Button(ModText.Get("BrowsePrevRecipe", "上一配方"), () => CycleRecipe(-1));
+        _next = Button(ModText.Get("BrowseNextRecipe", "下一配方"), () => CycleRecipe(1));
         _tabs = new UIButton[4];
-        string[] labels = { "配方", "来源", "用途", "合成树" };
+        string[] labels = { ModText.Get("BrowseRecipes", "配方"), ModText.Get("BrowseSources", "来源"), ModText.Get("BrowseUses", "用途"), ModText.Get("BrowseTree", "合成树") };
         for (int i = 0; i < 4; i++) { int tab = i; _tabs[i] = Button(labels[i], () => SetTab(tab)); }
         if (terminal) _plan = new UIRecipePanel();
         OnLeftClick += (e, _) =>
@@ -156,7 +156,7 @@ internal sealed class UIBrowserDetails : UIElement
         ReaderScroll, _stationScroll, Math.Max(1, _quantity));
     public void ShowVisit(BrowserVisit visit)
     {
-        if (!visit.TryResolve(out var key, out int npc)) { UIStatus.Toast("这条浏览记录的内容当前未加载"); return; }
+        if (!visit.TryResolve(out var key, out int npc)) { UIStatus.Toast(ModText.Get("BrowseHistoryGone", "这条浏览记录的内容当前未加载")); return; }
         Remember();
         if (npc > 0) ShowNpc(npc, false);
         else Show(key, visit.Quantity, remember: false);
@@ -234,6 +234,16 @@ internal sealed class UIBrowserDetails : UIElement
     {
         if (_entrance < 1) { _entrance = Math.Min(1, _entrance + (float)time.ElapsedGameTime.TotalSeconds / .16f); Arrange(); }
         base.Update(time);
+        if (_npc > 0 && --_bestiaryTimer <= 0)
+        {
+            _bestiaryTimer = 120;
+            if (_bestiaryLabel != NpcBestiary.Describe(_npc))
+            {
+                int previous = _scroll;
+                Rebuild();
+                _scroll = previous;
+            }
+        }
         if (_tree != null && !_tree.Complete) { _tree.Advance(); RefreshTreeRows(); }
         if (!BlocksPointer) return;
         Main.LocalPlayer.mouseInterface = true;
@@ -267,14 +277,14 @@ internal sealed class UIBrowserDetails : UIElement
         {
             _title = UIItemNames.Display(_key);
             _subtitle = UIItemNames.ModNameOf(_key.Type);
-            if (_plan != null) _subtitle += "  ·  已储存 " + UIFormat.Count(UISystem.GetStoredAmount(_key));
+            if (_plan != null) _subtitle += ModText.Get("BrowseStored", "  ·  已储存 ") + UIFormat.Count(UISystem.GetStoredAmount(_key));
             if (_tab == 1) BuildSources();
             else if (_tab == 3 && _plan != null) { Append(_plan); _plan.Show(_key, _quantity); }
             else if (_tab == 3) BeginTree();
             else BuildRecipe();
         }
         _previous.Enabled = _next.Enabled = _recipeCount > 1;
-        if (_rows.Count == 0 && _plan?.Parent != this && _shownRecipe == null) Add("没有登记相关信息", color: UITheme.Muted);
+        if (_rows.Count == 0 && _plan?.Parent != this && _shownRecipe == null) Add(ModText.Get("BrowseNoInfo", "没有登记相关信息"), color: UITheme.Muted);
         Arrange();
     }
     private void BuildRecipe()
@@ -283,7 +293,7 @@ internal sealed class UIBrowserDetails : UIElement
         _recipeCount = recipes.Count;
         if (_recipeCount == 0)
         {
-            Add(_tab == 2 ? "没有合成用途" : "没有合成配方，可在来源中查看获取方式", color: UITheme.Muted);
+            Add(_tab == 2 ? ModText.Get("BrowseNoUses", "没有合成用途") : ModText.Get("BrowseNoRecipes", "没有合成配方，可在来源中查看获取方式"), color: UITheme.Muted);
             if (_tab == 2) foreach (string use in StorageSystem.Acquisition.GetUses(_key.WithoutPrefix())) Add(use);
             return;
         }
@@ -303,26 +313,26 @@ internal sealed class UIBrowserDetails : UIElement
             _ingredients.Add(new IngredientCard(index++, displayed, overflow ? long.MaxValue : batches * ingredient.stack, owned, group, overflow));
         }
         foreach (int tile in r.requiredTile)
-            if (tile >= 0) _stationText.Add("工作站：" + RecipeStation.DescribeStation(tile));
-        if (_stationText.Count == 0) _stationText.Add("工作站：徒手");
-        foreach (var condition in r.Conditions) _stationText.Add("条件：" + condition.Description.Value);
-        if (r.Conditions.Count == 0) _stationText.Add("环境条件：无额外要求");
+            if (tile >= 0) _stationText.Add(ModText.Get("BrowseStation", "工作站：") + RecipeStation.DescribeStation(tile));
+        if (_stationText.Count == 0) _stationText.Add(ModText.Get("WikiNoStation", "工作站：徒手"));
+        foreach (var condition in r.Conditions) _stationText.Add(ModText.Get("BrowseCondition", "条件：") + condition.Description.Value);
+        if (r.Conditions.Count == 0) _stationText.Add(ModText.Get("BrowseFree", "环境条件：无额外要求"));
     }
     private static long SaturatingAdd(long a, long b) => b > long.MaxValue - a ? long.MaxValue : a + b;
     private void AccumulateOwned(int type, long amount) { if (amount > 0) _owned[type] = SaturatingAdd(Owned(type), amount); }
     private long Owned(int type) => _owned.TryGetValue(type, out long amount) ? amount : 0;
     private void Stations(Recipe recipe)
     {
-        Add("工作站与条件", color: UITheme.Info);
+        Add(ModText.Get("BrowseReqs", "工作站与条件"), color: UITheme.Info);
         bool any = false;
         foreach (int tile in recipe.requiredTile)
         {
             if (tile < 0) continue;
             any = true;
-            int item = ContentSamples.ItemsByType.Values.FirstOrDefault(i => i.createTile == tile)?.type ?? 0;
+            int item = RecipeStation.StationItem(tile);
             Add(RecipeStation.DescribeStation(tile), item);
         }
-        if (!any) Add("徒手");
+        if (!any) Add(ModText.Get("WikiByHand", "徒手"));
         foreach (var condition in recipe.Conditions) Add(condition.Description.Value, color: UITheme.Warn);
     }
     private void BeginTree()
@@ -340,8 +350,8 @@ internal sealed class UIBrowserDetails : UIElement
         foreach (var node in _tree.Nodes)
         {
             string label = (node.Group ?? Lang.GetItemNameValue(node.Item)) + "  ×" + UIFormat.Count(node.Amount);
-            if (node.Overflow) label += "（数量溢出）";
-            if (node.Reference >= 0) label += "（重复分支）";
+            if (node.Overflow) label += ModText.Get("PinnedOverflow", "（数量溢出）");
+            if (node.Reference >= 0) label += ModText.Get("BrowseRepeat", "（重复分支）");
             if (node.Reference >= 0)
             {
                 int reference = node.Reference;
@@ -350,7 +360,7 @@ internal sealed class UIBrowserDetails : UIElement
             }
             else Add(label, node.Item, indent: Math.Min(node.Depth, 5));
         }
-        if (!_tree.Complete) Add("正在展开…", color: UITheme.Muted);
+        if (!_tree.Complete) Add(ModText.Get("PinnedLoading", "正在展开…"), color: UITheme.Muted);
         if (_tree.RootRecipe >= 0)
         {
             var recipes = StorageSystem.Recipes.GetRecipesFor(_key);
@@ -360,27 +370,27 @@ internal sealed class UIBrowserDetails : UIElement
     }
     private void AddDrop(DropRecord drop, bool source)
     {
-        string label = source ? drop.NpcType != 0 ? "掉落：" + NpcIndex.GetName(drop.NpcType)
-            : "开启：" + Lang.GetItemNameValue(drop.ContainerType) : Lang.GetItemNameValue(drop.ItemType);
+        string label = source ? drop.NpcType != 0 ? ModText.Get("BrowseDefeat", "掉落：") + NpcIndex.GetName(drop.NpcType)
+            : ModText.Get("BrowseOpen", "开启：") + Lang.GetItemNameValue(drop.ContainerType) : Lang.GetItemNameValue(drop.ItemType);
         // Variant net IDs are source records, not catalogue NPC identities.
         // Keep their proper name without sending negative IDs to texture/history APIs.
         Add(label + "  " + drop.Summary, source ? drop.ContainerType : drop.ItemType, source ? Math.Max(0,drop.NpcType) : 0);
         if (drop.Conditions.Count == 0) return;
         bool expanded = _expandedConditions.Contains(drop);
-        _rows.Add(new Row((expanded ? "▾ " : "▸ ") + "条件（" + drop.Conditions.Count + "）", Color: UITheme.Warn, Indent: 1,
+        _rows.Add(new Row((expanded ? "▾ " : "▸ ") + ModText.Format("BrowseConditions", "条件（{0}）", drop.Conditions.Count), Color: UITheme.Warn, Indent: 1,
             Click: () => { if (!_expandedConditions.Add(drop)) _expandedConditions.Remove(drop); Rebuild(); }));
         if (expanded) foreach (string condition in drop.ConditionDescriptions()) Add(condition, color: UITheme.Muted, indent: 1);
     }
     private void BuildSources()
     {
-        foreach (var entry in WikiGuidance.Sources(_key.Type, includeDrops: false))
+        foreach (var entry in WikiGuidance.Sources(_key.Type, includeDrops: false, quantity: _quantity))
         {
             foreach (string line in entry.Text.Split('\n'))
                 _rows.Add(new Row(line, entry.Item, entry.Npc, entry.Heading ? UITheme.Info : entry.Satisfied == false ? UITheme.Warn : null,
                     Click: entry.Link == GuideLink.None ? null : () => FollowGuide(entry)));
         }
         int shimmer = ItemID.Sets.ShimmerTransformToItem[_key.Type];
-        if (shimmer > 0) Add("微光转化：" + Lang.GetItemNameValue(shimmer), shimmer);
+        if (shimmer > 0) Add(ModText.Get("BrowseShimmer", "微光转化：") + Lang.GetItemNameValue(shimmer), shimmer);
         foreach (var drop in GameDataIndex.GetContainerDrops(_key.Type)) AddDrop(drop, false);
         foreach (var drop in GameDataIndex.GetNpcSources(_key.Type)) AddDrop(drop, true);
         foreach (var drop in GameDataIndex.GetContainerSources(_key.Type)) AddDrop(drop, true);
@@ -390,32 +400,29 @@ internal sealed class UIBrowserDetails : UIElement
         if (row.Link == GuideLink.Npc) UISystem.OpenNpc(row.Npc);
         else UISystem.OpenGuide(row.Link == GuideLink.Recipe ? GuidePage.Recipe : GuidePage.Sources, row.Item, row.Recipe, row.Quantity);
     }
+    private int _bestiaryTimer;
+    private string _bestiaryLabel;
     private void BuildNpc()
     {
         _title = NpcIndex.GetName(_npc);
         _subtitle = BrowserCategories.NpcKinds[BrowserCategories.NpcKind(_npc)] + " · " + NpcVisuals.ModName(_npc);
+        _bestiaryTimer = 120;
+        _bestiaryLabel = NpcBestiary.Describe(_npc);
+        Add(_bestiaryLabel, color: UITheme.Info);
         if (ContentSamples.NpcsByNetId.TryGetValue(_npc, out var npc))
-            Add("生命 " + npc.lifeMax + "    伤害 " + npc.damage + "    防御 " + npc.defense);
+            Add(ModText.Format("BookStats", "生命 {0}    伤害 {1}    防御 {2}", npc.lifeMax, npc.damage, npc.defense));
         string spawn = StorageSystem.Acquisition.GetSpawnCondition(_npc);
         if (!string.IsNullOrWhiteSpace(spawn)) Add(spawn);
-        Add("掉落物", color: UITheme.Info);
+        Add(ModText.Get("BrowseLoot", "掉落物"), color: UITheme.Info);
         var drops = GameDataIndex.GetNpcDropRecords(_npc);
         foreach (var drop in drops) AddDrop(drop, false);
-        if (drops.Count == 0) Add("没有登记掉落物", color: UITheme.Muted);
+        if (drops.Count == 0) Add(ModText.Get("BrowseEmptyLoot", "没有登记掉落物"), color: UITheme.Muted);
     }
     private static IEnumerable<string> Wrap(string text, float width, float scale)
     {
         foreach (string paragraph in (text ?? "").Split('\n'))
         {
-            string remaining = paragraph;
-            if (remaining.Length == 0) { yield return ""; continue; }
-            while (remaining.Length > 0)
-            {
-                int length = remaining.Length;
-                while (length > 1 && FontAssets.MouseText.Value.MeasureString(remaining.Substring(0, length)).X * scale > width) length--;
-                yield return remaining.Substring(0, length);
-                remaining = remaining.Substring(length);
-            }
+            foreach (string line in UITextWrap.Paragraph(paragraph, width, scale)) yield return line;
         }
     }
     private void DrawRecipe(SpriteBatch batch, CalculatedStyle d)
@@ -427,14 +434,14 @@ internal sealed class UIBrowserDetails : UIElement
         if (BrowserFavorites.Contains(_shownRecipe.createItem.type)) FavoriteInput.Mark(batch, output);
         _hits.Add((new Rectangle((int)d.X + 8, top, (int)d.Width - 16, 25), new Row("", _shownRecipe.createItem.type,
             Click: () => UISystem.OpenGuide(GuidePage.Recipe, _shownRecipe.createItem.type, BrowserContent.RecipeKey(_shownRecipe), _quantity))));
-        Utils.DrawBorderString(batch, Fit("点击检查  " + _shownRecipe.createItem.Name + " ×" + _shownRecipe.createItem.stack,
+        Utils.DrawBorderString(batch, UITextWrap.Fit(ModText.Get("BrowseInspect", "点击检查  ") + _shownRecipe.createItem.Name + " ×" + _shownRecipe.createItem.stack,
             .65f, d.Width - 48), new Vector2(d.X + 38, top + 5), UITheme.Info, .65f);
         int bottom = (int)(d.Y + d.Height - BottomReserve - 6), rowsTop = top + 27;
         float lineWidth = d.Width - 34;
         if (_stationLineWidth != lineWidth)
         {
             _stationLineWidth = lineWidth; _stationLines.Clear();
-            _stationLines.AddRange(Wrap(string.Join("；", _stationText), lineWidth, .6f));
+            _stationLines.AddRange(Wrap(string.Join(" · ", _stationText), lineWidth, .6f));
         }
         const int rowHeight = 27;
         int columns = Math.Max(1, (int)((d.Width - 20) / 390));
@@ -466,22 +473,30 @@ internal sealed class UIBrowserDetails : UIElement
                 var icon = new Rectangle(rect.X + 2, rect.Y + 1, 23, 23);
                 DrawIcon(batch, card.Type, 0, icon);
                 if (BrowserFavorites.Contains(card.Type)) FavoriteInput.Mark(batch, icon);
-                string count = card.Overflow ? "需求超出数量范围" : "需求 " + UIFormat.Count(card.Required) + "  缺少 " + UIFormat.Count(Math.Max(0, card.Required - card.Owned));
-                int countWidth = TextBounds(count, Vector2.Zero, .6f).Width;
-                var choice = card.Group == null ? Rectangle.Empty : new Rectangle(rect.Right - 31, rect.Y + 2, 29, 21);
-                var countPosition = new Vector2((card.Group == null ? rect.Right - 4 : choice.X - 5) - countWidth, rect.Y + 4);
+                string need = UIFormat.Count(card.Required);
+                string missing = UIFormat.Count(Math.Max(0, card.Required - card.Owned));
+                string count = card.Overflow ? ModText.Get("BrowseOverflow", "数量溢出")
+                    : ModText.Format("BrowseRequired", "需 {0} · 缺 {1}", need, missing);
+                var choice = card.Group == null ? Rectangle.Empty : new Rectangle(rect.Right - 35, rect.Y + 2, 33, 21);
+                int countEnd = card.Group == null ? rect.Right - 4 : choice.X - 5;
                 var namePosition = new Vector2(icon.Right + 4, rect.Y + 4);
-                string name = Fit(card.Group?.GetText() ?? Lang.GetItemNameValue(card.Type), .6f, Math.Max(4, countPosition.X - namePosition.X - 7));
+                float countSpace = Math.Max(24, countEnd - namePosition.X - 46);
+                if (!card.Overflow && TextBounds(count, Vector2.Zero, .6f).Width > countSpace)
+                    count = ModText.Format("BrowseShortage", "缺 {0}", missing);
+                float countScale = Math.Min(.6f, countSpace / Math.Max(1, TextBounds(count, Vector2.Zero, 1).Width));
+                int countWidth = TextBounds(count, Vector2.Zero, countScale).Width;
+                var countPosition = new Vector2(countEnd - countWidth, rect.Y + 4);
+                string name = UITextWrap.Fit(card.Group?.GetText() ?? Lang.GetItemNameValue(card.Type), .6f, Math.Max(4, countPosition.X - namePosition.X - 7));
                 Utils.DrawBorderString(batch, name, namePosition, UITheme.Text, .6f);
-                Utils.DrawBorderString(batch, count, countPosition, card.Owned >= card.Required ? UITheme.Ok : UITheme.Danger, .6f);
+                Utils.DrawBorderString(batch, count, countPosition, !card.Overflow && card.Owned >= card.Required ? UITheme.Ok : UITheme.Danger, countScale);
                 _ingredientHits.Add((rect, card, false));
                 if (card.Group != null)
                 {
                     UITheme.Fill(batch, choice, UITheme.Btn);
-                    Utils.DrawBorderString(batch, "替代", new Vector2(choice.X + 3, choice.Y + 4), UITheme.Info, .55f);
+                    Utils.DrawBorderString(batch, ModText.Get("BrowseSwap", "替代"), new Vector2(choice.X + 3, choice.Y + 4), UITheme.Info, .55f);
                     _ingredientHits.Insert(0, (choice, card, true));
                 }
-                IngredientVisuals.Add(new(card.Index, rect, icon, TextBounds(name, namePosition, .6f), TextBounds(count, countPosition, .6f), choice));
+                IngredientVisuals.Add(new(card.Index, rect, icon, TextBounds(name, namePosition, .6f), TextBounds(count, countPosition, countScale), choice));
             }
         }
         if (pinned)
@@ -550,9 +565,9 @@ internal sealed class UIBrowserDetails : UIElement
         {
             var d = GetDimensions(); var area = d.ToRectangle();
             UITheme.Fill(batch, area, UITheme.Panel); UITheme.Outline(batch, area, UITheme.BorderHot);
-            Utils.DrawBorderString(batch, Fit("可替代材料 · " + _card.Group.GetText(), .8f, d.Width - 100), new Vector2(d.X + 12, d.Y + 14), UITheme.Info, .8f);
+            Utils.DrawBorderString(batch, UITextWrap.Fit(ModText.Get("CollectionAlternatives", "替代材料") + " · " + _card.Group.GetText(), .8f, d.Width - 100), new Vector2(d.X + 12, d.Y + 14), UITheme.Info, .8f);
             _closeBounds = new Rectangle(area.Right - 78, area.Top + 8, 66, 27);
-            UITheme.Fill(batch, _closeBounds, UITheme.Btn); Utils.DrawBorderString(batch, "关闭", new Vector2(_closeBounds.X + 15, _closeBounds.Y + 6), UITheme.Text, .75f);
+            UITheme.Fill(batch, _closeBounds, UITheme.Btn); Utils.DrawBorderString(batch, ModText.Get("BrowseClose", "关闭"), new Vector2(_closeBounds.Center.X, _closeBounds.Y + 6), UITheme.Text, .75f, .5f);
             int columns = Math.Max(1, (area.Width - 24) / 176), width = (area.Width - 24 - (columns - 1) * 6) / columns;
             int rows = Math.Max(1, (area.Height - 54) / 74), total = (_types.Length + columns - 1) / columns;
             _scroll = Math.Clamp(_scroll, 0, Math.Max(0, total - rows)); _hits.Clear();
@@ -564,7 +579,7 @@ internal sealed class UIBrowserDetails : UIElement
                 UITheme.FillOutline(batch, rect, rect.Contains(Main.MouseScreen.ToPoint()) ? UITheme.BtnHot : UITheme.Slot, type == _card.Type ? UITheme.Accent : UITheme.Border);
                 DrawIcon(batch, type, 0, new Rectangle(rect.X + 4, rect.Y + 5, 30, 30));
                 int line = 0; foreach (string text in Wrap(Lang.GetItemNameValue(type), width - 45, .68f).Take(2)) Utils.DrawBorderString(batch, text, new Vector2(rect.X + 39, rect.Y + 5 + line++ * 18), UITheme.Text, .68f);
-                Utils.DrawBorderString(batch, "持有 " + UIFormat.Count(_owner.Owned(type)), new Vector2(rect.X + 7, rect.Bottom - 20), UITheme.TextDim, .65f);
+                Utils.DrawBorderString(batch, ModText.Get("BrowseOwned", "持有 ") + UIFormat.Count(_owner.Owned(type)), new Vector2(rect.X + 7, rect.Bottom - 20), UITheme.TextDim, .65f);
             }
             DrawScroll(batch, new Rectangle(area.X + 4, area.Y + 44, area.Width - 8, area.Height - 50), _scroll, rows, total);
         }
@@ -576,8 +591,8 @@ internal sealed class UIBrowserDetails : UIElement
         var titleIcon = new Rectangle(box.X + 10, box.Y + 32, 22, 22);
         DrawIcon(batch, _key.Type, _npc, titleIcon);
         if (BrowserFavorites.Contains(_npc > 0 ? _npc : _key.Type, _npc > 0)) FavoriteInput.Mark(batch, titleIcon);
-        Utils.DrawBorderString(batch, Fit(_title, .7f, d.Width - 166), new Vector2(d.X + 36, d.Y + 34), UITheme.Text, .7f);
-        Utils.DrawBorderString(batch, Fit(_subtitle, .6f, d.Width - 76), new Vector2(d.X + 12, d.Y + 56), UITheme.Muted, .6f);
+        Utils.DrawBorderString(batch, UITextWrap.Fit(_title, .7f, d.Width - 166), new Vector2(d.X + 36, d.Y + 34), UITheme.Text, .7f);
+        Utils.DrawBorderString(batch, UITextWrap.Fit(_subtitle, .6f, d.Width - 76), new Vector2(d.X + 12, d.Y + 56), UITheme.Muted, .6f);
         if (_recipeCount > 0) Utils.DrawBorderString(batch, (_recipe + 1) + " / " + _recipeCount,
             new Vector2(d.X + d.Width - 36, d.Y + 56), UITheme.TextDim, .6f, .5f);
         _hits.Clear();
@@ -653,13 +668,5 @@ internal sealed class UIBrowserDetails : UIElement
             else if (hit.Row.Npc > 0) UITooltip.Draw(batch, NpcIndex.GetName(hit.Row.Npc), BrowserCategories.NpcKinds[BrowserCategories.NpcKind(hit.Row.Npc)]);
             return;
         }
-    }
-    private static string Fit(string text, float scale, float width)
-    {
-        if (string.IsNullOrEmpty(text)) return "";
-        if (FontAssets.MouseText.Value.MeasureString(text).X * scale <= width) return text;
-        int length = text.Length;
-        while (length > 1 && FontAssets.MouseText.Value.MeasureString(text.Substring(0, length) + "…").X * scale > width) length--;
-        return text.Substring(0, length) + "…";
     }
 }

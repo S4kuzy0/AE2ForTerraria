@@ -91,8 +91,8 @@ internal sealed class TerminalCraftingAvailability
         {
             var unavailable = new CraftPlan { Target = key, Requested = quantity, Limited = true };
             unavailable.BlockedReasons.Add(!UISystem.TerminalReadable ? UISystem.TerminalAccessStatus
-                : !UISystem.TerminalPolicyReady ? "正在同步材料权限…"
-                : !UISystem.TerminalCanUse ? "需要网络使用权限" : "需要连接合成终端");
+                : !UISystem.TerminalPolicyReady ? ModText.Get("PlanPolicy", "正在同步材料权限…")
+                : !UISystem.TerminalCanUse ? ModText.Get("PlanAccess", "需要网络使用权限") : ModText.Get("PlanConnect", "需要连接合成终端"));
             return unavailable;
         }
         var id=(key.Type,quantity,root);

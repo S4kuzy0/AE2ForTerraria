@@ -155,7 +155,7 @@ namespace AE2ForTerraria.Systems
         }
         public static bool TerminalCanUse => Main.netMode == Terraria.ID.NetmodeID.MultiplayerClient ? TerminalRead.Readable && TerminalRead.Level >= NetworkRegistry.LevelUse : LocalTerminalLevel() >= NetworkRegistry.LevelUse;
         public static bool TerminalCanManage => Main.netMode == Terraria.ID.NetmodeID.MultiplayerClient ? TerminalRead.Readable && TerminalRead.Level >= NetworkRegistry.LevelManage : LocalTerminalLevel() >= NetworkRegistry.LevelManage;
-        public static string TerminalAccessStatus => TerminalRead.Denied ? "无权读取此网络" : TerminalRead.Waiting ? "正在同步库存…" : "";
+        public static string TerminalAccessStatus => TerminalRead.Denied ? ModText.Get("PlanRead", "无权读取此网络") : TerminalRead.Waiting ? ModText.Get("PlanSync", "正在同步库存…") : "";
         internal static bool AcceptTerminalSnapshot(Point16 position, int epoch) => position == ActiveTerminalPos
             && position == TerminalRead.Position && epoch == TerminalRead.Epoch && !TerminalRead.Denied;
         internal static bool AcceptTerminalInventorySnapshot(Point16 position, int epoch)

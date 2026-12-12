@@ -155,9 +155,10 @@ internal static class ProgressionSources
     }
     internal static void Anchor(ProgressionGraph graph,Dictionary<ItemKey,int> anchors)
     {
-        void Add(int type,int tier,string reason = "基础资源 / 生成来源")
+        void Add(int type,int tier,string reason = null)
         {
             if(type<=0 || tier<0) return;
+            reason ??= ModText.Get("WorldBasic", "基础资源 / 生成来源");
             graph.AddSourceHint(type, reason);
             var key=ItemKey.Crafted(type);
             if(!anchors.TryGetValue(key,out int old) || tier<old) { anchors[key]=tier; graph.SourceReason(type, reason); }
@@ -170,8 +171,8 @@ internal static class ProgressionSources
         ProgressionWorldSources.Seed(graph,Add);
         ProgressionCalamitySources.Seed(graph,Add);
         int hardmode=Gate(graph,"Hardmode");
-        foreach(int type in new[]{ItemID.Pearlwood,ItemID.CrystalShard}) Add(type,hardmode,"困难模式世界变化");
-        Add(ItemID.LifeFruit,Gate(graph,"DownedMechBossAny"),"击败任意机械 Boss 后，地下丛林自然生长");
+        foreach(int type in new[]{ItemID.Pearlwood,ItemID.CrystalShard}) Add(type,hardmode,ModText.Get("WorldHard", "困难模式世界变化"));
+        Add(ItemID.LifeFruit,Gate(graph,"DownedMechBossAny"),ModText.Get("WorldLifeFruit", "击败任意机械 Boss 后，地下丛林自然生长"));
         // Read declared drop rules; never execute CanDrop or temporarily mutate world flags.
         var spawnGates = new Dictionary<int,int>();
         foreach(int npc in new[]{NPCID.BlueSlime,NPCID.GreenSlime,NPCID.Zombie,NPCID.DemonEye,NPCID.Skeleton,NPCID.Piranha,
@@ -204,7 +205,7 @@ internal static class ProgressionSources
             {
                 int gate = DropTier(graph,drop,spawn.Value);
                 int tier = gate < 0 || spawn.Value < 0 ? -1 : Math.Max(spawn.Value,gate);
-                Add(drop.ItemType,tier,"世界 / 小怪掉落：" + Lang.GetNPCNameValue(spawn.Key));
+                Add(drop.ItemType,tier,ModText.Get("WorldMob", "世界 / 小怪掉落：") + Lang.GetNPCNameValue(spawn.Key));
             }
         foreach(var shop in NPCShopDatabase.AllShops.OfType<NPCShop>())
         {
@@ -228,7 +229,7 @@ internal static class ProgressionSources
             {
                 if(entry.Disabled) continue;
                 int tier=ConditionsTier(graph,entry.Conditions,arrival);
-                if(tier>=0) Add(entry.Item.type,tier,"商店：" + Lang.GetNPCNameValue(shop.NpcType) + "（含已知到达及商品条件）");
+                if(tier>=0) Add(entry.Item.type,tier,ModText.Format("WorldShop", "商店 · {0}（含已知到达及商品条件）", Lang.GetNPCNameValue(shop.NpcType)));
             }
         }
     }
@@ -337,15 +338,15 @@ internal static class ProgressionSources
         int adamantiteGate = rework == true ? mechs[1] : rework == null ? -1 : hardmode;
         var result = new List<MiningRoute>
         {
-            new(ItemID.DemoniteOre,0,55,"天然矿脉"),new(ItemID.CrimtaneOre,0,55,"天然矿脉"),
-            new(ItemID.Meteorite,BossTier(graph,NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu),50,"邪恶 Boss 后陨石坠落矿脉"),
-            new(ItemID.Hellstone,0,65,"地狱矿脉"),
-            new(ItemID.CobaltOre,hardmode,100,"困难模式矿脉"),new(ItemID.PalladiumOre,hardmode,100,"困难模式矿脉"),
-            new(ItemID.MythrilOre,mythrilGate,110,rework == true ? "灾厄重做：首个机械 Boss 解锁矿脉" : "困难模式祭坛矿脉"),
-            new(ItemID.OrichalcumOre,mythrilGate,110,rework == true ? "灾厄重做：首个机械 Boss 解锁矿脉" : "困难模式祭坛矿脉"),
-            new(ItemID.AdamantiteOre,adamantiteGate,150,rework == true ? "灾厄重做：第二个机械 Boss 解锁矿脉" : "困难模式祭坛矿脉"),
-            new(ItemID.TitaniumOre,adamantiteGate,150,rework == true ? "灾厄重做：第二个机械 Boss 解锁矿脉" : "困难模式祭坛矿脉"),
-            new(ItemID.ChlorophyteOre,hardmode,200,"困难模式丛林矿脉")
+            new(ItemID.DemoniteOre,0,55,ModText.Get("MineNatural", "天然矿脉")),new(ItemID.CrimtaneOre,0,55,ModText.Get("MineNatural", "天然矿脉")),
+            new(ItemID.Meteorite,BossTier(graph,NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu),50,ModText.Get("MineMeteor", "邪恶 Boss 后陨石坠落矿脉")),
+            new(ItemID.Hellstone,0,65,ModText.Get("MineHell", "地狱矿脉")),
+            new(ItemID.CobaltOre,hardmode,100,ModText.Get("MineHard", "困难模式矿脉")),new(ItemID.PalladiumOre,hardmode,100,ModText.Get("MineHard", "困难模式矿脉")),
+            new(ItemID.MythrilOre,mythrilGate,110,rework == true ? ModText.Get("MineCalFirst", "灾厄重做：首个机械 Boss 解锁矿脉") : ModText.Get("MineAltar", "困难模式祭坛矿脉")),
+            new(ItemID.OrichalcumOre,mythrilGate,110,rework == true ? ModText.Get("MineCalFirst", "灾厄重做：首个机械 Boss 解锁矿脉") : ModText.Get("MineAltar", "困难模式祭坛矿脉")),
+            new(ItemID.AdamantiteOre,adamantiteGate,150,rework == true ? ModText.Get("MineCalSecond", "灾厄重做：第二个机械 Boss 解锁矿脉") : ModText.Get("MineAltar", "困难模式祭坛矿脉")),
+            new(ItemID.TitaniumOre,adamantiteGate,150,rework == true ? ModText.Get("MineCalSecond", "灾厄重做：第二个机械 Boss 解锁矿脉") : ModText.Get("MineAltar", "困难模式祭坛矿脉")),
+            new(ItemID.ChlorophyteOre,hardmode,200,ModText.Get("MineJungle", "困难模式丛林矿脉"))
         };
         if(ModLoader.TryGetMod("CalamityMod",out var calamity))
         {
@@ -357,8 +358,8 @@ internal static class ProgressionSources
                     if(tile != null) result.Add(new(ore.Type,gate,tile.MinPick,reason));
                 }
             }
-            ModOre("PerennialOre",BossTier(graph,NPCID.Plantera),"世纪之花后生成多年生矿脉");
-            if(rework == true) ModOre("HallowedOre",mechs.Max(),"灾厄重做：全部机械 Boss 后生成神圣矿脉");
+            ModOre("PerennialOre",BossTier(graph,NPCID.Plantera),ModText.Get("MinePerennial", "世纪之花后生成多年生矿脉"));
+            if(rework == true) ModOre("HallowedOre",mechs.Max(),ModText.Get("MineHallowed", "灾厄重做：全部机械 Boss 后生成神圣矿脉"));
         }
         result.AddRange(ProgressionCalamitySources.MiningRoutes(graph));
         return result;

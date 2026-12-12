@@ -40,8 +40,8 @@ internal static class ProgressionWorldSources
     };
     internal static void Seed(ProgressionGraph graph, Action<int,int,string> add)
     {
-        foreach(int type in NaturalItems) add(type,0,"世界自然生成 / 采集");
-        foreach(int type in EarlyChestItems) add(type,0,"世界生成的地表、地下或生物群系宝箱");
+        foreach(int type in NaturalItems) add(type,0,ModText.Get("WorldHarvest", "世界自然生成 / 采集"));
+        foreach(int type in EarlyChestItems) add(type,0,ModText.Get("WorldChest", "世界生成的地表、地下或生物群系宝箱"));
         ProgressionFishingSources.Seed(graph, add);
         ProgressionExplorationSources.Seed(graph, add);
         ProgressionTownSources.Seed(graph, add);
@@ -58,23 +58,25 @@ internal static class ProgressionWorldSources
         AddMetalDecraftingRoutes(graph, result);
         foreach(var container in Containers(graph))
             foreach(var route in container.Value)
-                result.Add(new(route.Output,route.Gate,route.Key>0 ? new[]{container.Key,route.Key} : new[]{container.Key},"开启容器",Drop:route.Drop));
+                result.Add(new(route.Output,route.Gate,route.Key>0 ? new[]{container.Key,route.Key} : new[]{container.Key},ModText.Get("WorldContainer", "开启容器"),Drop:route.Drop));
 
         // Direct vanilla transmutations only. Decrafting and arbitrary mod
         // CanShimmer callbacks cannot be proven from the transformation table.
-        for(int input=1;input<ItemID.Count;input++)
+        var gated = new[] { (ItemID.RodofDiscord, ItemID.RodOfHarmony), (ItemID.Clentaminator, ItemID.Clentaminator2),
+            (ItemID.BottomlessBucket, ItemID.BottomlessShimmerBucket), (ItemID.BottomlessShimmerBucket, ItemID.BottomlessBucket) };
+        var gatedInputs = gated.Select(pair => (int)pair.Item1).ToHashSet();
+        for (int input = 1; input < ItemID.Count; input++)
         {
-            int output=ItemID.Sets.ShimmerTransformToItem[input];
-            if(output>0) result.Add(new(output,0,new[]{input},"微光直接转换"));
+            int output = ItemID.Sets.ShimmerTransformToItem[input];
+            if (output > 0 && !gatedInputs.Contains(input))
+                result.Add(new(output, 0, new[] { input }, ModText.Get("WorldShimmer", "微光直接转换")));
         }
-        int moonlord=ProgressionSources.BossTier(graph,NPCID.MoonLordCore);
-        foreach(var pair in new[]{(ItemID.RodofDiscord,ItemID.RodOfHarmony),(ItemID.Clentaminator,ItemID.Clentaminator2),
-            (ItemID.BottomlessBucket,ItemID.BottomlessShimmerBucket),(ItemID.BottomlessShimmerBucket,ItemID.BottomlessBucket)})
+        int moonlord = ProgressionSources.BossTier(graph, NPCID.MoonLordCore);
+        foreach (var pair in gated)
         {
-            result.RemoveAll(r=>r.Reason=="微光直接转换" && r.Inputs[0]==pair.Item1);
             int gate = pair.Item1 == ItemID.RodofDiscord ? ProgressionCalamitySources.RodOfHarmonyGate(graph) : moonlord;
             string reason = pair.Item1 == ItemID.RodofDiscord && Terraria.ModLoader.ModLoader.HasMod("CalamityMod")
-                ? "灾厄微光转换：至尊灾厄与星流巨械全部击败后" : "月亮领主后微光转换";
+                ? ModText.Get("WorldCalShimmer", "灾厄微光转换：至尊灾厄与星流巨械全部击败后") : ModText.Get("WorldMoonShimmer", "月亮领主后微光转换");
             if (gate >= 0) result.Add(new(pair.Item2,gate,new int[]{pair.Item1},reason));
         }
         int[] extractOutputs={ItemID.CopperOre,ItemID.TinOre,ItemID.IronOre,ItemID.LeadOre,
@@ -83,11 +85,11 @@ internal static class ProgressionWorldSources
         foreach(int input in new[]{ItemID.SiltBlock,ItemID.SlushBlock,ItemID.DesertFossil})
             foreach(int machine in new[]{ItemID.Extractinator,ItemID.ChlorophyteExtractinator})
             {
-                foreach(int output in extractOutputs) result.Add(new(output,0,new[]{input,machine},"提炼机处理"));
-                if(input==ItemID.DesertFossil) result.Add(new(ItemID.FossilOre,0,new[]{input,machine},"沙漠化石提炼"));
+                foreach(int output in extractOutputs) result.Add(new(output,0,new[]{input,machine},ModText.Get("WorldExtract", "提炼机处理")));
+                if(input==ItemID.DesertFossil) result.Add(new(ItemID.FossilOre,0,new[]{input,machine},ModText.Get("WorldFossil", "沙漠化石提炼")));
             }
         foreach(int output in new[]{ItemID.WhitePearl,ItemID.BlackPearl,ItemID.PinkPearl,ItemID.ShuckedOyster})
-            result.Add(new(output,0,new int[]{ItemID.Oyster},"开启牡蛎"));
+            result.Add(new(output,0,new int[]{ItemID.Oyster},ModText.Get("WorldOyster", "开启牡蛎")));
         return result;
     }
     // A narrowly audited decrafting family. Use the actual first eligible recipe,
@@ -112,7 +114,7 @@ internal static class ProgressionWorldSources
                 if (outputs.Any(item => item.type is ItemID.Bone or ItemID.LihzahrdBrick)) gate = -1;
                 if (gate >= 0)
                     foreach (var output in outputs.Where(item => !item.IsAir))
-                        result.Add(new(output.type, gate, new[] { input }, "金属锭微光分解（实际配方及分解条件）",recipe.DecraftConditions.ToArray()));
+                        result.Add(new(output.type, gate, new[] { input }, ModText.Get("WorldUncraft", "金属锭微光分解（实际配方及分解条件）"),recipe.DecraftConditions.ToArray()));
                 // An earlier opaque recipe might shadow later recipes; stop here.
                 break;
             }
@@ -125,9 +127,9 @@ internal static class ProgressionWorldSources
         // Butterfly species share a single NPC type; catchItem varies with its AI variant.
         foreach (int item in new[] { ItemID.MonarchButterfly, ItemID.PurpleEmperorButterfly, ItemID.RedAdmiralButterfly,
             ItemID.UlyssesButterfly, ItemID.SulphurButterfly, ItemID.TreeNymphButterfly, ItemID.ZebraSwallowtailButterfly, ItemID.JuliaButterfly })
-            result.Add(new(item, 0, new int[] { ItemID.BugNet }, "捕虫网捕捉：自然蝴蝶变体"));
+            result.Add(new(item, 0, new int[] { ItemID.BugNet }, ModText.Get("WorldButterfly", "捕虫网捕捉：自然蝴蝶变体")));
         foreach (int substrate in new[] { ItemID.HallowedSeeds, ItemID.PearlsandBlock })
-            result.Add(new(ItemID.LightningBug, 0, new int[] { ItemID.BugNet, substrate }, "神圣生态的荧光虫：先建立神圣环境再用捕虫网捕捉"));
+            result.Add(new(ItemID.LightningBug, 0, new int[] { ItemID.BugNet, substrate }, ModText.Get("WorldBug", "神圣生态的荧光虫：先建立神圣环境再用捕虫网捕捉")));
         int hardmode = ProgressionSources.BossTier(graph, NPCID.WallofFlesh);
         int plantera = ProgressionSources.BossTier(graph, NPCID.Plantera);
         foreach (var npc in ContentSamples.NpcsByNetId.Values)
@@ -139,7 +141,7 @@ internal static class ProgressionWorldSources
                 : 0;
             bool lava = npc.catchItem is ItemID.Lavafly or ItemID.HellButterfly or ItemID.MagmaSnail;
             foreach (int net in lava ? new[] { ItemID.FireproofBugNet, ItemID.GoldenBugNet } : new[] { ItemID.BugNet })
-                result.Add(new(npc.catchItem, gate, new[] { net }, "捕虫网捕捉：" + npc.FullName));
+                result.Add(new(npc.catchItem, gate, new[] { net }, ModText.Get("WorldNet", "捕虫网捕捉：") + npc.FullName));
         }
     }
     internal readonly record struct ContainerRoute(int Output,int Gate,int Key,DropRecord Drop);

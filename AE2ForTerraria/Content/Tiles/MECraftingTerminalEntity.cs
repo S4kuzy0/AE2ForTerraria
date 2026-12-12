@@ -73,10 +73,10 @@ public sealed class MECraftingTerminalEntity : MECraftingCpuEntity
     internal bool CanUseRecipe(Recipe recipe,IReadOnlyList<Item> stations,out string reason,string requester=null)
     {
         reason=null;
-        if (recipe==null || recipe.Disabled) { reason="配方不可用"; return false; }
+        if (recipe==null || recipe.Disabled) { reason=ModText.Get("PlanRecipe", "配方不可用"); return false; }
         foreach (int tile in RecipeStation.GetRequiredStations(recipe))
             if (!TerminalCraftingExecutor.HasStation(stations,tile))
-            { reason="等待工作站："+RecipeStation.DescribeStation(tile); return false; }
+            { reason=ModText.Get("PlanStation", "等待工作站：")+RecipeStation.DescribeStation(tile); return false; }
         int previousPlayer=Main.myPlayer;
         bool scoped=false;
         try
@@ -89,18 +89,18 @@ public sealed class MECraftingTerminalEntity : MECraftingCpuEntity
                 string name=requester;
                 if (string.IsNullOrEmpty(name)) name=NetworkRegistry.GetOwner(MENetwork.CanonicalAnchor(MENetwork.Collect(Position.X,Position.Y)));
                 int index=Array.FindIndex(Main.player,p=>p!=null && p.active && p.name==name);
-                if (index<0) { reason="等待下单玩家上线以检查环境";return false; }
+                if (index<0) { reason=ModText.Get("PlanPlayer", "等待下单玩家上线以检查环境");return false; }
                 Main.myPlayer=index;scoped=true;
             }
             foreach (var condition in recipe.Conditions)
-                if (!condition.IsMet()) { reason="等待环境："+condition.Description.Value; return false; }
+                if (!condition.IsMet()) { reason=ModText.Get("PlanEnvironment", "等待环境：")+condition.Description.Value; return false; }
             return true;
         }
         catch (Exception ex)
         {
             if (_conditionErrors.Add(recipe.RecipeIndex))
                 Mod?.Logger.Warn("ME terminal recipe condition failed: "+recipe.RecipeIndex+" "+ex.Message);
-            reason="配方条件暂时无法检查";
+            reason=ModText.Get("PlanUnchecked", "配方条件暂时无法检查");
             return false;
         }
         finally { if(scoped) Main.myPlayer=previousPlayer; }

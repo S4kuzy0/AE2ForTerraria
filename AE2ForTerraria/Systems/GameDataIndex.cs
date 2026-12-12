@@ -33,19 +33,23 @@ namespace AE2ForTerraria.Systems
 
 		private static readonly Dictionary<int, List<DropRecord>> ContainerDrops = new();
         private static readonly Dictionary<int, List<DropRecord>> ContainerSources = new();
-        private static readonly HashSet<string> IndexedDropTexts = new();
+        private static readonly HashSet<string> IndexedSourceTexts = new();
+        private static readonly Dictionary<int, List<int>> Captures = new();
+        internal static IReadOnlyList<int> GetCaptures(int item) => Captures.TryGetValue(item, out var list) ? list : Array.Empty<int>();
+
         internal sealed record ShopSource(int Npc, string Name, string Price, Condition[] Conditions);
         private static readonly Dictionary<int, List<ShopSource>> Shops = new();
         internal static IReadOnlyList<ShopSource> GetShops(int type) => Shops.TryGetValue(type, out var list) ? list : Array.Empty<ShopSource>();
-        internal static bool IsIndexedDropText(string text) => IndexedDropTexts.Contains(text);
+        internal static bool IsIndexedSourceText(string text) => IndexedSourceTexts.Contains(text);
         internal static IReadOnlyList<DropRecord> GetNpcDropRecords(int npc) => NpcDrops.TryGetValue(npc, out var list) ? list : Array.Empty<DropRecord>();
         internal static IReadOnlyList<DropRecord> GetContainerDrops(int item) => ContainerDrops.TryGetValue(item, out var list) ? list : Array.Empty<DropRecord>();
         internal static IReadOnlyList<DropRecord> GetContainerSources(int item) => ContainerSources.TryGetValue(item, out var list) ? list : Array.Empty<DropRecord>();
         public static void Reset()
 		{
 			Revision++;
-            Built = false; ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
+            Built = false; ContainerDrops.Clear(); ContainerSources.Clear(); IndexedSourceTexts.Clear(); Captures.Clear();
             Shops.Clear();
+            RecipeStation.Reset();
 			DropSources.Clear();
 			NpcDrops.Clear();
 
@@ -66,8 +70,9 @@ namespace AE2ForTerraria.Systems
 			}
 
 			Revision++;
-            DropSources.Clear(); NpcDrops.Clear(); ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
+            DropSources.Clear(); NpcDrops.Clear(); ContainerDrops.Clear(); ContainerSources.Clear(); IndexedSourceTexts.Clear(); Captures.Clear();
             Shops.Clear();
+            RecipeStation.Reset();
             Built = false;
             var destination = registry;
             registry = new AcquisitionRegistry();
@@ -78,6 +83,15 @@ namespace AE2ForTerraria.Systems
                 catch (Exception ex) { AE2ForTerraria.Instance?.Logger.Warn("Acquisition index failed for " + source + "; other sources retained: " + ex); }
             }
 			Read("shimmer", BuildShimmer);
+            Read("capture items", _ =>
+            {
+                foreach (var npc in ContentSamples.NpcsByNetId.Values)
+                {
+                    if (npc.type <= 0 || npc.catchItem <= 0) continue;
+                    if (!Captures.TryGetValue(npc.catchItem, out var species)) Captures[npc.catchItem] = species = new();
+                    if (!species.Contains(npc.type)) species.Add(npc.type);
+                }
+            });
 			Read("NPC drops", BuildNpcDrops);
 			Read("containers", BuildContainers);
 			Read("spawn conditions", BuildSpawnConditions);
@@ -235,10 +249,10 @@ namespace AE2ForTerraria.Systems
 					}
 
 					from.Add(record);
-                    string description = "掉落自「" + npcName + "」" + record.Summary
+                    string description = ModText.Format("SrcDropFrom", "掉落自「{0}」", npcName) + " · " + record.Summary
                         + (record.Conditions.Count > 0 ? " · " + string.Join(" / ", record.ConditionDescriptions()) : "");
                     registry.RegisterSource(ItemKey.Crafted(drop.itemId), description);
-                    IndexedDropTexts.Add(description);
+                    IndexedSourceTexts.Add(description);
 					registry.RegisterIfAbsent(ItemKey.Crafted(drop.itemId), AcquisitionKind.NpcDrop,
 						ModText.Format("SrcDropFrom", "掉落自「{0}」", npcName));
 
@@ -664,10 +678,10 @@ namespace AE2ForTerraria.Systems
                     if (!ContainerSources.TryGetValue(drop.itemId, out var sources)) ContainerSources[drop.itemId] = sources = new();
                     records.Add(record); sources.Add(record);
 
-                    string description = "开启「" + name + "」获得 " + record.Summary
+                    string description = ModText.Format("SrcBagOpen", "开启「{0}」获得", name) + " · " + record.Summary
                         + (record.Conditions.Count > 0 ? " · " + string.Join(" / ", record.ConditionDescriptions()) : "");
                     registry.RegisterSource(ItemKey.Crafted(drop.itemId), description);
-                    IndexedDropTexts.Add(description);
+                    IndexedSourceTexts.Add(description);
 					registry.RegisterIfAbsent(ItemKey.Crafted(drop.itemId),
 						AcquisitionKind.TreasureBag,
 						ModText.Format("SrcBagOpen", "开启「{0}」获得", name));
@@ -860,15 +874,16 @@ namespace AE2ForTerraria.Systems
                             Item item = entry.Item;
                             if (entry.Disabled || item == null || item.type <= 0) continue;
                             ShopEntryCount++; added++;
-                            string conditions = string.Join("、", entry.Conditions.Select(c => c.Description.Value));
-                            string label = Lang.GetNPCNameValue(shop.NpcType) + " / " + shop.Name;
+                            string conditions = string.Join(" / ", entry.Conditions.Select(c => c.Description.Value));
+                            string label = Lang.GetNPCNameValue(shop.NpcType);
                             string price = item.shopSpecialCurrency < 0 ? FormatPrice(item.shopCustomPrice ?? item.value)
-                                : (item.shopCustomPrice ?? item.value) + " 特殊货币（种类以商店为准）";
+                                : ModText.Format("WikiCurrency", "特殊货币 {0}（种类见商店）", item.shopCustomPrice ?? item.value);
                             if (!Shops.TryGetValue(item.type, out var shopSources)) Shops[item.type] = shopSources = new();
                             shopSources.Add(new(shop.NpcType, label, price, entry.Conditions.ToArray()));
-                            registry.RegisterSource(ItemKey.Crafted(item.type),
-                                ModText.Format("SrcShopSells", "商店「{0}」出售 {1}", label, price)
-                                + (conditions.Length == 0 ? "" : "；条件：" + conditions));
+                            string description = ModText.Format("SrcShopSells", "商店「{0}」出售 {1}", label, price)
+                                + (conditions.Length == 0 ? "" : " · " + conditions);
+                            registry.RegisterSource(ItemKey.Crafted(item.type), description);
+                            IndexedSourceTexts.Add(description);
                             registry.RegisterIfAbsent(ItemKey.Crafted(item.type), AcquisitionKind.Shop, ModText.Get("SrcShopShort", "商店出售"));
                         }
 					}

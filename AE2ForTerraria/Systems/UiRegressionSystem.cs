@@ -108,12 +108,12 @@ public sealed class UiRegressionSystem : ModSystem
             var directionBounds=Field<UIElement>(state,"_directionButton").GetDimensions().ToRectangle();
             Assert(!sortBounds.Intersects(directionBounds) && directionBounds.Left>sortBounds.Right,
                 "direction is a separate arrow button beside the sort selector");
-            Choose("默认"); var ascending = Field<List<int>>(state,"_filtered").ToArray();
+            Choose(ModText.Get("BrowseDefault", "默认")); var ascending = Field<List<int>>(state,"_filtered").ToArray();
             Click(state,"_directionButton"); var descending = Field<List<int>>(state,"_filtered").ToArray();
             Assert(descending.Where(t=>!BrowserFavorites.Contains(t)).SequenceEqual(ascending.Where(t=>!BrowserFavorites.Contains(t)).Reverse()),"explicit descending reverses the base item order");
-            Click(state,"_directionButton"); Choose("获取阶段");
+            Click(state,"_directionButton"); Choose(ModText.Get("BrowseTier", "获取阶段"));
             var grid = Field<UIItemGrid>(state,"_grid");
-            Assert(grid.GroupOf != null && grid.ProgressionTooltip && grid.GroupLabel(0).Contains("Boss 前"),
+            Assert(grid.GroupOf != null && grid.ProgressionTooltip && grid.GroupLabel(0).Contains(ModText.Get("StageFirst", "Boss 前")),
                 "acquisition sort enables timeline headers and native tooltip explanations");
             RenderProbe(state,"Search-stage-groups");
             var headerPoint=new Vector2(grid.GetDimensions().X+12,grid.GetDimensions().Y+12);
@@ -125,7 +125,7 @@ public sealed class UiRegressionSystem : ModSystem
             RenderProbe(state,"Search-stage-collapsed");
             grid.LeftClick(new UIMouseEvent(grid,headerPoint));
             Assert(grid.TotalRows==expandedRows,"actual catalogue stage reopens after complete window update");
-            Choose("调整 Boss 顺序");
+            Choose(ModText.Get("BrowseOrder", "调整 Boss 顺序"));
             var panel = (UIBossOrderPanel)typeof(UIBossOrderPanel).GetField("_active",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null);
             var draft = Field<List<global::AE2ForTerraria.Progression.ProgressionTier>>(panel,"_draft");
             var first = draft[0]; var second = draft[1]; var bounds = panel.GetDimensions();
@@ -165,7 +165,7 @@ public sealed class UiRegressionSystem : ModSystem
                 && graph.Tiers[1].NpcIds.Count == second.NpcIds.Count,"save applies reordered full boss records without discarding NPC metadata");
             BossOrderPreferences.Reset();
             Assert(BossOrderPreferences.Order.First() == second.Id,"boss order survives a preference reload");
-            Choose("调整 Boss 顺序");
+            Choose(ModText.Get("BrowseOrder", "调整 Boss 顺序"));
             panel = (UIBossOrderPanel)typeof(UIBossOrderPanel).GetField("_active",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null);
             panel.Children.ElementAt(1).LeftClick(new UIMouseEvent(panel,panel.Children.ElementAt(1).GetDimensions().Center()));
             Assert(Field<List<global::AE2ForTerraria.Progression.ProgressionTier>>(panel,"_draft").First().Id == graph.DefaultOrder[1].Id
@@ -248,7 +248,7 @@ public sealed class UiRegressionSystem : ModSystem
             var forward = Field<UIButton>(reader, "_forward");
             void Back() => back.LeftClick(new UIMouseEvent(back, back.GetDimensions().Center()));
             Assert(back.Enabled && !forward.Enabled, "first detail page has an active return to catalogue");
-            Assert(reader.Children.OfType<UIButton>().Count(button => button.Text.StartsWith("返回", StringComparison.Ordinal)) == 1,
+            Assert(reader.Children.OfType<UIButton>().Count(button => button.Text.StartsWith(ModText.Get("GuideBack", "返回"), StringComparison.Ordinal)) == 1,
                 "details expose one return action in the upper left");
             Back();
             Assert(!reader.IsOpen && reader.Parent == null && grid.Parent != null,
@@ -497,6 +497,29 @@ public sealed class UiRegressionSystem : ModSystem
             Assert(grid.HoveredType==entries[column],"compact NPC hover targets the displayed portrait rather than the former wide card");
         }
         finally { Main.mouseX=mouseX; Main.mouseY=mouseY; }
+        bool menuState = Main.gameMenu;
+        try
+        {
+            Main.gameMenu = false;
+            foreach (var (choice, status) in new[] { (3, BestiaryStatus.Recorded), (4, BestiaryStatus.Unrecorded), (5, BestiaryStatus.Unknown) })
+            {
+                Click(search, "_filterButton");
+                var menu = ActiveChoice();
+                Assert(Field<string[]>(menu, "_choices")[choice] == NpcBestiary.FilterLabel(status), "NPC menu offers the active bestiary label");
+                var bounds = menu.GetDimensions();
+                int relativeChoice = choice - Field<int>(menu, "_scroll");
+                menu.LeftClick(new UIMouseEvent(menu, new Vector2(bounds.X + 8, bounds.Y + 12 + relativeChoice * 30)));
+                var view = Field<BestiaryView>(search, "_bestiary");
+                for (int tick = 0; tick < 5000 && !view.Ready; tick++) view.Advance();
+                Invoke(search, "Refresh");
+                Assert(view.Ready && entries.ToHashSet().SetEquals(NpcIndex.AllTypes.Where(t => NpcBestiary.Read(t) == status)),
+                    "NPC filter results match the world bestiary without losing the current category");
+            }
+        }
+        finally { Main.gameMenu = menuState; }
+        search.ResetForOpen();
+        Assert(Field<int>(search, "_filter") == 0 && !Field<bool>(search, "_favoritesOnly")
+            && !Field<BestiaryView>(search, "_bestiary").Ready, "opening items clears the previous NPC filter");
         Assert(BrowserCategories.NpcKind(NPCID.Guide)==3 && BrowserCategories.NpcKind(NPCID.Bunny)==4,"NPC property filters classify town NPC and critter");
         Assert(BrowserCategories.Items.Length==21 && BrowserCategories.Items.All(c=>c.Name!="材料" && c.Name!="套装"),
             "Recipe Browser categories merge armor while material remains a filter");
@@ -1420,19 +1443,19 @@ public sealed class UiRegressionSystem : ModSystem
         {
             Main.netMode = NetmodeID.MultiplayerClient;
             read.Begin(UISystem.ActiveTerminalPos);
-            Assert(!TerminalGuide.Storage().Any(row => row.Text.Contains("授予使用权限")),
+            Assert(!TerminalGuide.Storage().Any(row => row.Text.Contains(ModText.Get("HelpGrant", "需要网络所有者授予使用权限"))),
                 "a pending inventory read is not reported as a denied write permission");
             read.Apply(read.Position, read.Epoch, NetworkRegistry.LevelReadOnly);
             stockProperty!.SetValue(null, new Dictionary<ItemKey, long>());
             var tutorial = TerminalGuide.Tutorial();
-            Assert(tutorial.Single(row => row.Text.Contains("第一步")).Satisfied == null
-                && tutorial.Single(row => row.Text.Contains("第二步")).Satisfied == null
-                && !TerminalGuide.Storage().Any(row => row.Text.Contains("类别占用")),
+            Assert(tutorial.Single(row => row.Text == ModText.Get("HelpConnect", "第一步：放置并连接")).Satisfied == null
+                && tutorial.Single(row => row.Text == ModText.Get("HelpInstall", "第二步：给驱动器装盘")).Satisfied == null
+                && !TerminalGuide.Storage().Any(row => row.Text.StartsWith(ModText.Get("HelpSlots", "类别占用 {0} / {1}").Split('{')[0], StringComparison.Ordinal)),
                 "empty remote stock does not imply a disconnected network, an empty drive or a locally cached capacity");
             stockProperty.SetValue(null, new Dictionary<ItemKey, long> { [ItemKey.Crafted(ItemID.Wood)] = 1 });
             tutorial = TerminalGuide.Tutorial();
-            Assert(tutorial.Single(row => row.Text.Contains("第一步")).Satisfied == true
-                && tutorial.Single(row => row.Text.Contains("第二步")).Satisfied == null,
+            Assert(tutorial.Single(row => row.Text == ModText.Get("HelpConnect", "第一步：放置并连接")).Satisfied == true
+                && tutorial.Single(row => row.Text == ModText.Get("HelpInstall", "第二步：给驱动器装盘")).Satisfied == null,
                 "authorized remote stock proves a connection without claiming a disk was installed");
         }
         finally { read.Reset(); Main.netMode = oldMode; stockProperty!.SetValue(null, oldStock); }
@@ -1455,7 +1478,7 @@ public sealed class UiRegressionSystem : ModSystem
                 "the no-equipment tutorial command is listed in tModLoader chat help");
             ModContent.GetInstance<MEGuideCommand>().Action(null, "/meguide", Array.Empty<string>());
             Assert(UISystem.OverlayInterface.CurrentState is GuideUIState starter
-                && starter.Rows.Any(row => row.Text.Contains("第一步") && row.Satisfied == null)
+                && starter.Rows.Any(row => row.Text == ModText.Get("HelpConnect", "第一步：放置并连接") && row.Satisfied == null)
                 && !PinnedInventory.HasOpenTerminal, "chat opens the tutorial before the first network exists");
             UISystem.Close();
             var terminal = NewTerminal(TerminalViewMode.Craft);
@@ -1472,8 +1495,8 @@ public sealed class UiRegressionSystem : ModSystem
                     for (int i = 0; i < host.Stations.Length; i++) host.Stations[i] = new Item(ModContent.ItemType<Terraria.ModLoader.Default.UnloadedItem>());
                 drive.Disks[0] = new Item(ModContent.ItemType<Terraria.ModLoader.Default.UnloadedItem>());
                 var tutorial = TerminalGuide.Tutorial();
-                Assert(tutorial.Any(row => row.Text.Contains("第二步") && row.Satisfied == false)
-                    && tutorial.Any(row => row.Text.Contains("第四步") && row.Satisfied == false),
+                Assert(tutorial.Any(row => row.Text == ModText.Get("HelpInstall", "第二步：给驱动器装盘") && row.Satisfied == false)
+                    && tutorial.Any(row => row.Text == ModText.Get("HelpPlace", "第四步：安装工作站") && row.Satisfied == false),
                     "tutorial never counts missing-content placeholders as an installed disk or usable workstation");
             }
             finally
@@ -1486,14 +1509,20 @@ public sealed class UiRegressionSystem : ModSystem
                 SetViewport(size.X, size.Y, 1f);
                 var guide = new GuideUIState(); guide.Activate(); guide.Show(GuidePage.Tutorial, remember: false);
                 guide.Update(new GameTime());
-                Assert(guide.Rows.Any(r => r.Text.Contains("第一步") && r.Satisfied == true)
-                    && guide.Rows.Any(r => r.Text.Contains("第二步") && r.Satisfied == true),
+                Assert(guide.Rows.Any(r => r.Text == ModText.Get("HelpConnect", "第一步：放置并连接") && r.Satisfied == true)
+                    && guide.Rows.Any(r => r.Text == ModText.Get("HelpInstall", "第二步：给驱动器装盘") && r.Satisfied == true),
                     "tutorial detects the actually connected terminal and installed disk at " + size.X);
                 var list = Field<UIGuideList>(guide, "_list");
                 Assert(list.GetDimensions().ToRectangle().Bottom <= guide.InteractionBounds.Bottom - 12,
                     "wiki scrollbar and action viewport stop above the resize grip at " + size.X);
                 RenderProbe(guide, "Wiki-tutorial-" + size.X);
                 guide.Show(GuidePage.Sources, ItemID.Squirrel);
+                var beforeDetails = guide.Rows.ToList();
+                guide.Follow(guide.Rows.Single(row => row.Link == GuideLink.SourceDetails));
+                Assert(guide.Rows.Count > beforeDetails.Count && guide.Rows[1].Link == GuideLink.SourceDetails,
+                    "source summary retains a path to the detailed instructions");
+                guide.Follow(guide.Rows[1]);
+                Assert(guide.Rows.SequenceEqual(beforeDetails), "collapsing full sources restores the compact page");
                 RenderProbe(guide, "Wiki-capture-" + size.X);
                 var layout = Field<IList>(list, "_layout");
                 object tool = layout.Cast<object>().First(x => TupleField<GuideRow>(x, "Item1").Item == ItemID.BugNet);
@@ -1511,7 +1540,7 @@ public sealed class UiRegressionSystem : ModSystem
                 guide.Show(GuidePage.Sources, ItemID.FrogLeg); RenderProbe(guide, "Wiki-fishing-" + size.X);
                 guide.Show(GuidePage.Goals);
                 for (int i = 0; i < 300; i++) guide.Update(new GameTime());
-                Assert(guide.Rows.Any(r => r.Link == GuideLink.Collection) && guide.Rows.Any(r => r.Link == GuideLink.Sources),
+                Assert(guide.Rows.Any(r => r.Link == GuideLink.Collection) && guide.Rows.Any(r => r.Link is GuideLink.Sources or GuideLink.Substitutes),
                     "favorite guide renders actionable next steps and the shared collection list");
                 RenderProbe(guide, "Wiki-goals-" + size.X);
                 guide.Show(GuidePage.Recipe, ItemID.NightsEdge); RenderProbe(guide, "Wiki-recipe-check-" + size.X);
@@ -1972,7 +2001,7 @@ public sealed class UiRegressionSystem : ModSystem
             fishingSearch.OnActivate();
             var fishingItems=Field<List<int>>(fishingSearch,"_allItems"); fishingItems.Clear(); fishingItems.Add(ItemID.FrogLeg);
             Click(fishingSearch,"_sortButton"); var fishingSort=ActiveChoice();
-            int fishingSortIndex=Array.FindIndex(Field<string[]>(fishingSort,"_choices"),value=>value.StartsWith("获取阶段",StringComparison.Ordinal));
+            int fishingSortIndex=Array.FindIndex(Field<string[]>(fishingSort,"_choices"),value=>value.StartsWith(ModText.Get("BrowseTier", "获取阶段"),StringComparison.Ordinal));
             Assert(fishingSortIndex>=0,"Frog Leg tooltip fixture selects acquisition sorting through the real dropdown");
             SetField(fishingSort,"_scroll",fishingSortIndex); var fishingSortBounds=fishingSort.GetDimensions();
             fishingSort.LeftClick(new UIMouseEvent(fishingSort,new Vector2(fishingSortBounds.X+15,fishingSortBounds.Y+15)));
@@ -1993,7 +2022,8 @@ public sealed class UiRegressionSystem : ModSystem
                 "actual acquisition-sorted AE grid hovers Frog Leg through its grouped row mapping");
             var fishingLines=new List<TooltipLine>();
             ModContent.GetInstance<ProgressionTooltip>().ModifyTooltips(Main.HoverItem,fishingLines);
-            Assert(fishingLines.Any(line=>line.Text.Contains("Boss 前")) && fishingLines.Any(line=>line.Text.Contains("钓鱼")),
+            Assert(string.Concat(fishingLines.Select(l => l.Text)).Contains(ModText.Get("StageFirst", "Boss 前"))
+                && string.Concat(fishingLines.Select(l => l.Text)).Contains(ModText.Get("FishAny", "钓鱼：任意有效水域，无 Boss 门槛")),
                 "native Frog Leg tooltip shows the pre-boss fishing explanation instead of the Blood Moon phase");
             device.SetRenderTargets(targets);
             using var fishingFile=File.Create(Path.Combine(directory,"AE-interface-layer-frog-tooltip-1280x720.png"));
@@ -2010,10 +2040,8 @@ public sealed class UiRegressionSystem : ModSystem
                 device.SetRenderTarget(target); device.Clear(new Color(12,16,24));
                 Assert(layer.Draw() && Main.HoverItem.type==type,"actual acquisition grid maps the corrected source tooltip: "+type);
                 var lines=new List<TooltipLine>(); ModContent.GetInstance<ProgressionTooltip>().ModifyTooltips(Main.HoverItem,lines);
-                Assert(lines.Any(line=>line.Text.Contains(type==ItemID.LifeFruit ? "机械 Boss" : type==ItemID.AmberMosquito ? "提炼机"
-                    : type==ItemID.DemonHeart ? "Boss / 事件掉落" : type==ItemID.WingsSolar || type>=ItemID.Count ? "配方材料"
-                    : type==ItemID.MechanicalEye ? "血肉墙" : type==ItemID.MeteoriteBar ? "金箱" : type==ItemID.NaturesGift ? "自然"
-                    : type==ItemID.Squirrel ? "捕捉" : type==ItemID.AshWood ? "自然" : "小怪掉落")),
+                string expected = StorageSystem.Progression.GetExplanation(type).Replace("\n", "");
+                Assert(lines.Count > 0 && string.Concat(lines.Select(line => line.Text)) == expected,
                     "native tooltip includes the audited non-fishing source: "+type);
                 device.SetRenderTargets(targets);
                 using var proof=File.Create(Path.Combine(directory,"AE-acquisition-"+(type<ItemID.Count ? ItemID.Search.GetName(type) : "WoodEnchant")+"-1280x720.png"));

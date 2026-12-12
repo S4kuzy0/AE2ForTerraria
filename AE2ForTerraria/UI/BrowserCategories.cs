@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AE2ForTerraria.Systems;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -114,7 +115,11 @@ internal static class BrowserCategories
         }
         return result;
     }
-    public static readonly string[] NpcKinds = { "全部", "敌对生物", "Boss", "城镇 NPC", "小动物", "其他友好生物" };
+    public static string[] NpcKinds => new[]
+    {
+        ModText.Get("BrowseAll", "全部"), ModText.Get("BookEnemies", "敌对生物"), "Boss",
+        ModText.Get("BookTown", "城镇 NPC"), ModText.Get("BookCritters", "小动物"), ModText.Get("BookFriendly", "其他友好生物")
+    };
     public static int NpcKind(int type)
     {
         if (!ContentSamples.NpcsByNetId.TryGetValue(type, out var npc)) return 0;

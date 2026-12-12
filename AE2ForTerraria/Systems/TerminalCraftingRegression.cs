@@ -111,7 +111,7 @@ public static class TerminalCraftingRegression
                 "terminal consumes old CPU queue once and reads old assembler station without moving its item");
 
             f=Setup();f.Terminal.Enqueue(Torch,3);f.Terminal.Update();
-            check(f.Storage.Ledger.GetAmount(Wood)==20 && f.Terminal.Jobs[0].LastStatus.Contains("工作站"),"missing workstation waits with reason");
+            check(f.Storage.Ledger.GetAmount(Wood)==20 && f.Terminal.Jobs[0].LastStatus.Contains(ModText.Get("PlanStation", "等待工作站：") + RecipeStation.DescribeStation(TileID.WorkBenches)),"missing workstation waits with reason");
             f.Terminal.Stations[0]=new Item(ItemID.WorkBench);f.Terminal.EnsureStationSlots();
             check(f.Terminal.Stations.Length==2 && f.Terminal.Stations[1].IsAir,"terminal station insertion adds a free slot");
             f.Terminal.Update();check(f.Storage.Ledger.GetAmount(Torch)==3,"terminal installed station satisfies recipe requirement");
@@ -119,7 +119,7 @@ public static class TerminalCraftingRegression
             bool environment=false;
             Recipes(Recipe.Create(ItemID.Torch).AddIngredient(ItemID.Wood).AddCondition(new Condition("AE2 controlled environment",()=>environment)));
             f=Setup();f.Terminal.Enqueue(Torch,1);f.Terminal.Update();
-            check(f.Storage.Ledger.GetAmount(Wood)==20 && f.Terminal.Jobs[0].LastStatus.Contains("环境"),"terminal preserves environment predicate and explains waiting");
+            check(f.Storage.Ledger.GetAmount(Wood)==20 && f.Terminal.Jobs[0].LastStatus.Contains(ModText.Get("PlanEnvironment", "等待环境：")),"terminal preserves environment predicate and explains waiting");
             environment=true;f.Terminal.Update();check(f.Storage.Ledger.GetAmount(Torch)==1,"terminal retries after environment condition becomes true");
 
             f=Setup();var captured=f.Terminal;f.Terminal.Enqueue(Torch,1);

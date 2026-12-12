@@ -55,28 +55,30 @@ internal sealed partial class GuideGoals
 
     internal static IEnumerable<GuideRow> NextSteps(BookmarkTree tree)
     {
-        if (tree.MissingContent != null) { yield return new("内容未加载：" + tree.MissingContent + "；收藏仍保留。"); yield break; }
-        if (!tree.Complete) { yield return new("正在计算下一步…"); yield break; }
+        if (tree.MissingContent != null) { yield return new(ModText.Format("GoalUnavailable", "内容未加载：{0}，收藏仍保留。", tree.MissingContent)); yield break; }
+        if (!tree.Complete) { yield return new(ModText.Get("GoalWorking", "正在计算下一步…")); yield break; }
         if (tree.PreferredRecipeMissing) yield return new(ModText.Get("GoalRecipeChanged", "收藏配方已变更，当前为替代预览，请重新选择。"), Satisfied: false);
         if (!tree.Routes.Valid || tree.Nodes.Any(n => n.Cycle))
             yield return new(ModText.Get("RouteUnavailable", "所选路线失效或出现循环，请检查材料路线。"), Satisfied: false);
         if (tree.Nodes.Count == 0) yield break;
         var root = tree.Nodes[0];
-        if (root.Npc > 0) { yield return new("查看 NPC 的出没与掉落", Npc: root.Npc, Link: GuideLink.Npc); yield break; }
-        if (root.Missing == 0) { yield return new("目标数量已在当前库存中。", Satisfied: true); yield break; }
+        if (root.Npc > 0) { yield return new(ModText.Get("GoalNpcLink", "查看 NPC 的出没与掉落"), Npc: root.Npc, Link: GuideLink.Npc); yield break; }
+        if (root.Missing == 0) { yield return new(ModText.Get("GoalStockReady", "目标数量已在当前库存中。"), Satisfied: true); yield break; }
         var parents = tree.Nodes.Where(n => n.Parent >= 0).Select(n => n.Parent).ToHashSet();
         for (int i = 0; i < tree.Nodes.Count; i++)
         {
             var node = tree.Nodes[i];
-            if (node.Overflow) { yield return new("数量超出范围，请减少目标数量。", Satisfied: false); continue; }
+            if (node.Overflow) { yield return new(ModText.Get("GoalTooLarge", "数量超出范围，请减少目标数量。"), Satisfied: false); continue; }
             if (node.RecipeIndex >= 0 && node.Missing > 0 && !parents.Contains(i)
                 && node.RecipeIndex < Recipe.numRecipes)
-                yield return new("材料已备：制作 " + Lang.GetItemNameValue(node.Item) + " ×" + UIFormat.Count(node.Missing) + "；点击检查工作站与条件",
+                yield return new(ModText.Format("GoalPrepareCraft", "材料已齐 · 制作 {0} ×{1} · 检查工作站与条件",
+                    Lang.GetItemNameValue(node.Item), UIFormat.Count(node.Missing)),
                     node.Item, Link: GuideLink.Recipe, Quantity: node.Missing, Recipe: BrowserContent.RecipeKey(Main.recipe[node.RecipeIndex]));
         }
         foreach (var node in tree.Nodes.Where(n => n.Leaf && n.Missing > 0 && !n.Overflow))
-            yield return new("先获取：" + (node.Group ?? Lang.GetItemNameValue(node.Item)) + " ×" + UIFormat.Count(node.Missing)
-                + (node.Group != null ? "（可在配方检查中选择替代物）" : ""), node.Item, Link: GuideLink.Sources, Quantity: node.Missing);
+            yield return new(ModText.Format("GoalGetFirst", "先获取 {0} ×{1}", node.Group ?? Lang.GetItemNameValue(node.Item), UIFormat.Count(node.Missing))
+                + (node.GroupId >= 0 ? ModText.Get("WikiChoose", " · 查看替代") : ""), node.Item,
+                Link: node.GroupId >= 0 ? GuideLink.Substitutes : GuideLink.Sources, Quantity: node.Missing, Group: node.GroupId);
     }
 
     internal void ToggleSteps(BrowserBookmark bookmark)
@@ -92,14 +94,15 @@ internal sealed partial class GuideGoals
         };
         if (Trees.Count > 0 || PinnedInventory.HasOpenTerminal)
             rows.Add(new(ModText.Get("GoalCollection", "合并采集清单 · 收集缺料"), Link: GuideLink.Collection));
-        if (Trees.Count == 0) rows.Add(new("在物品上按 Alt＋左键加入目标，随后在这里查看下一步。"));
+        if (Trees.Count == 0) rows.Add(new(ModText.Get("GoalFirst", "在物品上按 Alt＋左键加入目标，随后在这里查看下一步。")));
         foreach (var tree in Trees)
         {
             if (tree.Nodes.Count > 0)
             {
                 var root = tree.Nodes[0];
                 rows.Add(new((root.Npc > 0 ? NpcIndex.GetName(root.Npc) : Lang.GetItemNameValue(root.Item)) + " ×" + UIFormat.Count(root.Amount),
-                    root.Item, root.Npc, root.Npc > 0 ? GuideLink.Npc : GuideLink.Sources, Heading: true));
+                    root.Item, root.Npc, root.Npc > 0 ? GuideLink.Npc : GuideLink.Sources, Heading: true,
+                    Quantity: root.Missing > 0 ? root.Missing : root.Amount));
                 if (tree.Complete && MaterialGuide.CanEdit(tree))
                     rows.Add(new(ModText.Get("RouteEdit", "材料路线 · 换配方或直接采集"), Link: GuideLink.Materials, Favorite: tree.Bookmark));
                 if (tree.Complete && !tree.Ambiguous && root.Missing > 0 && tree.SelectedRecipe >= 0)

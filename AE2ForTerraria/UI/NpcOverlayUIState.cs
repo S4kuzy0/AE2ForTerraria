@@ -106,8 +106,7 @@ namespace AE2ForTerraria.UI
 		{
 			try
 			{
-				var sample = new NPC();
-				sample.SetDefaults(_npcType);
+				var sample = ContentSamples.NpcsByNetId[_npcType];
 				_lines.Add(ModText.Get("NpcLife", "生命") + ": " + sample.lifeMax + "    " + ModText.Get("NpcDefense", "防御") + ": " + sample.defense
 					+ "    " + ModText.Get("NpcDamage", "接触伤害") + ": " + sample.damage);
 				_lines.Add(sample.boss ? ModText.Get("NpcTypeBoss", "类型:Boss") : ModText.Get("NpcTypeNormal", "类型:普通怪物"));
@@ -125,22 +124,7 @@ namespace AE2ForTerraria.UI
 				? ModText.Get("NpcSpawn", "刷新条件") + ": " + ModText.Get("NpcSpawnNone", "暂无数据")
 				: ModText.Get("NpcSpawn", "刷新条件") + ": " + spawn);
 
-			// 图鉴是否解锁(击杀数 > 0 视为已解锁)
-			try
-			{
-				// GetKillCount 要的是 NPC 实例(单个,很便宜)
-				var probe = new NPC();
-				probe.SetDefaults(_npcType);
-
-				int kills = Main.BestiaryTracker.Kills.GetKillCount(probe);
-				_lines.Add(kills > 0
-					? ModText.Get("NpcBestiaryUnlocked", "图鉴已解锁(击杀") + " " + kills + ")"
-					: ModText.Get("NpcBestiaryLocked", "图鉴未解锁"));
-			}
-			catch
-			{
-				// 图鉴追踪器读不出来就跳过这一行
-			}
+			_lines.Add(NpcBestiary.Describe(_npcType));
 		}
 
 		private void BuildDrops()

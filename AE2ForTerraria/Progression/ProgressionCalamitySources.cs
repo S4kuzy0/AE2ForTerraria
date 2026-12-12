@@ -41,7 +41,7 @@ internal static class ProgressionCalamitySources
             foreach (var drop in GameDataIndex.GetNpcDropRecords(npc.Type))
             {
                 int gate = ProgressionSources.DropTier(graph, drop, spawnGate);
-                if (gate >= 0) add(drop.ItemType, gate, "灾厄世界 / 小怪掉落：" + Lang.GetNPCNameValue(npc.Type));
+                if (gate >= 0) add(drop.ItemType, gate, ModText.Get("CalWorld", "灾厄世界 / 小怪掉落：") + Lang.GetNPCNameValue(npc.Type));
             }
         }
 
@@ -79,7 +79,7 @@ internal static class ProgressionCalamitySources
             if (dropGate < 0) continue;
             foreach (int powder in new[] { ItemID.VilePowder, ItemID.ViciousPowder })
                 result.Add(new(orb.Type, dropGate, new[] { powder },
-                    "灾厄：克苏鲁之眼后，夜间用邪恶粉末把天然猪猪变为恐惧之猪，击杀取得血珠；不要求血月",Drop:drop));
+                    ModText.Get("CalOrb", "灾厄：克苏鲁之眼后，夜间用邪恶粉末把天然猪猪变为恐惧之猪，击杀取得血珠；不要求血月"),Drop:drop));
         }
         return result;
     }
@@ -112,22 +112,22 @@ internal static class ProgressionCalamitySources
         // Sunken Sea mining lost its Desert Scourge lock in 2.0.2.001.
         if (CalamitySourceCompatibility.Supports(mod, "sunken-sea"))
             foreach (string name in new[] { "Navystone", "EutrophicSand", "HardenedEutrophicSand", "SeaPrism", "PrismShard" })
-                Ore(name, 0, "灾厄沉沦之海天然生成（按当前挖掘条件）");
+                Ore(name, 0, ModText.Get("CalSea", "灾厄沉沦之海天然生成（按当前挖掘条件）"));
         if (CalamitySourceCompatibility.Supports(mod, "aerialite-generation"))
         {
             if (CalamitySourceCompatibility.Supports(mod, "aerialite-hive"))
-                Ore("AerialiteOre", Boss(graph, mod, "HiveMind"), "灾厄：腐巢意志后，空岛天蓝矿注魔");
+                Ore("AerialiteOre", Boss(graph, mod, "HiveMind"), ModText.Get("CalHive", "灾厄：腐巢意志后，空岛天蓝矿注魔"));
             if (CalamitySourceCompatibility.Supports(mod, "aerialite-perforator"))
-                Ore("AerialiteOre", Boss(graph, mod, "PerforatorHive"), "灾厄：血肉宿主后，空岛天蓝矿注魔");
+                Ore("AerialiteOre", Boss(graph, mod, "PerforatorHive"), ModText.Get("CalPerforators", "灾厄：血肉宿主后，空岛天蓝矿注魔"));
         }
 
         // Cryogen creates the ore immediately. The two-mech requirement belongs
         // to Cryo Slime spawning, not ore generation; tools are checked separately.
         if (CalamitySourceCompatibility.Supports(mod, "cryonic-ore"))
-            Ore("CryonicOre", Boss(graph, mod, "Cryogen"), "灾厄：极地之灵后生成寒元矿脉");
+            Ore("CryonicOre", Boss(graph, mod, "Cryogen"), ModText.Get("CalCryonic", "灾厄：极地之灵后生成寒元矿脉"));
         // Scoria exists on world creation; only the tool limits mining it.
         if (CalamitySourceCompatibility.Supports(mod, "scoria-ore"))
-            Ore("ScoriaOre", 0, "灾厄深渊天然熔渣矿脉");
+            Ore("ScoriaOre", 0, ModText.Get("CalAbyss", "灾厄深渊天然熔渣矿脉"));
         return result;
     }
 }

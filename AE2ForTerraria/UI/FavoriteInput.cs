@@ -1,3 +1,4 @@
+using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -14,7 +15,7 @@ internal static class FavoriteInput
     {
         if (type <= 0) return;
         if (BrowserFavorites.Toggle(type, npc, recipe, quantity))
-            Systems.UIStatus.Toast(BrowserFavorites.Contains(type, npc) ? "已收藏合成树" : "已取消收藏");
+            Systems.UIStatus.Toast(BrowserFavorites.Contains(type, npc) ? ModText.Get("PinnedAdd", "已收藏合成树") : ModText.Get("PinnedRemove", "已取消收藏"));
     }
     internal static void Mark(SpriteBatch batch, Rectangle box)
     {

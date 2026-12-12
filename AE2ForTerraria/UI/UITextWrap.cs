@@ -43,6 +43,8 @@ internal static class UITextWrap
                 int space = text.LastIndexOf(' ', low - 1);
                 if (space > 0) split = space;
             }
+            if (char.IsHighSurrogate(text[split - 1]) && char.IsLowSurrogate(text[split]))
+                split = split == 1 ? 2 : split - 1;
             yield return text[..split].TrimEnd();
             text = text[split..].TrimStart();
         }

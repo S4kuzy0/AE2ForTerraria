@@ -43,7 +43,11 @@ namespace AE2ForTerraria.Systems
 				Recipes,
 				key => Lang.GetItemNameValue(key.Type),
 				key => Acquisition.Describe(key),
-				key => Progression.GetTierIndex(key));
+				key => Progression.GetTierIndex(key))
+            {
+                BatchLabel = (name, count) => ModText.Format("PlanBatch", "{0} · 每次产出 {1}", name, count),
+                SpecialOutputReason = () => ModText.Get("PlanCustom", "特殊产物数据需手动制作")
+            };
 		}
 
 		/// <summary>

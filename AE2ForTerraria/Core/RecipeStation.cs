@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using AE2ForTerraria.Systems;
 using Terraria;
+using Terraria.ID;
 using Terraria.Map;
 using Terraria.ModLoader;
 
@@ -12,10 +14,69 @@ namespace AE2ForTerraria.Core
 	/// </summary>
 	public static class RecipeStation
 	{
-		private static readonly Dictionary<int, string> StationNames = new Dictionary<int, string>();
+        private static readonly Dictionary<int, int> StationItems = new();
+        private static readonly Dictionary<int, List<int>> Choices = new();
+        private static int _itemCount;
 
-		/// <summary>配方需要的工作站地块类型。返回空列表 = 徒手可做。</summary>
-		public static void Reset() => StationNames.Clear();
+        public static void Reset()
+        {
+            StationItems.Clear();
+            Choices.Clear();
+            _itemCount = 0;
+        }
+
+        private static void EnsureIndex()
+        {
+            if (_itemCount == ItemLoader.ItemCount) return;
+            Reset();
+            _itemCount = ItemLoader.ItemCount;
+            void Register(int tile, int type)
+            {
+                if (tile < 0) return;
+                if (!Choices.TryGetValue(tile, out var list)) Choices[tile] = list = new();
+                if (list.Count == 0 || list[^1] != type) list.Add(type);
+            }
+            for (int type = 1; type < _itemCount; type++)
+            {
+                if (!ContentSamples.ItemsByType.TryGetValue(type, out var item) || !Placeable(item)) continue;
+                StationItems.TryAdd(item.createTile, type);
+                Register(item.createTile, type);
+                foreach (int other in Equivalents(item.createTile)) Register(other, type);
+            }
+        }
+
+        private static bool Placeable(Item item) => item != null && !item.IsAir && item.createTile >= 0
+            && item.ModItem is not Terraria.ModLoader.Default.UnloadedItem;
+
+        internal static int StationItem(int tileType)
+        {
+            if (tileType < 0) return 0;
+            EnsureIndex();
+            return StationItems.GetValueOrDefault(tileType);
+        }
+
+        // Directed equivalence is shared by the action link and the actual terminal.
+        private static ReadOnlySpan<int> Equivalents(int tile) => tile switch
+        {
+            TileID.MythrilAnvil => [TileID.Anvils],
+            TileID.AdamantiteForge => [TileID.Furnaces, TileID.Hellforge],
+            TileID.Hellforge => [TileID.Furnaces],
+            TileID.AlchemyTable => [TileID.Bottles],
+            _ => TileLoader.GetTile(tile)?.AdjTiles ?? Array.Empty<int>()
+        };
+
+        internal static bool Provides(Item item, int required) => required >= 0 && Placeable(item)
+            && (item.createTile == required || Equivalents(item.createTile).Contains(required));
+
+        internal static int SuggestedItem(int tile, IReadOnlyDictionary<int, long> stock, bool terminal)
+        {
+            int direct = StationItem(tile);
+            if (tile < 0 || direct > 0 && stock.GetValueOrDefault(direct) > 0) return direct;
+            if (!Choices.TryGetValue(tile, out var choices)) return direct;
+            foreach (int type in choices)
+                if (stock.GetValueOrDefault(type) > 0) return type;
+            return direct > 0 || !terminal ? direct : choices[0];
+        }
 
         public static List<int> GetRequiredStations(Recipe recipe)
 		{
@@ -44,30 +105,16 @@ namespace AE2ForTerraria.Core
 		/// <summary>取得某个「地块类型」对应的显示名,用于提示缺哪个工作站。</summary>
 		public static string DescribeStation(int tileType)
 		{
-			if (StationNames.TryGetValue(tileType, out string cached))
-			{
-				return cached;
-			}
+            int type = StationItem(tileType);
+            if (type > 0)
+            {
+                string name = Lang.GetItemNameValue(type);
+                if (!string.IsNullOrWhiteSpace(name)) return name;
+            }
 
-			// 反查:找能放置这个地块的第一个物品,拿它的名字
-			for (int type = 1; type < ItemLoader.ItemCount; type++)
-			{
-				string name = Lang.GetItemNameValue(type);
-				if (string.IsNullOrWhiteSpace(name))
-				{
-					continue;
-				}
-
-				if (!Terraria.ID.ContentSamples.ItemsByType.TryGetValue(type, out var item)) continue;
-				if (item.createTile == tileType)
-				{
-					StationNames[tileType] = name;
-					return name;
-				}
-			}
-
-			// Some valid stations (notably altars) have no placeable item.
-			// Use the game's localized map entry instead of exposing a tile ID.
+            // Both altar styles use one tile ID. Dedicated servers have no map legend.
+            if (tileType == TileID.DemonAltar)
+                return ModText.Get("StationAltars", "恶魔祭坛或猩红祭坛");
 			if (tileType >= 0 && tileType < TileLoader.TileCount && Lang._mapLegendCache != null)
 			{
 				int lookup = MapHelper.TileToLookup((ushort)tileType, 0);
@@ -76,15 +123,14 @@ namespace AE2ForTerraria.Core
 					string name = Lang.GetMapObjectName(lookup);
 					if (!string.IsNullOrWhiteSpace(name))
 					{
-						StationNames[tileType] = name;
 						return name;
 					}
 				}
 			}
 
-			string fallback = ModText.Format("LblTileHash", "地块 #{0}", tileType);
-			StationNames[tileType] = fallback;
-			return fallback;
+            if (tileType >= TileID.Count && tileType < TileLoader.TileCount && TileLoader.GetTile(tileType) is { } modTile)
+                return modTile.PrettyPrintName();
+			return ModText.Format("LblTileHash", "地块 #{0}", tileType);
 		}
 	}
 }

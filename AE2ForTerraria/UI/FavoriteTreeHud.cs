@@ -26,7 +26,7 @@ internal static class FavoriteTreeHud
     private static bool _wasDown, _dragging, _hadTerminal;
     private static Vector2? _position;
     private static Vector2 _dragOffset;
-    private static string _sourceLabel = "背包";
+    private static string _sourceLabel;
     private static int _readRevision;
     private static Rectangle _eye;
     private static Rectangle _nextSteps;
@@ -146,7 +146,7 @@ internal static class FavoriteTreeHud
         if (index >= tree.Nodes.Count)
         {
             if (FavoriteInput.IsDown && tree.MissingContent != null && BrowserFavorites.Remove(tree.MissingContent))
-                UIStatus.Toast("已取消收藏");
+                UIStatus.Toast(ModText.Get("PinnedRemove", "已取消收藏"));
             return;
         }
         var node = tree.Nodes[index];
@@ -160,7 +160,7 @@ internal static class FavoriteTreeHud
     {
         Trees.Clear(); Owned.Clear(); NextOwned.Clear(); _panel = null; _body = null; _revision = -1;
         _scroll = _horizontal = _totalRows = _buildCursor = _pendingTrees = 0; _wasDown = false; _stockAt = 0; _stockSource = null;
-        _dragging = _hadTerminal = false; _position = null; _sourceLabel = "背包"; _readRevision = -1; PinnedInventory.Reset();
+        _dragging = _hadTerminal = false; _position = null; _sourceLabel = null; _readRevision = -1; PinnedInventory.Reset();
     }
     private sealed class Frame : UIElement
     {
@@ -168,11 +168,11 @@ internal static class FavoriteTreeHud
         {
             var box = GetDimensions().ToRectangle();
             UITheme.Fill(batch, box, new Color(22, 30, 49) * .94f); UITheme.Outline(batch, box, UITheme.ItemBorder);
-            string title = "收藏 · " + _sourceLabel + (_pendingTrees > 0 ? " · 展开中" : "");
+            string title = ModText.Format("PinnedTitle", "收藏 · {0}", _sourceLabel ?? PinnedInventory.BagLabel) + (_pendingTrees > 0 ? " …" : "");
             while (title.Length > 1 && FontAssets.MouseText.Value.MeasureString(title).X * .6f > box.Width - 93) title = title[..^1];
             Utils.DrawBorderString(batch, title, new Vector2(box.X + 7, box.Y + 7), UITheme.Text, .6f);
             UITheme.Fill(batch, _nextSteps, UITheme.Btn);
-            Utils.DrawBorderString(batch, "下一步", new Vector2(_nextSteps.X + 6, _nextSteps.Y + 3), UITheme.Info, .6f);
+            Utils.DrawBorderString(batch, ModText.Get("PinnedNext", "下一步"), new Vector2(_nextSteps.X + 6, _nextSteps.Y + 3), UITheme.Info, .6f);
             Color eyeColor = BrowserFavorites.AlwaysVisible ? Main.OurFavoriteColor : UITheme.TextDim;
             int cx = _eye.Center.X, cy = _eye.Center.Y;
             for (int x = -8; x <= 8; x++)
@@ -183,7 +183,7 @@ internal static class FavoriteTreeHud
             }
             UITheme.Fill(batch, new Rectangle(cx - 2, cy - 2, 4, 4), eyeColor);
             if (MayInteract && _eye.Contains(AEUiSession.PointerPosition.ToPoint()))
-                Main.hoverItemName = BrowserFavorites.AlwaysVisible ? "始终显示；点击改为仅打开背包时显示" : "仅打开背包时显示；点击改为始终显示";
+                Main.hoverItemName = BrowserFavorites.AlwaysVisible ? ModText.Get("PinnedHide", "始终显示；点击改为仅打开背包时显示") : ModText.Get("PinnedShow", "仅打开背包时显示；点击改为始终显示");
             if (_totalRows > VisibleRows)
             {
                 int height = Math.Max(10, (box.Height - 34) * VisibleRows / _totalRows);
@@ -203,12 +203,12 @@ internal static class FavoriteTreeHud
                 if (tree == null) continue;
                 if (index >= tree.Nodes.Count)
                 {
-                    Utils.DrawBorderString(batch, tree.MissingContent == null ? "正在展开…" : "未加载：" + tree.MissingContent, new Vector2(area.X + 2, y + 3), UITheme.Muted, .6f);
+                    Utils.DrawBorderString(batch, tree.MissingContent == null ? ModText.Get("PinnedLoading", "正在展开…") : ModText.Get("PinnedUnavailable", "未加载：") + tree.MissingContent, new Vector2(area.X + 2, y + 3), UITheme.Muted, .6f);
                     if (MayInteract && _body.ContainsPoint(AEUiSession.PointerPosition)
                         && new Rectangle((int)area.X, y, (int)area.Width, 22).Contains(AEUiSession.PointerPosition.ToPoint()))
                     {
                         FavoriteInput.Cursor(); Main.HoverItem = new Item();
-                        Main.hoverItemName = tree.MissingContent + "\n内容未加载；Alt＋左键可取消收藏";
+                        Main.hoverItemName = tree.MissingContent + "\n" + ModText.Get("PinnedMissingTip", "内容未加载 · Alt＋左键取消收藏");
                     }
                     continue;
                 }
@@ -229,10 +229,10 @@ internal static class FavoriteTreeHud
                 UIBrowserDetails.DrawIcon(batch, node.Item, node.Npc, icon);
                 if (BrowserFavorites.Contains(node.Npc > 0 ? node.Npc : node.Item, node.Npc > 0)) FavoriteInput.Mark(batch, icon);
                 string name = node.Group ?? (node.Npc > 0 ? NpcIndex.GetName(node.Npc) : Lang.GetItemNameValue(node.Item));
-                string suffix = node.Npc > 0 ? "" : node.Parent < 0 && tree.MaterialsReady ? " · 材料已齐"
-                    : " ×" + UIFormat.Count(node.Amount) + " 缺" + UIFormat.Count(node.Missing);
-                if (node.Reference >= 0) suffix += "（重复分支，点击定位）";
-                if (node.Overflow) suffix = "（数量溢出）";
+                string suffix = node.Npc > 0 ? "" : node.Parent < 0 && tree.MaterialsReady ? ModText.Get("PinnedReady", " · 材料已齐")
+                    : ModText.Format("PinnedMissing", " ×{0} 缺{1}", UIFormat.Count(node.Amount), UIFormat.Count(node.Missing));
+                if (node.Reference >= 0) suffix += ModText.Get("PinnedRepeat", "（重复分支，点击定位）");
+                if (node.Overflow) suffix = ModText.Get("PinnedOverflow", "（数量溢出）");
                 string label = name + suffix;
                 float width = Math.Max(0, area.X + area.Width - x - 28);
                 while (label.Length > 1 && FontAssets.MouseText.Value.MeasureString(label).X * .55f > width) label = label[..^1];
