@@ -12,7 +12,8 @@ namespace AE2ForTerraria.UI;
 internal enum GuidePage { Sources, Goals, Recipe, Storage, Tutorial, Npc, BossPrep, BossGear, GearItem }
 internal enum GuideLink { None, Sources, Recipe, Npc, Tutorial, Storage, Network, BossDetails, AddBossGoal, Goals, CraftGoal, BossGear, GearItem, GearRecipes }
 internal sealed record GuideRow(string Text, int Item = 0, int Npc = 0, GuideLink Link = GuideLink.None,
-    bool Heading = false, bool? Satisfied = null, long Quantity = 1, string Recipe = "", Terraria.DataStructures.Point16? Terminal = null);
+    bool Heading = false, bool? Satisfied = null, long Quantity = 1, string Recipe = "", Terraria.DataStructures.Point16? Terminal = null,
+    string Badge = "");
 
 /// <summary>Read-only guidance over the currently registered content. Never runs acquisition callbacks.</summary>
 internal static class WikiGuidance

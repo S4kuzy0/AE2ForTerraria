@@ -63,6 +63,8 @@ public sealed class CraftabilityCache
         _context = null; _planner = null; _validationCursor = 0; Revision++; ContextRevision++;
     }
 
+    internal bool HasStock(int type) => _stockTypes.Contains(type);
+
     public static bool SameStock(IReadOnlyDictionary<ItemKey, long> left, IReadOnlyDictionary<ItemKey, long> right)
     {
         if (left.Count != right.Count) return false;

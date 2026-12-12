@@ -15,7 +15,13 @@ internal sealed record CraftingGoal(Recipe Recipe, long Target)
         foreach (var entry in stock)
             if (entry.Key.Type == itemType)
                 missing -= Math.Clamp(entry.Value, 0, missing);
-        if (missing == 0) return 0;
+        return MissingAfterOrders(itemType, missing, hosts, ignored);
+    }
+
+    internal static long MissingAfterOrders(int itemType, long missing, IEnumerable<MECraftingCpuEntity> hosts,
+        MECraftingCpuEntity.Job ignored = null)
+    {
+        if (missing <= 0) return 0;
         foreach (var host in hosts)
             foreach (var job in host.Jobs)
                 if (job != ignored && job.Key.Type == itemType

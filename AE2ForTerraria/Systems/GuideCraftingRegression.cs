@@ -46,9 +46,13 @@ internal static class GuideCraftingRegression
             check(!Submit(12, owner, out placed) && placed == 0 && version == unit.Ledger.Version && terminal.Jobs.Count == 0,
                 "an unsatisfied selected recipe neither substitutes a cheaper route nor executes a partial batch or leaves a job");
             terminal.Enqueue(torch, 8, owner);
+            check(CraftingGoal.MissingAfterOrders(torch.Type, 1, new[] { terminal }) == 0,
+                "a pending network order covers a single equipment target independently of remaining materials");
             check(Submit(12, owner, out placed) && placed == 0 && terminal.Jobs.Count == 1 && version == unit.Ledger.Version,
                 "an existing inbound order covers the outstanding goal quantity without duplication");
             terminal.OutputToInventory = true;
+            check(CraftingGoal.MissingAfterOrders(torch.Type, 1, new[] { terminal }) == 1,
+                "personal deliveries do not claim a network equipment target");
             check(Submit(5, owner, out placed) && placed == 1 && unit.Ledger.GetAmount(torch) == 7
                 && unit.Ledger.GetAmount(gel) == 0 && terminal.Jobs.Count == 1,
                 "a goal tops up network stock even when ordinary named jobs deliver to the player");

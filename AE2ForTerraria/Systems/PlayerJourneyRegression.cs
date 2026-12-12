@@ -520,6 +520,9 @@ public sealed class PlayerJourneyRegression : ModSystem
             long bowAfter = _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.WoodenBow));
             Require(bowAfter > bowBefore && woodAfter < woodBefore,
                 "one click in boss equipment consumes actual stored wood and makes the bow for the network");
+            Require(Guide().Rows.Any(row => row.Satisfied == true && row.Text == ModText.Get("GearStoredItem", "网络已有这件装备。"))
+                && Guide().Rows.All(row => row.Link != GuideLink.CraftGoal && row.Satisfied != false),
+                "the finished equipment shows as stocked without another craft action or a missing-materials warning");
             Guide().Follow(previousAction);
             Require(bowAfter == _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.WoodenBow))
                 && woodAfter == _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood)),

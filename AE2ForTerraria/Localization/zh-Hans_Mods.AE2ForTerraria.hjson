@@ -696,7 +696,7 @@ UI: {
 	GuideTitle: 行动指南
 	GuideBack: 返回
 	GuideRefresh: 重新检查
-	GuideTargetsShort: 收藏下一步
+	GuideTargetsShort: 采集清单
 	BtnBossPrep: Boss 备战
 	BossPrepChoose: 切换 Boss
 	BossPrepNext: 清单下一位
@@ -724,9 +724,7 @@ UI: {
 	GearLimitedCount: 另有 {0} 件尚无法通过自动规划确认。
 	GearNoReady: 当前筛选下没有已核实能制作的装备。
 	GearNoMatch: 没有匹配的装备。可更换类别、清空搜索或包含更早阶段。
-	GearReadyItem: "{0} · 网络可做"
 	GearRouteChanged: 阶段或配方已变化，请返回列表重新选择。
-	GearAlreadyCovered: 网络已存有或已下单该装备。
 	GearSources: 查看获取来源
 	GearHideRecipes: 收起其他配方
 	GearOtherRecipes: 其他阶段内配方（{0}）
@@ -734,6 +732,15 @@ UI: {
 	GearRecipeMaterials: 配方 · {0}
 	GearSearch: 名称、拼音或 @模组
 	GearAccessories: 饰品
+	GearAllRoles: 全部职业
+	GearMelee: 近战
+	GearRanged: 远程
+	GearMagic: 魔法
+	GearSummon: 召唤
+	GearStock: 已入库
+	GearCanMake: 可制作
+	GearStoredItem: 网络已有这件装备。
+	GearOrderedItem: 已下单，等待入库。
 	GearWeapons: 武器
 	GearEarlier: 含早期装备
 	GearCurrent: 仅本阶段

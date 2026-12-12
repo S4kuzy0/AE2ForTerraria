@@ -699,7 +699,7 @@ UI: {
 	GuideTitle: Action guide
 	GuideBack: Back
 	GuideRefresh: Recheck
-	GuideTargetsShort: Favorite goals
+	GuideTargetsShort: Goals
 	BtnBossPrep: Boss prep
 	BossPrepChoose: Choose boss
 	BossPrepNext: Next in order
@@ -727,9 +727,7 @@ UI: {
 	GearLimitedCount: Automatic planning was inconclusive for {0} more items.
 	GearNoReady: No matching item is confirmed craftable on this network.
 	GearNoMatch: No gear matches these filters. Switch category, clear the search or include earlier stages.
-	GearReadyItem: "{0} · Network ready"
 	GearRouteChanged: The stage or recipes changed. Return to the list and choose again.
-	GearAlreadyCovered: The network already has this item or an incoming order.
 	GearSources: View sources
 	GearHideRecipes: Hide other recipes
 	GearOtherRecipes: Other eligible recipes ({0})
@@ -737,6 +735,15 @@ UI: {
 	GearRecipeMaterials: Recipe · {0}
 	GearSearch: Name, pinyin or @mod
 	GearAccessories: Accessories
+	GearAllRoles: All classes
+	GearMelee: Melee
+	GearRanged: Ranged
+	GearMagic: Magic
+	GearSummon: Summon
+	GearStock: Stored
+	GearCanMake: Craftable
+	GearStoredItem: Already in network storage.
+	GearOrderedItem: Ordered. Waiting for delivery.
 	GearWeapons: Weapons
 	GearEarlier: Include earlier
 	GearCurrent: This stage only

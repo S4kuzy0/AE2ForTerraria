@@ -38,7 +38,9 @@ internal sealed class UIBrowserSearchField : UIElement
         UITheme.Outline(batch, rect, focused ? UITheme.Accent : UITheme.Border);
         if (ShowMagnifier) UITheme.DrawMagnifier(batch, rect.X + 7, rect.Y + (rect.Height - 11) / 2, UITheme.Muted);
         string text = Text.Length == 0 && !focused ? (Placeholder ?? ModText.Get("OverviewSearchName", "搜索名称或拼音")) : Text + (focused ? "|" : "");
-        while (text.Length > 1 && FontAssets.MouseText.Value.MeasureString(text).X * .85f > d.Width - (ShowMagnifier ? 36 : 16)) text = text.Substring(1);
+        float room = d.Width - (ShowMagnifier ? 36 : 16);
+        if (!focused) text = UITextWrap.Fit(text, .85f, room);
+        else while (text.Length > 1 && FontAssets.MouseText.Value.MeasureString(text).X * .85f > room) text = text.Substring(1);
         Utils.DrawBorderString(batch, text, new Vector2(d.X + (ShowMagnifier ? 27 : 7), d.Y + (d.Height - 16) / 2), Text.Length == 0 ? UITheme.Muted : UITheme.Text, .85f);
     }
     public void DrawCandidates()

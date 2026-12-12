@@ -14,7 +14,6 @@ internal readonly record struct GearCraftResult(GearCraftState State, int Recipe
 /// <summary>Bounded plans for the gear list share the terminal's authorized stock and type reachability.</summary>
 internal sealed class BossGearCraftability
 {
-    private const int PageSize = 8;
     private sealed class Candidate
     {
         internal int Offset;
@@ -23,7 +22,7 @@ internal sealed class BossGearCraftability
     }
 
     private readonly Dictionary<int, Candidate> _registered = new();
-    // Sorted candidate offsets allow the UI to visit just the eight requested rows.
+    // Sorted candidate offsets allow the UI to visit only the requested rows.
     private readonly List<int> _ready = new();
     private IReadOnlyList<BossEquipmentEntry> _entries = Array.Empty<BossEquipmentEntry>();
     private TerminalCraftingAvailability _source;
@@ -33,6 +32,7 @@ internal sealed class BossGearCraftability
     private ulong _lastRefresh;
     private bool _onlyReady;
     public bool Available => _source != null;
+    internal bool InStock(int type) => _source?.Catalogue.HasStock(type) == true;
     public int ReadyCount => _ready.Count;
     public int LimitedCount { get; private set; }
     public int PendingCount => Available ? _entries.Count - _checked : 0;
@@ -49,7 +49,7 @@ internal sealed class BossGearCraftability
             yield return _entries[_ready[i]];
     }
 
-    internal bool Advance(IReadOnlyList<BossEquipmentEntry> entries, string scopeKey, bool onlyReady, int pageOffset = 0)
+    internal bool Advance(IReadOnlyList<BossEquipmentEntry> entries, string scopeKey, bool onlyReady, int pageOffset = 0, int pageSize = BossGearGuide.DefaultPageSize)
     {
         var source = GuideCrafting.Available ? TerminalCraftingCacheSystem.Current : null;
         if (source != null && (!ReferenceEquals(source, _source) || Main.GameUpdateCount - _lastRefresh >= 30))
@@ -57,11 +57,11 @@ internal sealed class BossGearCraftability
             _lastRefresh = Main.GameUpdateCount;
             source.Refresh();
         }
-        return Advance(source, entries, scopeKey, onlyReady, pageOffset);
+        return Advance(source, entries, scopeKey, onlyReady, pageOffset, pageSize);
     }
 
     internal bool Advance(TerminalCraftingAvailability source, IReadOnlyList<BossEquipmentEntry> entries,
-        string scopeKey, bool onlyReady, int pageOffset = 0)
+        string scopeKey, bool onlyReady, int pageOffset = 0, int pageSize = BossGearGuide.DefaultPageSize)
     {
         if (source?.CanUse != true) source = null;
         bool reset = !ReferenceEquals(source, _source) || _scope != scopeKey || _onlyReady != onlyReady
@@ -78,7 +78,8 @@ internal sealed class BossGearCraftability
         }
         if (_cache == null) return reset;
         int before = _cache.Revision;
-        if (_contextRevision != source.Catalogue.ContextRevision)
+        bool changed = _contextRevision != source.Catalogue.ContextRevision;
+        if (changed)
         {
             source.ApplyGearContext(_cache, _stationRevision != source.StationRevision);
             _contextRevision = source.Catalogue.ContextRevision;
@@ -88,18 +89,18 @@ internal sealed class BossGearCraftability
         {
             // Scan the complete filtered candidate set over multiple frames. No game
             // callbacks or plans run for entries outside the selected stage/category.
-            int stop = Math.Min(entries.Count, _cursor + PageSize * 2);
+            int stop = Math.Min(entries.Count, _cursor + pageSize * 2);
             for (; _cursor < stop; _cursor++) Register(_cursor);
         }
         else
         {
-            int lastPage = Math.Max(0, (entries.Count - 1) / PageSize) * PageSize;
+            int lastPage = Math.Max(0, (entries.Count - 1) / pageSize) * pageSize;
             int start = Math.Clamp(pageOffset, 0, lastPage);
-            int stop = Math.Min(entries.Count, start + PageSize);
+            int stop = Math.Min(entries.Count, start + pageSize);
             for (int i = start; i < stop; i++) Register(i);
         }
         _cache.Advance(maxPlans: 4, milliseconds: 2);
-        return reset || _cache.Revision != before;
+        return reset || changed || _cache.Revision != before;
     }
 
     // The stage catalog publishes a new collection when its routes change.

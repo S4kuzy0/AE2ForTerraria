@@ -257,22 +257,7 @@ namespace AE2ForTerraria.UI
 		private static float Measure(string value, float scale)
 			=> string.IsNullOrEmpty(value) ? 0 : FontAssets.MouseText.Value.MeasureString(value).X * scale;
 
-		private static string Fit(string text, float scale, float width)
-		{
-			if (string.IsNullOrEmpty(text) || width <= 0) return string.Empty;
-			if (Measure(text, scale) <= width) return text;
-			const string ellipsis = "…";
-			if (Measure(ellipsis, scale) > width) return string.Empty;
-			int low = 0, high = text.Length;
-			while (low < high)
-			{
-				int mid = low + (high - low + 1) / 2;
-				if (Measure(text[..mid] + ellipsis, scale) <= width) low = mid;
-				else high = mid - 1;
-			}
-			if (low > 0 && char.IsHighSurrogate(text[low - 1])) low--;
-			return text[..low] + ellipsis;
-		}
+		private static string Fit(string text, float scale, float width) => UITextWrap.Fit(text, scale, width);
 
 		private static void DrawText(SpriteBatch batch, string text, float x, float y, Color color, float scale = BodyScale)
 		{

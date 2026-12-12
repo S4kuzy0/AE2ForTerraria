@@ -5,15 +5,20 @@ using AE2ForTerraria.Core;
 using AE2ForTerraria.Progression;
 using AE2ForTerraria.Systems;
 using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
 
 namespace AE2ForTerraria.UI;
 
 internal sealed record BossGearView(string Boss, bool Accessories = false, bool Earlier = true,
-    bool ReadyOnly = false, string Query = "", int Page = 0);
+    bool ReadyOnly = false, string Query = "", int Page = 0, DamageClass Role = null,
+    int PageSize = BossGearGuide.DefaultPageSize);
 
 internal sealed class BossGearGuide
 {
-    internal const int PageSize = 8;
+    internal const int DefaultPageSize = 6;
+    // A one-line header takes 32px. Each equipment slot, including its gutter, takes 28px.
+    internal static int Capacity(float listHeight) => Math.Clamp(((int)listHeight - 32) / 28, 1, 12);
     private readonly BossGearCraftability _craft = new();
     private BossEquipmentResult _stage;
     private IReadOnlyList<BossEquipmentEntry> _candidates = Array.Empty<BossEquipmentEntry>();
@@ -36,10 +41,32 @@ internal sealed class BossGearGuide
         ApplyFilter(view, itemType);
     }
 
+    internal static string RoleLabel(DamageClass role)
+    {
+        if (role == null) return ModText.Get("GearAllRoles", "全部职业");
+        if (role == DamageClass.Melee) return ModText.Get("GearMelee", "近战");
+        if (role == DamageClass.Ranged) return ModText.Get("GearRanged", "远程");
+        if (role == DamageClass.Magic) return ModText.Get("GearMagic", "魔法");
+        if (role == DamageClass.Summon) return ModText.Get("GearSummon", "召唤");
+        return role.DisplayName.Value.Trim();
+    }
+
+    internal DamageClass[] Roles()
+    {
+        var roles = new List<DamageClass> { null, DamageClass.Melee, DamageClass.Ranged, DamageClass.Magic, DamageClass.Summon };
+        foreach (var entry in _stage.Entries)
+        {
+            var role = ContentSamples.ItemsByType[entry.ItemType].DamageType;
+            if ((role.Mod != null || role == DamageClass.Throwing) && !roles.Contains(role)) roles.Add(role);
+        }
+        return roles.ToArray();
+    }
+
     internal void ApplyFilter(BossGearView view, int itemType)
     {
         string query = view.Query.Trim();
-        string key = $"{view.Boss}|{view.Accessories}|{view.Earlier}|{query}|{itemType}";
+        var role = view.Accessories ? null : view.Role;
+        string key = $"{view.Boss}|{view.Accessories}|{view.Earlier}|{role?.Type}|{query}|{itemType}";
         var recipes = StorageSystem.Recipes;
         int revision = recipes?.Revision ?? -1;
         bool contextChanged = key != _filterKey || _recipes != recipes || _recipeRevision != revision;
@@ -48,18 +75,21 @@ internal sealed class BossGearGuide
         _filterKey = key; _recipes = recipes; _recipeRevision = revision;
         _stageEntries = _stage.Entries;
         _candidates = itemType > 0 ? _stageEntries.Where(entry => entry.ItemType == itemType).ToArray()
-            : query.Length == 0 ? _stageEntries
-            : _stageEntries.Where(entry => ItemSearch.Matches(ItemKey.Crafted(entry.ItemType), query)).ToArray();
+            : role == null && query.Length == 0 ? _stageEntries
+            : _stageEntries.Where(entry => (role == null || ContentSamples.ItemsByType[entry.ItemType].CountsAsClass(role))
+                && (query.Length == 0 || ItemSearch.Matches(ItemKey.Crafted(entry.ItemType), query))).ToArray();
     }
 
     internal bool Advance(BossGearView view)
-        => _craft.Advance(_candidates, _scope, view.ReadyOnly, Math.Min(view.Page, Math.Max(0, _candidates.Count - 1) / PageSize) * PageSize);
+        => _craft.Advance(_candidates, _scope, view.ReadyOnly, Math.Min(view.Page,
+            Math.Max(0, _candidates.Count - 1) / view.PageSize) * view.PageSize, view.PageSize);
 
     internal List<GuideRow> List(BossGearView view)
     {
         var rows = new List<GuideRow>();
         int count = view.ReadyOnly ? _craft.ReadyCount : _candidates.Count;
-        PageCount = Math.Max(1, (count + PageSize - 1) / PageSize);
+        int pageSize = view.PageSize;
+        PageCount = Math.Max(1, (count + pageSize - 1) / pageSize);
         PageIndex = Math.Clamp(view.Page, 0, PageCount - 1);
         if (Preparing)
         {
@@ -83,13 +113,20 @@ internal sealed class BossGearGuide
         if (count == 0 && rows.Count == 1)
             rows.Add(new(view.ReadyOnly ? ModText.Get("GearNoReady", "当前筛选下没有已核实能制作的装备。")
                 : ModText.Get("GearNoMatch", "没有匹配的装备。可更换类别、清空搜索或包含更早阶段。")));
-        var page = view.ReadyOnly ? _craft.ReadyPage(PageIndex * PageSize, PageSize) : _candidates.Skip(PageIndex * PageSize).Take(PageSize);
+        // While results arrive, keep room for every slot. The full progress line is available on hover.
+        if (count > 0 && rows.Count == 2)
+        {
+            rows[0] = rows[0] with { Text = rows[1].Text + " · " + heading };
+            rows.RemoveAt(1);
+        }
+        var page = view.ReadyOnly ? _craft.ReadyPage(PageIndex * pageSize, pageSize) : _candidates.Skip(PageIndex * pageSize).Take(pageSize);
         foreach (var entry in page)
         {
             bool ready = _craft.Get(entry.ItemType).State == GearCraftState.Ready;
             string name = Lang.GetItemNameValue(entry.ItemType);
-            if (ready) name = ModText.Format("GearReadyItem", "{0} · 网络可做", name);
-            rows.Add(new(name, entry.ItemType, Link: GuideLink.GearItem, Satisfied: ready ? true : null));
+            string badge = _craft.InStock(entry.ItemType) ? ModText.Get("GearStock", "已入库")
+                : ready ? ModText.Get("GearCanMake", "可制作") : "";
+            rows.Add(new(name, entry.ItemType, Link: GuideLink.GearItem, Badge: badge));
         }
         return rows;
     }
@@ -110,7 +147,12 @@ internal sealed class BossGearGuide
         }
         rows.Add(new(Lang.GetItemNameValue(type) + " · " + entry.TierName, type, Heading: true));
         var status = _craft.Get(type);
-        string check = status.State switch
+        bool stocked = Available && UISystem.ActiveNetworkContents.Any(pair => pair.Key.Type == type && pair.Value > 0);
+        bool ordered = Available && !stocked && CraftingGoal.MissingAfterOrders(type, 1, UISystem.GetCraftingHosts()) == 0;
+        bool covered = stocked || ordered;
+        string check = stocked ? ModText.Get("GearStoredItem", "网络已有这件装备。")
+            : ordered ? ModText.Get("GearOrderedItem", "已下单，等待入库。")
+            : status.State switch
         {
             GearCraftState.NoTerminal => ModText.Get("GearNoTerminalCheck", "尚未连接可用的合成终端，当前仅核对阶段。"),
             GearCraftState.Checking => ModText.Get("GearCheckingItem", "正在核对这件装备的材料、工作站与条件。"),
@@ -118,20 +160,15 @@ internal sealed class BossGearGuide
             GearCraftState.Limited => ModText.Get("GearLimitedItem", "自动规划未能确认，点配方逐项检查。"),
             _ => null
         };
-        if (check != null) rows.Add(new(check, Satisfied: status.State == GearCraftState.Blocked ? false : null));
+        if (check != null) rows.Add(new(check, Satisfied: covered ? true : status.State == GearCraftState.Blocked ? false : null));
         bool ready = status.State == GearCraftState.Ready && entry.RecipeIndices.Contains(status.RecipeIndex);
         int preferred = ready ? status.RecipeIndex : entry.RecipeIndices.FirstOrDefault(-1);
         if (preferred >= 0)
         {
             string signature = BrowserContent.RecipeKey(Main.recipe[preferred]);
-            if (ready)
-            {
-                var craft = GuideCrafting.Action(type, 1, signature);
-                if (craft != null) rows.Add(craft);
-                else if (GuideCrafting.Missing(type, 1) == 0)
-                    rows.Add(new(ModText.Get("GearAlreadyCovered", "网络已存有或已下单该装备。"), Satisfied: true));
-            }
+            if (ready && !covered && GuideCrafting.Action(type, 1, signature) is { } craft) rows.Add(craft);
             rows.Add(RecipeRow(type, preferred));
+            rows.Add(BossGearGoals.Row(type, signature));
         }
         rows.Add(new(ModText.Get("GearSources", "查看获取来源"), type, Link: GuideLink.Sources));
         if (entry.RecipeIndices.Count > 1)

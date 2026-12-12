@@ -102,18 +102,64 @@ internal static class BossPrepRegression
                 ClickRow(guide.Rows.Single(row => row.Link == GuideLink.BossGear));
                 guide.Update(new GameTime());
                 var weapons = guide.Rows.Where(row => row.Link == GuideLink.GearItem).Select(row => row.Item).ToArray();
-                check(weapons.Length is > 0 and <= BossGearGuide.PageSize, "gear view starts with a bounded page of stage-eligible weapons");
+                check(weapons.Length > 0 && weapons.Length <= BossGearGuide.Capacity(list.GetDimensions().Height), "gear view starts with a bounded page of stage-eligible weapons");
                 Capture("Boss-gear-weapons");
                 void ClickButton(string name)
                 {
                     var button = Field<UIButton>(guide, name);
                     button.LeftClick(new UIMouseEvent(button, button.GetDimensions().Center()));
                 }
+                var firstPage = Field<List<(Rectangle Bounds, GuideRow Row)>>(list, "_hits").ToArray();
+                check(firstPage.Length == weapons.Length && firstPage.All(hit => hit.Bounds.Height == 27)
+                    && BossGearGuide.Capacity(204) == 6 && BossGearGuide.Capacity(144) == 4,
+                    "a compact page shows every equipment slot in full and adapts to shorter windows");
+                var hover = firstPage[0].Bounds.Center.ToVector2();
+                var oldItem = Main.HoverItem;
+                string oldName = Main.hoverItemName;
+                try
+                {
+                    list.ShowHover(hover);
+                    check(Main.HoverItem.type == weapons[0] && BrowserHover.IsCurrent(Main.HoverItem),
+                        "the full equipment row shows the registered native item tooltip");
+                    Main.HoverItem = new Item();
+                    list.ShowHover(new Vector2(hover.X, list.GetDimensions().Y - 1));
+                    check(Main.HoverItem.IsAir, "clipped rows do not claim the pointer");
+                    ClickButton("_gearRole");
+                    list.ShowHover(hover);
+                    check(UIChoiceMenu.IsOpen && Main.HoverItem.IsAir, "the class picker suppresses underlying equipment tooltips");
+                    var picker = toggle.Parent.Children.OfType<UIChoiceMenu>().Single();
+                    var popup = picker.GetDimensions();
+                    picker.LeftClick(new UIMouseEvent(picker, new Vector2(popup.X + 12, popup.Y + 4 + 30 * 2 + 12)));
+                    var ranged = guide.Rows.Where(r => r.Link == GuideLink.GearItem).ToList();
+                    check(ranged.Count > 0 && ranged.All(r => ContentSamples.ItemsByType[r.Item].CountsAsClass(DamageClass.Ranged)),
+                        "ranged filters the eligible stage routes via the native damage class");
+                    check(ranged.All(r => !ItemID.Sets.CommonCoin[r.Item]), "the ranged browser page excludes currency");
+                    Capture("Boss-gear-ranged");
+                    ClickButton("_targets");
+                    check(Field<UIButton>(guide, "_gearRole").Parent == null && guide.Rows.Any(r => r.Link == GuideLink.GearItem),
+                        "the hidden weapon class does not filter accessories");
+                    ClickButton("_targets");
+                    check(guide.Rows.Where(r => r.Link == GuideLink.GearItem).SequenceEqual(ranged),
+                        "returning to weapons restores the class filter");
+                    ClickButton("_gearRole");
+                    picker = toggle.Parent.Children.OfType<UIChoiceMenu>().Single();
+                    popup = picker.GetDimensions();
+                    picker.LeftClick(new UIMouseEvent(picker, new Vector2(popup.X + 12, popup.Y + 12)));
+                }
+                finally { Main.HoverItem = oldItem; Main.hoverItemName = oldName; UIChoiceMenu.Close(); }
+
                 if (Field<UIButton>(guide, "_gearNext").Enabled)
                 {
                     ClickButton("_gearNext");
                     check(guide.Rows.Any(row => row.Link == GuideLink.GearItem) && !guide.Rows.Any(row => row.Link == GuideLink.GearItem && weapons.Contains(row.Item)),
                         "page forward shows different equipment");
+                    var secondPage = guide.Rows.Where(row => row.Link == GuideLink.GearItem).ToArray();
+                    var originalList = Field<BossGearGuide>(guide, "_gearList");
+                    ClickRow(secondPage.First());
+                    ClickButton("_back");
+                    check(ReferenceEquals(originalList, Field<BossGearGuide>(guide, "_gearList"))
+                        && guide.Rows.Where(row => row.Link == GuideLink.GearItem).SequenceEqual(secondPage),
+                        "inspecting equipment returns to the same second page");
                     ClickButton("_gearPrev");
                 }
                 var gearSearch = Field<UIBrowserSearchField>(guide, "_gearSearch");
@@ -127,6 +173,15 @@ internal static class BossPrepRegression
                     && guide.Rows.Any(row => row.Link == GuideLink.Sources && row.Item == weapon.Item),
                     "selected gear links a specific stage-eligible recipe and the item's sources");
                 list.Scroll = 0; Capture("Boss-gear-recipes");
+                var track = guide.Rows.Single(row => row.Link == GuideLink.AddBossGoal);
+                ClickRow(track);
+                guide.Follow(track);
+                check(BrowserFavorites.Entries.Count == 2 && BrowserFavorites.Entries.Any(e => e.Recipe == recipe.Recipe && e.Quantity == 1),
+                    "one equipment goal remembers the selected exact route even after a stale second click");
+                ClickRow(guide.Rows.Single(row => row.Link == GuideLink.Goals));
+                ClickButton("_back");
+                check(guide.Rows.Any(r => r.Link == GuideLink.Goals && r.Item == weapon.Item),
+                    "a tracked weapon links to the collection plan and survives back navigation");
                 ClickRow(recipe);
                 ClickButton("_back");
                 check(guide.Rows.Any(row => row.Link == GuideLink.Recipe && row.Recipe == recipe.Recipe),

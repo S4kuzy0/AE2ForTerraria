@@ -75,18 +75,8 @@ internal static class BossPrepGuide
         int recipe = BrowserContent.ResolveRecipe(item, "");
         if (recipe < 0) return;
         string signature = BrowserContent.RecipeKey(Main.recipe[recipe]);
-        if (BrowserFavorites.Contains(item))
-            rows.Add(new(ModText.Get("BossPrepOpenGoal", "已加入目标 · 查看采集清单"), item, Link: GuideLink.Goals));
-        else rows.Add(new(ModText.Get("BossPrepAddGoal", "加入采集目标"), item, Link: GuideLink.AddBossGoal, Recipe: signature));
+        rows.Add(BossGearGoals.Row(item, signature));
         var craft = GuideCrafting.Action(item, 1, signature);
         if (craft != null) rows.Add(craft);
-    }
-
-    internal static void AddGoal(GuideRow row)
-    {
-        if (!WikiGuidance.Loaded(row.Item) || BrowserFavorites.Contains(row.Item)) return;
-        int recipe = BrowserContent.ResolveRecipe(row.Item, row.Recipe);
-        if (recipe >= 0 && BrowserContent.RecipeKey(Main.recipe[recipe]) == row.Recipe)
-            BrowserFavorites.Toggle(row.Item, recipeIndex: recipe);
     }
 }

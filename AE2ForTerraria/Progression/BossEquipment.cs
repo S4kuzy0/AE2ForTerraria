@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using AE2ForTerraria.Core;
@@ -26,7 +27,8 @@ internal static class BossEquipment
         public StagePlan Plan;
         public GameCulture Culture;
         public readonly Dictionary<(bool Accessories, bool Earlier), BossEquipmentResult> Results = new();
-        public Dictionary<int, int> DirectDrops;
+        public Dictionary<int, int> Materials;
+        public IEnumerator<int> MaterialWork;
     }
 
     private static readonly ConditionalWeakTable<ProgressionGraph, Cache> Caches = new();
@@ -36,15 +38,16 @@ internal static class BossEquipment
     // accessories belong elsewhere. Mod weapons need no particular damage class or base-game ID.
     internal static bool IsEquipment(Item item) => !item.IsAir && !item.vanity && (item.accessory
         || item.damage > 0 && item.useStyle > 0 && item.pick == 0 && item.axe == 0 && item.hammer == 0
-        && (item.ammo == 0 || item.notAmmo));
+        // Coins can have ranged damage and a use animation for the Coin Gun.
+        && !ItemID.Sets.CommonCoin[item.type] && (item.ammo == 0 || item.notAmmo));
 
     public static BossEquipmentResult Read(BossPreparationCatalog bosses, string bossId, bool accessories, bool includeEarlier)
     {
         if (Main.gameMenu || StorageSystem.Progression is not { } graph || bosses == null) return Unknown;
-        return Read(graph, bosses, bossId, accessories, includeEarlier);
+        return Read(graph, StorageSystem.Recipes, bosses, bossId, accessories, includeEarlier);
     }
 
-    internal static BossEquipmentResult Read(ProgressionGraph graph, BossPreparationCatalog bosses,
+    internal static BossEquipmentResult Read(ProgressionGraph graph, RecipeIndex recipes, BossPreparationCatalog bosses,
         string bossId, bool accessories, bool includeEarlier)
     {
         int selected = bosses.IndexOf(bossId);
@@ -62,7 +65,9 @@ internal static class BossEquipment
             || !cache.Plan.Allowed.AsSpan().SequenceEqual(plan.Allowed))
         {
             cache.Results.Clear();
-            cache.DirectDrops = null;
+            cache.MaterialWork?.Dispose();
+            cache.MaterialWork = null;
+            cache.Materials = null;
             cache.Plan = plan;
             cache.Routes = routes;
             cache.Culture = Language.ActiveCulture;
@@ -70,8 +75,17 @@ internal static class BossEquipment
         var filter = (accessories, includeEarlier);
         if (cache.Results.TryGetValue(filter, out var existing)) return existing;
 
-        var eligible = new Dictionary<int, List<Route>>();
         bool hasLaterStage = Array.IndexOf(plan.Allowed, true, plan.Prefix + 1) >= 0;
+        if (hasLaterStage && cache.Materials == null)
+        {
+            cache.Materials = ConfirmedDrops(graph, plan, bosses);
+            if (cache.Materials.Count > 0)
+                cache.MaterialWork = ExtendMaterials(graph, recipes, plan, cache.Materials).GetEnumerator();
+        }
+        if (cache.MaterialWork != null)
+            return new(true, plan.Partial, StageName(plan.Current), Array.Empty<BossEquipmentEntry>(), true);
+
+        var eligible = new Dictionary<int, List<Route>>();
         foreach (var route in routes)
         {
             if (route.Accessory != accessories) continue;
@@ -83,12 +97,10 @@ internal static class BossEquipment
                 // A single bottleneck rank cannot prove that every ingredient was available if the
                 // player skipped a boss. Require an independent route for each input in this case.
                 if (!hasLaterStage || recipe.Conditions.Count > 0) continue;
-                cache.DirectDrops ??= ConfirmedDrops(graph, plan, bosses);
-                tier = ProvenRecipeTier(graph, recipe, plan.Prefix, cache.DirectDrops);
+                tier = ProvenRecipeTier(graph, recipe, plan.Prefix, cache.Materials);
             }
+            tier = AllowedTier(graph, plan, route.ItemType, tier);
             if (tier < 0) continue;
-            tier = Math.Max(tier, graph.ExplicitEquipmentStage(route.ItemType));
-            if (!plan.Allowed[tier]) continue;
             if (!eligible.TryGetValue(route.ItemType, out var list)) eligible.Add(route.ItemType, list = new());
             list.Add(route with { Tier = tier });
         }
@@ -150,6 +162,14 @@ internal static class BossEquipment
         return new(target, prefix, current, partial || allowed.Skip(prefix + 1).Contains(true), allowed);
     }
 
+    private static int AllowedTier(ProgressionGraph graph, StagePlan plan, int type, int tier)
+    {
+        if (tier < 0 || !plan.Allowed[tier]) return -1;
+        int gate = graph.ExplicitEquipmentStage(type);
+        // A later, beaten peer must not mask an earlier, skipped explicit gate.
+        return gate >= 0 && !plan.Allowed[gate] ? -1 : Math.Max(gate, tier);
+    }
+
     private static Dictionary<int, int> ConfirmedDrops(ProgressionGraph graph, StagePlan plan, BossPreparationCatalog bosses)
     {
         var result = new Dictionary<int, int>();
@@ -161,18 +181,62 @@ internal static class BossEquipment
                 if (boss.Defeated != true || boss.NpcType <= 0 || (bosses.UsesChecklist
                     ? boss.Id != tier.Id : !tier.NpcIds.Contains(boss.NpcType))) continue;
                 foreach (var drop in GameDataIndex.GetNpcDropRecords(boss.NpcType))
-                    if (drop.Conditions.Count == 0 && drop.Probability > 0) result.TryAdd(drop.ItemType, tier.Index);
+                {
+                    if (drop.Conditions.Count != 0 || !(drop.Probability > 0)) continue;
+                    int stage = AllowedTier(graph, plan, drop.ItemType, tier.Index);
+                    if (stage >= 0) result.TryAdd(drop.ItemType, stage);
+                }
             }
         }
         return result;
     }
 
-    internal static int ProvenRecipeTier(ProgressionGraph graph, Recipe recipe, int prefix, Dictionary<int, int> directDrops)
+    // The graph's ordinary rank can cross a missing boss. Start only from proven drops,
+    // then relax dependent recipes until no item's earliest proven tier improves.
+    internal static IEnumerable<int> ExtendMaterials(ProgressionGraph graph, RecipeIndex recipes, StagePlan plan,
+        Dictionary<int, int> materials)
+    {
+        var pending = new Queue<int>(materials.Keys);
+        var queued = new HashSet<int>(materials.Keys);
+        while (pending.TryDequeue(out int input))
+        {
+            queued.Remove(input);
+            foreach (int index in recipes.GetRecipesUsing(input))
+            {
+                yield return index;
+                var recipe = Main.recipe[index];
+                if (recipe.Disabled || recipe.Conditions.Count != 0) continue;
+                int output = recipe.createItem.type;
+                int known = graph.GetTierIndex(ItemKey.Crafted(output));
+                if (known >= 0 && known <= plan.Prefix) continue;
+                int tier = AllowedTier(graph, plan, output, ProvenRecipeTier(graph, recipe, plan.Prefix, materials));
+                if (tier < 0 || materials.TryGetValue(output, out int previous) && previous <= tier) continue;
+                materials[output] = tier;
+                if (queued.Add(output)) pending.Enqueue(output);
+            }
+        }
+    }
+
+    internal static void UpdateMaterials(ProgressionGraph graph)
+    {
+        if (!Caches.TryGetValue(graph, out var cache) || cache.MaterialWork == null) return;
+        // A recipe rebuild or changed anchor retires the route snapshot before we touch Main.recipe.
+        if (ReferenceEquals(graph.RequestEquipmentRoutes(), cache.Routes))
+        {
+            long started = Stopwatch.GetTimestamp();
+            while (cache.MaterialWork.MoveNext())
+                if (Stopwatch.GetElapsedTime(started).TotalMilliseconds >= 2) return;
+        }
+        cache.MaterialWork.Dispose();
+        cache.MaterialWork = null;
+    }
+
+    internal static int ProvenRecipeTier(ProgressionGraph graph, Recipe recipe, int prefix, Dictionary<int, int> materials)
     {
         int Evidence(int type)
         {
             int tier = graph.GetTierIndex(ItemKey.Crafted(type));
-            return tier >= 0 && tier <= prefix ? tier : directDrops.GetValueOrDefault(type, -1);
+            return tier >= 0 && tier <= prefix ? tier : materials.GetValueOrDefault(type, -1);
         }
         bool EarlyStationItem(int type)
         {
@@ -209,6 +273,8 @@ internal sealed class EquipmentIndexUpdates : ModSystem
 {
     public override void UpdateUI(GameTime gameTime)
     {
-        if (!Main.gameMenu) StorageSystem.Progression?.UpdateEquipmentIndex();
+        if (Main.gameMenu || StorageSystem.Progression is not { } graph) return;
+        graph.UpdateEquipmentIndex();
+        BossEquipment.UpdateMaterials(graph);
     }
 }

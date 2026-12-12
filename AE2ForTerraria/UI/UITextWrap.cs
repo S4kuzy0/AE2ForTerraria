@@ -6,6 +6,24 @@ namespace AE2ForTerraria.UI;
 
 internal static class UITextWrap
 {
+    internal static string Fit(string text, float scale, float width)
+    {
+        static float Measure(string value, float scale) => FontAssets.MouseText.Value.MeasureString(value).X * scale;
+        if (string.IsNullOrEmpty(text) || width <= 0) return string.Empty;
+        if (Measure(text, scale) <= width) return text;
+        const string ellipsis = "…";
+        if (Measure(ellipsis, scale) > width) return string.Empty;
+        int low = 0, high = text.Length;
+        while (low < high)
+        {
+            int mid = low + (high - low + 1) / 2;
+            if (Measure(text[..mid] + ellipsis, scale) <= width) low = mid;
+            else high = mid - 1;
+        }
+        if (low > 0 && char.IsHighSurrogate(text[low - 1])) low--;
+        return text[..low] + ellipsis;
+    }
+
     internal static IEnumerable<string> Paragraph(string text, float width, float scale)
     {
         if (text.Length == 0) { yield return ""; yield break; }
