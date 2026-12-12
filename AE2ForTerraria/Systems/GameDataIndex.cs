@@ -18,6 +18,7 @@ namespace AE2ForTerraria.Systems
 	public static class GameDataIndex
 	{
 		public static bool Built { get; private set; }
+        internal static int Revision { get; private set; }
 
 		/// <summary>物品 -> 掉落它的怪物(类型 + 掉落率)。</summary>
 		private static readonly Dictionary<int, List<DropRecord>> DropSources =
@@ -42,7 +43,8 @@ namespace AE2ForTerraria.Systems
         internal static IReadOnlyList<DropRecord> GetContainerSources(int item) => ContainerSources.TryGetValue(item, out var list) ? list : Array.Empty<DropRecord>();
         public static void Reset()
 		{
-			Built = false; ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
+			Revision++;
+            Built = false; ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
             Shops.Clear();
 			DropSources.Clear();
 			NpcDrops.Clear();
@@ -63,7 +65,8 @@ namespace AE2ForTerraria.Systems
 				return;
 			}
 
-			DropSources.Clear(); NpcDrops.Clear(); ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
+			Revision++;
+            DropSources.Clear(); NpcDrops.Clear(); ContainerDrops.Clear(); ContainerSources.Clear(); IndexedDropTexts.Clear();
             Shops.Clear();
             Built = false;
             var destination = registry;

@@ -24,6 +24,8 @@ public sealed class DropCollectorUIState : MovableWindowState
     private UIItemGrid _filterGrid;
     private UIGridScrollBar _scrollBar;
     private MEDropCollectorEntity _collector;
+    private CollectionStatus? _order;
+    private ulong _orderChecked;
     private readonly HashSet<int> _listed = new();
     private int _filterRevision = -1;
     private bool _searchFocused, _radiusTyping;
@@ -42,6 +44,13 @@ public sealed class DropCollectorUIState : MovableWindowState
         _modeButton = Button("模式", () =>
         {
             if (_collector == null) return;
+            if (_order == null) return;
+            if (_order.Value.Active)
+            {
+                MENet.EndCollection(_collector.Position, _order.Value.Id);
+                _order = null; Refresh();
+                return;
+            }
             _collector.IsBlacklist = !_collector.IsBlacklist; Push();
         });
         _filterSearch = new UIBrowserSearchField { Focused = () => _searchFocused, EndInput = () => _searchFocused = false };
@@ -116,7 +125,7 @@ public sealed class DropCollectorUIState : MovableWindowState
     private void ToggleHovered()
     {
         _searchFocused = false;
-        if (_collector == null || _filterGrid.HoveredType <= 0 || _filterGrid.InputBlocked?.Invoke() == true) return;
+        if (_collector == null || _order is not { Active: false } || _filterGrid.HoveredType <= 0 || _filterGrid.InputBlocked?.Invoke() == true) return;
         int type = _filterGrid.HoveredType;
         _collector.Filter ??= new();
         if (!ItemPersistence.TryToggleFilterType(_collector.Filter, type))
@@ -140,7 +149,7 @@ public sealed class DropCollectorUIState : MovableWindowState
 
     public void SetCollector(MEDropCollectorEntity collector)
     {
-        _collector = collector; _filterRevision = -1; _radiusTyping = _searchFocused = false;
+        _collector = collector; _order = null; _filterRevision = -1; _radiusTyping = _searchFocused = false;
         RebuildCandidates(); Refresh();
     }
 
@@ -192,6 +201,24 @@ public sealed class DropCollectorUIState : MovableWindowState
         SetLabel(_radiusButton, _radiusTyping ? "半径：" + (_radiusBuffer.Length == 0 ? "输入" : _radiusBuffer) + "|"
             : "半径：" + (_collector.WorldRange ? "无限" : _collector.Radius.ToString("0.##", CultureInfo.InvariantCulture) + " 格"));
         _radiusButton.Selected = _radiusTyping;
+        if (Main.netMode == NetmodeID.SinglePlayer && _collector.Collection == null)
+            _order = default(CollectionStatus);
+        else if (_order == null || Main.GameUpdateCount - _orderChecked >= 15
+            || Main.netMode == NetmodeID.SinglePlayer && _order.Value.Id != _collector.Collection?.Id)
+        {
+            _orderChecked = Main.GameUpdateCount;
+            _order = MENet.CollectionAt(_collector.Position, includeLines: false);
+        }
+        _modeButton.Enabled = _order.HasValue;
+        _modeButton.Selected = _order is { Active: true };
+        if (_order is { Active: true } order)
+        {
+            SetLabel(_modeButton, ModText.Get("CollectionRestore", "恢复原过滤"));
+            UITextCache.Set(_list, order.Remaining == 0
+                ? ModText.Get("CollectionDone", "已收齐 · 收集器待命")
+                : ModText.Format("CollectorQuota", "限量收集 · 还缺 {0} · 下方为原名单", UIFormat.Count(order.Remaining)));
+            return;
+        }
         SetLabel(_modeButton, "模式：" + (_collector.IsBlacklist ? "黑名单" : "白名单"));
         UITextCache.Set(_list, "清单 " + _listed.Count + " 项 · 点物品加入/移出 · "
             + (_collector.IsBlacklist ? "名单内不收集" : "仅收集名单内"));

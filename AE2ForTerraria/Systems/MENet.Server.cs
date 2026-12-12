@@ -24,7 +24,9 @@ namespace AE2ForTerraria.Systems
             if (message==ClientDepositCursor || message==ClientWithdrawCursor || message==ClientSlotAction) { HandleCursorRequest(message,position,reader,whoAmI); return; }
             if (message==ClientUpgradeStorageUnit) { HandleStorageUpgrade(position,reader,whoAmI); return; }
             if (message==ClientInventoryDeposit) { HandleInventoryDeposit(position,reader,whoAmI); return; }
-            if (message==ClientCraftGoal) { ReceiveGoal(position,reader,whoAmI); return; }
+            if (message == ClientCollection) { ReceiveCollection(position, reader, whoAmI); return; }
+            if (message is ClientCraftGoal or ClientRoutedGoal)
+            { ReceiveGoal(position, reader, whoAmI, message == ClientRoutedGoal); return; }
             if (message==ClientDepositAll || message==ClientDepositScope) return; // Retired: no captured slots or completion identity.
             if (message==ClientJobPause)
             {

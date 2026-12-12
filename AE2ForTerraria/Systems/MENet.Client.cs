@@ -21,6 +21,7 @@ namespace AE2ForTerraria.Systems
 		private static void HandleOnClient(byte message, Point16 position, BinaryReader reader)
 		{
 			if (HandleAccessResponse(message, position, reader)) return;
+            if (message == ServerCollection) { ReceiveCollectionStatus(position, reader); return; }
             if (message == ServerInventoryPage) { ReceiveInventoryPage(position, reader); return; }
             if (message == ServerCraftingHosts) { ReceiveCraftingHosts(position, reader); return; }
             if (message == ServerTerminalStations) { ReceiveTerminalStations(position, reader); return; }

@@ -18,6 +18,9 @@ internal sealed class BossGearCraftability
     {
         internal int Offset;
         internal readonly HashSet<Recipe> Recipes = new();
+        internal MaterialRoutes Routes = MaterialRoutes.Automatic;
+        internal bool Allows(Recipe material) => !Routes.Choices.TryGetValue(material.createItem.type, out var selected)
+            || ReferenceEquals(selected, material);
         internal GearCraftResult Result = new(GearCraftState.Checking);
     }
 
@@ -28,6 +31,7 @@ internal sealed class BossGearCraftability
     private TerminalCraftingAvailability _source;
     private CraftabilityCache _cache;
     private string _scope;
+    private int _favoritesRevision = -1;
     private int _cursor, _checked, _contextRevision = -1, _stationRevision = -1;
     private ulong _lastRefresh;
     private bool _onlyReady;
@@ -64,17 +68,20 @@ internal sealed class BossGearCraftability
         string scopeKey, bool onlyReady, int pageOffset = 0, int pageSize = BossGearGuide.DefaultPageSize)
     {
         if (source?.CanUse != true) source = null;
-        bool reset = !ReferenceEquals(source, _source) || _scope != scopeKey || _onlyReady != onlyReady
+        int revision = source == null ? -1 : BrowserFavorites.Revision;
+        bool reset = revision != _favoritesRevision || !ReferenceEquals(source, _source) || _scope != scopeKey || _onlyReady != onlyReady
             || !SameRoutes(_entries, entries);
         _entries = entries;
         if (reset)
         {
+            _favoritesRevision = revision;
             _source = source; _scope = scopeKey; _onlyReady = onlyReady;
             _contextRevision = _stationRevision = -1;
             _cursor = _checked = LimitedCount = 0;
             _registered.Clear(); _ready.Clear();
             _cache = source == null ? null : new CraftabilityCache(source.Catalogue,
-                (type, recipe) => _registered[type].Recipes.Contains(recipe), RecordResult);
+                (type, recipe) => _registered[type].Recipes.Contains(recipe), RecordResult,
+                (type, recipe) => _registered[type].Allows(recipe));
         }
         if (_cache == null) return reset;
         int before = _cache.Revision;
@@ -112,7 +119,7 @@ internal sealed class BossGearCraftability
         if (previous.Count != current.Count) return false;
         for (int i = 0; i < previous.Count; i++)
         {
-            if (previous[i].ItemType != current[i].ItemType
+            if (previous[i].ItemType != current[i].ItemType || (previous[i].Loot == null) != (current[i].Loot == null)
                 || !previous[i].RecipeIndices.SequenceEqual(current[i].RecipeIndices)) return false;
         }
         return true;
@@ -127,7 +134,20 @@ internal sealed class BossGearCraftability
             if (index >= 0 && index < Recipe.numRecipes && Main.recipe[index] is { Disabled: false } recipe
                 && recipe.createItem.type == item.ItemType)
                 candidate.Recipes.Add(recipe);
+        if (candidate.Recipes.Count > 0 && BrowserFavorites.Find(item.ItemType) is { Materials.Length: > 0 } favorite)
+        {
+            var root = BrowserContent.ExactRecipe(item.ItemType, favorite.Recipe);
+            candidate.Routes = new MaterialRoutes(favorite);
+            candidate.Recipes.RemoveWhere(r => !candidate.Routes.Valid || !ReferenceEquals(root, r));
+        }
         _registered.Add(item.ItemType, candidate);
+        if (item.Loot != null && item.RecipeIndices.Count == 0)
+        {
+            // Drop-only rows never enter the planner, even if a later recipe exists for the item.
+            candidate.Result = new(GearCraftState.Blocked);
+            _checked++;
+            return;
+        }
         _cache.Preload(new[] {item.ItemType});
     }
 

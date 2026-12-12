@@ -741,6 +741,65 @@ UI: {
 	GearCanMake: 可制作
 	GearStoredItem: 网络已有这件装备。
 	GearOrderedItem: 已下单，等待入库。
+	CollectionAllBlocked: 所有缺料都在收集器黑名单中。
+	CollectionBusy: 网络已有收集任务，请先恢复原过滤。
+	CollectionDenied: 请打开有管理权限的终端。
+	CollectionDone: 已收齐 · 收集器待命
+	CollectionEmpty: 当前没有需要收集的材料。
+	CollectionEnded: 已恢复原过滤。
+	CollectionExcluded: "{0} 种缺料被黑名单或开关拦住。"
+	CollectionFull: 有掉落无法入库，请检查容量和存储过滤。
+	CollectionInfo: 保留黑名单，暂用清单代替白名单。收齐后待命，可随时恢复。
+	CollectionInvalid: 请先检查目标的配方、加载状态和数量。
+	CollectionList: 当前缺口 · {0} · 点材料查来源
+	CollectionLoading: 正在合并缺料…
+	CollectionNoStore: 当前网络没有可用存储。
+	CollectionNone: 请连接并开启掉落收集器。
+	CollectionProgress: 已收 {0} · 还缺 {1} · {2} 台开启
+	CollectionRestore: 恢复原过滤
+	CollectionStale: 库存或清单已变化，请刷新后再收集。
+	CollectionStart: 只收这 {0} 种缺料 · {1} 台收集器
+	CollectionStarted: 已开始收集，收齐后待命。
+	CollectionStop: 结束任务 · 恢复原过滤
+	CollectionStopFailed: 任务已变化或无管理权限，请刷新。
+	CollectionSync: 正在读取收集器…
+	CollectionTitle: 收集缺料
+	CollectionTooMany: 一次最多收 {0} 种，请减少目标。
+	CollectorQuota: 限量收集 · 还缺 {0} · 下方为原名单
+	GearBagBoss: 击败 {0} 取得宝藏袋
+	GearBagSource: 开启 {0} · {1}
+	GearDirectSource: "{0} 掉落 · {1}"
+	GearDrop: 掉落
+	GearDropTip: 同时显示已击败 Boss 的装备和宝藏袋。只看能做时隐藏。
+	GearTrackDrop: 加入目标 · 只收成品
+	GearTrackFailed: 未能保存目标，请检查收藏设置。
+	GoalCollection: 合并采集清单 · 收集缺料
+	GoalLess: 收起步骤
+	GoalRecipeChanged: 收藏配方已变更，当前为替代预览，请重新选择。
+	GoalSeeAll: 展开全部步骤
+	GoalStock: "{0} · 按收藏顺序分配库存"
+	GoalWorking: 正在核对清单…
+	RouteAuto: 自动
+	RouteBatch: " · 产出 {0}"
+	RouteEdit: 材料路线 · 换配方或直接采集
+	RouteFixed: 指定配方
+	RouteGather: 直接采集
+	RouteGatherOnly: 直接采集 · 不合成这件材料
+	RouteMissingGoal: 目标已移除或未加载。
+	RouteNoOptions: 没有需要更换路线的中间材料。
+	RouteResetMissing: 原路线已失效 · 点此恢复自动选择 · {0}
+	RouteSaveFailed: 路线未保存，请刷新或检查收藏设置。
+	RouteSmart: 自动 · 优先使用已有材料
+	RouteTitle: 材料路线
+	RouteUnavailable: 所选路线失效或出现循环，请检查材料路线。
+	RouteUnclear: " · 无法区分同名路线"
+	CollectionAlternatives: 替代材料
+	CollectionAny: 任意一种 · 合计收够就停
+	CollectionPending: 任务剩余 · 点材料查来源
+	CollectionPick: " · 替代材料"
+	CollectionSelectTip: 点一种指定本次收集，再点已选材料查来源。
+	CollectionViewSource: " · 查来源"
+	GearSearchShort: 搜索装备
 	GearWeapons: 武器
 	GearEarlier: 含早期装备
 	GearCurrent: 仅本阶段

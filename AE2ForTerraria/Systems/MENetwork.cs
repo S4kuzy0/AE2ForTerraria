@@ -341,15 +341,18 @@ namespace AE2ForTerraria.Systems
 		public static Dictionary<ItemKey, long> Aggregate(List<IMEStorage> units) => NetworkInventory.Get(units);
 
 		/// <summary>把一个物品实例存进网络。返回实际存入数量。</summary>
-		public static long Deposit(List<IMEStorage> units, Item item)
+		public static long Deposit(List<IMEStorage> units, Item item) => Deposit(units, item, long.MaxValue);
+
+		internal static long Deposit(List<IMEStorage> units, Item item, long maximum)
 		{
-			if (units == null || units.Count == 0 || item == null || item.type <= 0 || item.stack <= 0)
+			if (maximum <= 0 || units == null || units.Count == 0 || item == null || item.type <= 0 || item.stack <= 0)
 			{
 				return 0;
 			}
 
 			ItemKey key = ItemKey.FromItem(item);
-			long remaining = item.stack;
+			long offered = System.Math.Min(item.stack, maximum);
+			long remaining = offered;
 
 			foreach (IMEStorage unit in units)
 			{
@@ -367,7 +370,7 @@ namespace AE2ForTerraria.Systems
 				remaining -= unit.Ledger.Insert(key, remaining);
 			}
 
-			long total = item.stack - remaining;
+			long total = offered - remaining;
 			if (total > 0)
 			{
 				item.stack -= (int)total;

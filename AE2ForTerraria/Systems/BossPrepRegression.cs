@@ -113,6 +113,17 @@ internal static class BossPrepRegression
                 check(firstPage.Length == weapons.Length && firstPage.All(hit => hit.Bounds.Height == 27)
                     && BossGearGuide.Capacity(204) == 6 && BossGearGuide.Capacity(144) == 4,
                     "a compact page shows every equipment slot in full and adapts to shorter windows");
+                var drops = Field<UIButton>(guide, "_gearDrops");
+                var searchBounds = Field<UIBrowserSearchField>(guide, "_gearSearch").GetDimensions();
+                check(!drops.Selected && searchBounds.Width >= 100 && searchBounds.X + searchBounds.Width <= drops.GetDimensions().X,
+                    "the optional drop switch starts off beside a readable search field");
+                ClickButton("_gearDrops"); guide.Update(new GameTime());
+                check(drops.Selected, "the stage drop filter can be enabled from the small toolbar");
+                Capture("Boss-gear-drops");
+                ClickButton("_gearDrops"); guide.Update(new GameTime());
+                check(!drops.Selected && guide.Rows.Where(row => row.Link == GuideLink.GearItem).Select(row => row.Item).SequenceEqual(weapons),
+                    "switching drops off restores the previous recipe list");
+                Capture("Boss-gear-restored");
                 var hover = firstPage[0].Bounds.Center.ToVector2();
                 var oldItem = Main.HoverItem;
                 string oldName = Main.hoverItemName;

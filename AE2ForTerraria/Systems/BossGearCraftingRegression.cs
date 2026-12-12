@@ -14,6 +14,8 @@ internal static class BossGearCraftingRegression
 {
     internal static void Run(MECraftingTerminalEntity terminal, Action<bool, string> check)
     {
+        using var prefs = BrowserPreferences.Isolate(System.IO.Path.Combine(Main.SavePath, "AE2-Validation",
+            "gear-plans-" + Guid.NewGuid().ToString("N")));
         var previous = Main.recipe;
         int previousCount = Recipe.numRecipes;
         try
@@ -57,6 +59,12 @@ internal static class BossGearCraftingRegression
             check(gear.Available && gear.PendingCount >= 9996 && gear.ReadyCount == 0,
                 "gear filter reports a 10000-candidate scan as pending after at most four plans in one update");
 
+            var reported = new DropRecord(bow.ItemType, NPCID.QueenBee, 0, .5f, 1, 1,
+                Array.Empty<Terraria.GameContent.ItemDropRules.IItemDropRuleCondition>());
+            var dropOnly = bow with { RecipeIndices = Array.Empty<int>(), Loot = new(NPCID.QueenBee, 0, 1, reported) };
+            Finish(new[] { dropOnly });
+            check(gear.PendingCount == 0 && gear.ReadyCount == 0 && gear.Get(bow.ItemType).State == GearCraftState.Blocked,
+                "a proven drop with a stocked out-of-stage recipe never enters the craftable list");
             var initial = new[] {Sword(1), bow};
             Finish(initial);
             check(gear.PendingCount == 0 && gear.ReadyCount == 2 && gear.LimitedCount == 0

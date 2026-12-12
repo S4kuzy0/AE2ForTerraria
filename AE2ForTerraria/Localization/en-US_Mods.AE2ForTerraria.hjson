@@ -744,6 +744,65 @@ UI: {
 	GearCanMake: Craftable
 	GearStoredItem: Already in network storage.
 	GearOrderedItem: Ordered. Waiting for delivery.
+	CollectionAllBlocked: All missing items are blocked by collector filters.
+	CollectionBusy: This network has an active task. Restore its filters first.
+	CollectionDenied: Open a terminal with management access.
+	CollectionDone: Complete · Collectors on standby
+	CollectionEmpty: No materials to collect right now.
+	CollectionEnded: Original filters restored.
+	CollectionExcluded: "{0} material types are blocked by filters or disabled collectors."
+	CollectionFull: Some drops could not fit. Check storage space and filters.
+	CollectionInfo: Blacklists still apply. This list replaces whitelists until you restore them. Collectors pause when done.
+	CollectionInvalid: Check the goals for missing content, changed recipes or invalid amounts.
+	CollectionList: Still needed · {0} · Select a material for sources
+	CollectionLoading: Combining missing materials…
+	CollectionNoStore: No usable storage on this network.
+	CollectionNone: Connect and enable a drop collector.
+	CollectionProgress: Collected {0} · {1} left · {2} enabled
+	CollectionRestore: Restore filters
+	CollectionStale: Stock or goals changed. Refresh before collecting.
+	CollectionStart: Collect only these {0} types · {1} collectors
+	CollectionStarted: Collecting missing items. Collectors will pause when done.
+	CollectionStop: End task · Restore original filters
+	CollectionStopFailed: The task or your access changed. Refresh and try again.
+	CollectionSync: Checking collectors…
+	CollectionTitle: Collect missing items
+	CollectionTooMany: At most {0} types per task. Reduce the goal list.
+	CollectorQuota: "{0} left · Original filter below"
+	GearBagBoss: Defeat {0} for a treasure bag
+	GearBagSource: Open {0} · {1}
+	GearDirectSource: Dropped by {0} · {1}
+	GearDrop: Drops
+	GearDropTip: Include gear from defeated bosses and their bags. Hidden in craftable-only mode.
+	GearTrackDrop: Track the finished item only
+	GearTrackFailed: Could not save this goal. Check your favorite settings.
+	GoalCollection: Combine needs · Collect missing items
+	GoalLess: Collapse steps
+	GoalRecipeChanged: The saved recipe changed. Select it again to replace this preview.
+	GoalSeeAll: Show all steps
+	GoalStock: "{0} · Stock allocated in favorite order"
+	GoalWorking: Checking goals…
+	RouteAuto: Auto
+	RouteBatch: " · Makes {0}"
+	RouteEdit: Materials · Change recipe or collect
+	RouteFixed: Pinned recipe
+	RouteGather: Collect
+	RouteGatherOnly: Collect directly · Never craft this material
+	RouteMissingGoal: This goal was removed or its content is missing.
+	RouteNoOptions: No intermediate material to change.
+	RouteResetMissing: Missing recipe · Reset to automatic · {0}
+	RouteSaveFailed: Could not save. Refresh or check favorite settings.
+	RouteSmart: Auto · Prefer ingredients in stock
+	RouteTitle: Material choices
+	RouteUnavailable: Check material choices for missing recipes or cycles.
+	RouteUnclear: " · Indistinguishable recipes"
+	CollectionAlternatives: Alternatives
+	CollectionAny: Any type · Stop at the combined total
+	CollectionPending: Left in this task · Select for sources
+	CollectionPick: " · Alternatives"
+	CollectionSelectTip: Choose a type for this task. Select it again for sources.
+	CollectionViewSource: " · Sources"
+	GearSearchShort: Find gear
 	GearWeapons: Weapons
 	GearEarlier: Include earlier
 	GearCurrent: This stage only

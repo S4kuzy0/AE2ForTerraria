@@ -83,7 +83,8 @@ internal sealed class TerminalCraftingAvailability
         if (stationsChanged) gear.StationsChanged();
     }
 
-    public CraftPlan Plan(ItemKey key, long quantity, Recipe root = null)
+    public CraftPlan Plan(ItemKey key, long quantity, Recipe root = null,
+        IReadOnlyDictionary<int, Recipe> materials = null)
     {
         Refresh();
         if (StorageSystem.Planner == null || !_canUse)
@@ -95,7 +96,8 @@ internal sealed class TerminalCraftingAvailability
             return unavailable;
         }
         var id=(key.Type,quantity,root);
-        if(_previews.TryGetValue(id,out var preview) && ReferenceEquals(preview.Planner,StorageSystem.Planner)
+        bool cacheable = materials == null || materials.Count == 0;
+        if(cacheable && _previews.TryGetValue(id,out var preview) && ReferenceEquals(preview.Planner,StorageSystem.Planner)
             && ReferenceEquals(preview.Terminal,_terminal) && preview.Requester==_requester
             && CraftabilityCache.SameStock(preview.Stock,_stock))
         {
@@ -108,11 +110,14 @@ internal sealed class TerminalCraftingAvailability
         bool Filter(Recipe recipe)
         {
             if (root != null && recipe.createItem.type == key.Type && !ReferenceEquals(recipe, root)) return false;
+            if (materials != null && materials.TryGetValue(recipe.createItem.type, out var selected)
+                && !ReferenceEquals(selected, recipe)) return false;
             bool allowed = CanUseRecipe(recipe);
             conditions[recipe] = allowed;
             return allowed;
         }
         var plan=StorageSystem.Planner.Plan(_stock,ItemKey.Crafted(key.Type),quantity,Filter,useExistingTarget:false);
+        if (!cacheable) return plan;
         if(_previews.Count>=4 && !_previews.ContainsKey(id)) _previews.Clear();
         _previews[id]=new(StorageSystem.Planner,_terminal,_requester,new(_stock),conditions,plan);
         return plan;

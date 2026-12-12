@@ -16,7 +16,7 @@ internal sealed class GuideUIState : MovableWindowState
 {
     private static readonly WindowGeometry Geometry = new(430, 320, 360, 260);
     private sealed record Page(GuidePage Kind, string Content, string Recipe, long Quantity, int Scroll = 0,
-        bool Expanded = false, BossGearView Gear = null);
+        bool Expanded = false, BossGearView Gear = null, string Material = null, int Group = -1);
     private Page _page = new(GuidePage.Tutorial, "", "", 1);
     private readonly Stack<Page> _history = new();
     private GuideGoals _goals = new();
@@ -26,7 +26,7 @@ internal sealed class GuideUIState : MovableWindowState
     // A detail lookup must not evict the authorized, incrementally checked list.
     private readonly BossGearGuide _gearList = new(), _gearDetail = new();
     private BossGearGuide Gear => _page.Kind == GuidePage.GearItem ? _gearDetail : _gearList;
-    private UIButton _gearRole;
+    private UIButton _gearRole, _gearDrops;
     private UIBrowserSearchField _gearSearch;
     private UIButton _gearPrev, _gearNext;
     private Terraria.GameContent.UI.Elements.UIText _gearPageLabel;
@@ -52,16 +52,19 @@ internal sealed class GuideUIState : MovableWindowState
         _gearSearch.OnLeftClick += (_, _) => _gearTyping = true;
         Window.OnLeftMouseDown += (evt, _) => { if (evt.Target != _gearSearch) _gearTyping = false; };
         _gearRole = Button("", ChooseRole); _gearRole.Dropdown = true; _gearRole.Remove();
+        _gearDrops = Button(ModText.Get("GearDrop", "掉落"), () =>
+            ChangeGear(_page.Gear with { Drops = !_page.Gear.Drops, ReadyOnly = false, Page = 0 }, true));
+        _gearDrops.Remove();
         _gearPrev = Button("‹", () => GearPage(-1)); _gearPrev.Remove();
         _gearNext = Button("›", () => GearPage(1)); _gearNext.Remove();
-        _gearPageLabel = new Terraria.GameContent.UI.Elements.UIText("", .68f) { IgnoresMouseInteraction = true };
+        _gearPageLabel = new Terraria.GameContent.UI.Elements.UIText("", .68f) { IgnoresMouseInteraction = true, DynamicallyScaleDownToWidth = true };
         RequestLayout();
     }
     private UIButton Button(string label, Action action)
     {
         var button = new UIButton(label, .7f); button.OnLeftClick += (_, _) => action(); Window.Append(button); return button;
     }
-    internal void Show(GuidePage kind, int item = 0, string recipe = "", long quantity = 1, bool remember = true, BossGearView gear = null)
+    internal void Show(GuidePage kind, int item = 0, string recipe = "", long quantity = 1, bool remember = true, BossGearView gear = null, string material = null, int group = -1)
     {
         if (!remember) _history.Clear();
         if (remember && _list != null)
@@ -74,7 +77,7 @@ internal sealed class GuideUIState : MovableWindowState
             string content = _page.Kind == GuidePage.BossPrep && _bossIndex >= 0 ? _bossCatalog.Entries[_bossIndex].Id : _page.Content;
             _history.Push(_page with { Content = content, Scroll = _list.Scroll });
         }
-        _page = new(kind, item > 0 ? BrowserContent.Name(item, kind == GuidePage.Npc) : "", recipe, Math.Max(1, quantity), Gear: gear);
+        _page = new(kind, item > 0 ? BrowserContent.Name(item, kind == GuidePage.Npc) : "", recipe, Math.Max(1, quantity), Gear: gear, Material: material, Group: group);
         _list.Scroll = 0; Refresh(true);
     }
     private void TargetAction()
@@ -91,7 +94,7 @@ internal sealed class GuideUIState : MovableWindowState
     }
     private void RefreshAction()
     {
-        if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { ReadyOnly = !_page.Gear.ReadyOnly, Page = 0 });
+        if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { ReadyOnly = !_page.Gear.ReadyOnly, Drops = false, Page = 0 }, _page.Gear.Drops);
         else Refresh(true);
     }
     private void GearPage(int step) => ChangeGear(_page.Gear with { Page = Math.Clamp(Gear.PageIndex + step, 0, Gear.PageCount - 1) });
@@ -143,6 +146,41 @@ internal sealed class GuideUIState : MovableWindowState
             case GuideLink.Network: UISystem.OpenNetworkOverview(); break;
             case GuideLink.Npc: if (row.Npc > 0) Show(GuidePage.Npc, row.Npc); break;
             case GuideLink.Goals: Show(GuidePage.Goals); break;
+            case GuideLink.Materials:
+            case GuideLink.MaterialChoice:
+                if (row.Favorite != null && BrowserContent.Resolve(row.Favorite.Content, out int root, out bool isNpc) && !isNpc)
+                    Show(row.Link == GuideLink.Materials ? GuidePage.Materials : GuidePage.MaterialChoice, root, material: row.Material);
+                break;
+            case GuideLink.ChooseMaterial:
+                if (row.Favorite == null || row.Favorite.Content != _page.Content || !_list.Rows.Contains(row)
+                    || !BrowserFavorites.ChangeMaterial(row.Favorite, row.Material, row.Recipe))
+                {
+                    UIStatus.Toast(ModText.Get("RouteSaveFailed", "路线未保存，请刷新或检查收藏设置。"));
+                    Refresh(true); break;
+                }
+                if (_page.Kind == GuidePage.MaterialChoice) Back(); else Refresh(true);
+                break;
+            case GuideLink.GoalSteps:
+                if (row.Favorite != null && _page.Kind == GuidePage.Goals && _list.Rows.Contains(row))
+                { _goals.ToggleSteps(row.Favorite); _list.SetRows(_goals.Rows()); }
+                break;
+            case GuideLink.Alternatives:
+                if (_page.Kind == GuidePage.Collection && _list.Rows.Contains(row)) Show(GuidePage.Alternatives, group: row.Group);
+                break;
+            case GuideLink.ChooseAlternative:
+                if (_page.Kind == GuidePage.Alternatives && _page.Group == row.Group && _list.Rows.Contains(row))
+                {
+                    _goals.ChooseAlternative(row);
+                    _list.Scroll = 0;
+                    _list.SetRows(GoalRows());
+                }
+                break;
+            case GuideLink.Collection: Show(GuidePage.Collection); break;
+            case GuideLink.Collect:
+            case GuideLink.StopCollect:
+                if (_page.Kind == GuidePage.Collection && _list.Rows.Contains(row)) _goals.Collect(row);
+                Refresh(true);
+                break;
             case GuideLink.BossGear:
                 if (_page.Kind == GuidePage.BossPrep && _bossIndex >= 0)
                     Show(GuidePage.BossGear, gear: new BossGearView(_bossCatalog.Entries[_bossIndex].Id));
@@ -160,6 +198,13 @@ internal sealed class GuideUIState : MovableWindowState
                     _page = _page with { Content = _bossCatalog.Entries[_bossIndex].Id, Expanded = !_page.Expanded };
                     Refresh(false);
                 }
+                break;
+            case GuideLink.TrackDrop:
+                if (_page.Kind != GuidePage.GearItem || !_list.Rows.Contains(row)) break;
+                Refresh(false);
+                if (_list.Rows.Contains(row) && !BrowserFavorites.TrackDrop(row.Item))
+                    UIStatus.Toast(ModText.Get("GearTrackFailed", "未能保存目标，请检查收藏设置。"));
+                Refresh(false);
                 break;
             case GuideLink.AddBossGoal: BossGearGoals.Add(row); Refresh(false); break;
             case GuideLink.CraftGoal:
@@ -180,7 +225,14 @@ internal sealed class GuideUIState : MovableWindowState
         List<GuideRow> rows;
         switch (_page.Kind)
         {
-            case GuidePage.Goals: _goals.Update(force); rows = _goals.Rows(); break;
+            case GuidePage.Goals:
+            case GuidePage.Alternatives:
+            case GuidePage.Collection:
+            case GuidePage.Materials:
+            case GuidePage.MaterialChoice:
+                _goals.Update(force);
+                rows = GoalRows();
+                break;
             case GuidePage.Sources: rows = WikiGuidance.Sources(type); break;
             case GuidePage.Npc: rows = WikiGuidance.Npc(type); break;
             case GuidePage.Recipe: rows = WikiGuidance.RecipeHelp(type, _page.Recipe, _page.Quantity); break;
@@ -209,7 +261,19 @@ internal sealed class GuideUIState : MovableWindowState
         _refresh.Selected = false; _refresh.Enabled = true;
         if (gearList || gearDetail) _titleBar.Title = ModText.Get("BossGearOpen", "本阶段装备");
         if (gearList) SetGearLabels();
+        if (_page.Kind is GuidePage.Materials or GuidePage.MaterialChoice)
+            _titleBar.Title = ModText.Get("RouteTitle", "材料路线");
+        if (_page.Kind == GuidePage.Alternatives) _titleBar.Title = ModText.Get("CollectionAlternatives", "替代材料");
+        if (_page.Kind == GuidePage.Collection) _titleBar.Title = ModText.Get("CollectionTitle", "收集缺料");
     }
+    private List<GuideRow> GoalRows() => _page.Kind switch
+    {
+        GuidePage.Goals => _goals.Rows(),
+        GuidePage.Collection => _goals.CollectionRows(),
+        GuidePage.Alternatives => _goals.Alternatives(_page.Group),
+        _ => MaterialGuide.Rows(_goals.Trees.FirstOrDefault(t => t.Bookmark.Content == _page.Content), _page.Material)
+    };
+
     private void UpdateGearRows(int itemType)
     {
         if (_page.Kind == GuidePage.GearItem) _list.SetRows(Gear.Item(itemType, _page.Expanded));
@@ -220,6 +284,7 @@ internal sealed class GuideUIState : MovableWindowState
         var view = _page.Gear;
         _gearRole.SetText(BossGearGuide.RoleLabel(view.Role), .68f, false);
         _gearRole.Selected = view.Role != null;
+        _gearDrops.Selected = view.Drops;
         _targets.SetText(view.Accessories ? ModText.Get("GearAccessories", "饰品") : ModText.Get("GearWeapons", "武器"), .7f, false);
         _tutorial.SetText(view.Earlier ? ModText.Get("GearEarlier", "含早期装备") : ModText.Get("GearCurrent", "仅本阶段"), .7f, false);
         _refresh.SetText(Gear.Available || view.ReadyOnly ? ModText.Get("GearReadyOnly", "只看能做") : ModText.Get("GearNeedsHost", "需合成终端"), .7f, false);
@@ -237,7 +302,7 @@ internal sealed class GuideUIState : MovableWindowState
         }
         if (visible == (_gearSearch.Parent != null)) return;
         if (!visible) { _gearTyping = false; ImeInput.Blur(); }
-        foreach (var element in new UIElement[] { _gearSearch, _gearPrev, _gearNext, _gearPageLabel })
+        foreach (var element in new UIElement[] { _gearSearch, _gearDrops, _gearPrev, _gearNext, _gearPageLabel })
             if (visible) Window.Append(element); else element.Remove();
         RequestLayout();
     }
@@ -264,8 +329,15 @@ internal sealed class GuideUIState : MovableWindowState
                 UpdateGearRows(gearType);
             }
         }
-        else if (_page.Kind == GuidePage.Goals)
-        { if (_goals.Update()) _list.SetRows(_goals.Rows()); }
+        else if (_page.Kind is GuidePage.Goals or GuidePage.Collection or GuidePage.Alternatives or GuidePage.Materials or GuidePage.MaterialChoice)
+        {
+            bool updated = _goals.Update();
+            if (updated || (_page.Kind is GuidePage.Collection or GuidePage.Alternatives) && Main.GameUpdateCount - _refreshAt >= 30)
+            {
+                _refreshAt = Main.GameUpdateCount;
+                _list.SetRows(GoalRows());
+            }
+        }
         else if (_recipeRevision != (StorageSystem.Recipes?.Revision ?? -1)
             || Main.GameUpdateCount - _refreshAt >= (_page.Kind is GuidePage.Sources or GuidePage.BossPrep ? 180u : 60u)) Refresh(false);
     }
@@ -287,22 +359,39 @@ internal sealed class GuideUIState : MovableWindowState
         float top = gearList ? GearListTop : 64;
         if (gearList)
         {
-            int roleWidth = _gearRole.Parent == null ? 0 : 92;
-            if (roleWidth > 0) Place(_gearRole, Geo.W - Pad - 120 - roleWidth + 4, 64, roleWidth - 4, 26);
-            Place(_gearSearch, Pad, 64, Geo.W - Pad * 2 - 120 - roleWidth, 26);
-            Place(_gearPrev, Geo.W - Pad - 114, 64, 30, 26);
-            Place(_gearPageLabel, Geo.W - Pad - 78, 69, 44, 20);
-            Place(_gearNext, Geo.W - Pad - 30, 64, 30, 26);
+            var layout = GearToolbar.Layout((int)Geo.W, (int)Pad, _gearRole.Parent != null);
+            _gearSearch.Placeholder = layout.Search.Width < 178 ? ModText.Get("GearSearchShort", "搜索装备")
+                : ModText.Get("GearSearch", "名称、拼音或 @模组");
+            Place(_gearSearch, layout.Search);
+            if (_gearRole.Parent != null) Place(_gearRole, layout.Role);
+            Place(_gearDrops, layout.Drops);
+            Place(_gearPrev, layout.Previous);
+            Place(_gearPageLabel, layout.Counter);
+            Place(_gearNext, layout.Next);
         }
         _list.Left.Set(Pad, 0); _list.Top.Set(top, 0); _list.Width.Set(Geo.W - Pad * 2, 0); _list.Height.Set(Geo.H - top - 20, 0);
         Window.Recalculate();
     }
-    private static void Place(UIElement element, float x, float y, float width, float height)
-    { element.Left.Set(x, 0); element.Top.Set(y, 0); element.Width.Set(width, 0); element.Height.Set(height, 0); }
+    private static void Place(UIElement element, Rectangle box)
+    {
+        element.Left.Set(box.X, 0); element.Top.Set(box.Y, 0);
+        element.Width.Set(box.Width, 0); element.Height.Set(box.Height, 0);
+    }
     protected override void DrawHoverTooltip(SpriteBatch batch)
     {
         if (UIChoiceMenu.IsOpen) return;
         if (_gearTyping) { _gearSearch.DrawCandidates(); return; }
+        if (_gearSearch?.Parent != null && _gearSearch.ContainsPoint(Main.MouseScreen))
+        {
+            Main.hoverItemName = ModText.Get("GearSearch", "名称、拼音或 @模组");
+            return;
+        }
+        if (_gearDrops?.Parent != null && _gearDrops.ContainsPoint(Main.MouseScreen))
+        {
+            UITooltip.Draw(batch, ModText.Get("GearDrop", "掉落"),
+                ModText.Get("GearDropTip", "同时显示已击败 Boss 的装备和宝藏袋。只看能做时隐藏。"));
+            return;
+        }
         _list?.ShowHover(Main.MouseScreen);
     }
 }
@@ -404,7 +493,7 @@ internal sealed class UIGuideList : UIElement
                 bool hover = !UIChoiceMenu.IsOpen && owner.ContainsPoint(Main.MouseScreen) && bounds.Contains(Main.MouseScreen.ToPoint());
                 if (entry.Row.Heading || entry.Row.Link != GuideLink.None)
                     UITheme.Fill(batch, bounds, hover && entry.Row.Link != GuideLink.None ? UITheme.BtnHot : UITheme.PanelAlt);
-                if (entry.Row.Link == GuideLink.CraftGoal)
+                if (entry.Row.Link is GuideLink.CraftGoal or GuideLink.Collect or GuideLink.TrackDrop)
                 {
                     UITheme.Fill(batch, bounds, Color.Lerp(hover ? UITheme.BtnHot : UITheme.PanelAlt, UITheme.Ok, hover ? .31f : .14f));
                     UITheme.Fill(batch, new Rectangle(bounds.X, y + 2, 2, bounds.Height - 4), UITheme.Ok);

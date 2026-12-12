@@ -31,15 +31,16 @@ public sealed class CraftabilityCache
     private int _validationCursor;
     private HashSet<int> _stockTypes=new(), _reachable=new();
     private readonly CraftabilityCache _reachabilitySource;
-    private readonly Func<int, Recipe, bool> _rootFilter;
+    private readonly Func<int, Recipe, bool> _rootFilter, _materialFilter;
     private readonly Action<int> _entryChanged;
     public CraftabilityCache() { }
     internal CraftabilityCache(CraftabilityCache reachabilitySource, Func<int, Recipe, bool> rootFilter,
-        Action<int> entryChanged = null)
+        Action<int> entryChanged = null, Func<int, Recipe, bool> materialFilter = null)
     {
         _reachabilitySource = reachabilitySource;
         _rootFilter = rootFilter;
         _entryChanged = entryChanged;
+        _materialFilter = materialFilter;
     }
     private bool Reachable(int type) => (_reachabilitySource ?? this)._reachable.Contains(type);
     internal int ContextRevision { get; private set; }
@@ -147,7 +148,8 @@ public sealed class CraftabilityCache
             entry.Dependencies.Clear(); entry.Dependencies.Add(entry.Type);
             bool Filter(Recipe recipe)
             {
-                if (_rootFilter != null && recipe.createItem.type == entry.Type && !_rootFilter(entry.Type, recipe)) return false;
+                var filter = recipe.createItem.type == entry.Type ? _rootFilter : _materialFilter;
+                if (filter != null && !filter(entry.Type, recipe)) return false;
                 foreach (var item in recipe.requiredItem) if (!item.IsAir) entry.Dependencies.Add(item.type);
                 foreach (int groupId in recipe.acceptedGroups)
                     if (RecipeGroup.recipeGroups.TryGetValue(groupId, out var group)) entry.Dependencies.UnionWith(group.ValidItems);

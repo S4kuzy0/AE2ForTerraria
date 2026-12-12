@@ -63,7 +63,8 @@ internal static class WikiGuidanceRegression
                 "changed recipe invalidates the old signature instead of silently changing a followed route");
             var changedFavorite = new BookmarkTree(new BrowserBookmark(BrowserContent.Name(ItemID.Torch), signature), new RecipeTreeStock(stock));
             for (int tick = 0; tick < 1000 && !changedFavorite.Complete; tick++) changedFavorite.Advance(32);
-            check(GuideGoals.NextSteps(changedFavorite).Any(r => r.Text.Contains("原收藏配方已变更")),
+            check(changedFavorite.PreferredRecipeMissing && GuideGoals.NextSteps(changedFavorite)
+                .Any(r => r.Satisfied == false && r.Text == ModText.Get("GoalRecipeChanged", "收藏配方已变更，当前为替代预览，请重新选择。")),
                 "favorite guidance explains a replaced recipe instead of silently reusing an obsolete route");
             check(WikiGuidance.RecipeHelp(ItemID.Torch, "", 1).Any(r => r.Item == ItemID.StoneBlock)
                 && !WikiGuidance.RecipeHelp(ItemID.Torch, "", 1).Any(r => r.Item == ItemID.Wood),

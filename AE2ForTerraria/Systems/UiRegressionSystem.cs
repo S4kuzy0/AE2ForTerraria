@@ -1511,7 +1511,7 @@ public sealed class UiRegressionSystem : ModSystem
                 guide.Show(GuidePage.Sources, ItemID.FrogLeg); RenderProbe(guide, "Wiki-fishing-" + size.X);
                 guide.Show(GuidePage.Goals);
                 for (int i = 0; i < 300; i++) guide.Update(new GameTime());
-                Assert(guide.Rows.Any(r => r.Text.Contains("合并采集清单")) && guide.Rows.Any(r => r.Link == GuideLink.Sources),
+                Assert(guide.Rows.Any(r => r.Link == GuideLink.Collection) && guide.Rows.Any(r => r.Link == GuideLink.Sources),
                     "favorite guide renders actionable next steps and the shared collection list");
                 RenderProbe(guide, "Wiki-goals-" + size.X);
                 guide.Show(GuidePage.Recipe, ItemID.NightsEdge); RenderProbe(guide, "Wiki-recipe-check-" + size.X);

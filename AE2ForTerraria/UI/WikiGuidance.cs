@@ -9,11 +9,12 @@ using Terraria.ID;
 
 namespace AE2ForTerraria.UI;
 
-internal enum GuidePage { Sources, Goals, Recipe, Storage, Tutorial, Npc, BossPrep, BossGear, GearItem }
-internal enum GuideLink { None, Sources, Recipe, Npc, Tutorial, Storage, Network, BossDetails, AddBossGoal, Goals, CraftGoal, BossGear, GearItem, GearRecipes }
+internal enum GuidePage { Sources, Goals, Recipe, Storage, Tutorial, Npc, BossPrep, BossGear, GearItem, Materials, MaterialChoice, Collection, Alternatives }
+internal enum GuideLink { None, Sources, Recipe, Npc, Tutorial, Storage, Network, BossDetails, AddBossGoal, Goals, CraftGoal, BossGear, GearItem, GearRecipes,
+    Materials, MaterialChoice, ChooseMaterial, Collection, Collect, StopCollect, GoalSteps, TrackDrop, Alternatives, ChooseAlternative }
 internal sealed record GuideRow(string Text, int Item = 0, int Npc = 0, GuideLink Link = GuideLink.None,
     bool Heading = false, bool? Satisfied = null, long Quantity = 1, string Recipe = "", Terraria.DataStructures.Point16? Terminal = null,
-    string Badge = "");
+    string Badge = "", BrowserBookmark Favorite = null, string Material = null, int Group = -1);
 
 /// <summary>Read-only guidance over the currently registered content. Never runs acquisition callbacks.</summary>
 internal static class WikiGuidance
@@ -187,8 +188,17 @@ internal static class WikiGuidance
             : "终端制作：将工作站物品放入终端工作站槽，环境按下单玩家判断。绿色材料状态仍须经过权限及完整计划复核。"));
         if (PinnedInventory.HasOpenTerminal)
         {
-            var plan = TerminalCraftingCacheSystem.Current.Plan(ItemKey.Crafted(type), amount, recipe);
+            var favorite = BrowserFavorites.Find(type, BrowserContent.RecipeKey(recipe));
+            var routes = favorite?.Materials == null ? MaterialRoutes.Automatic : new MaterialRoutes(favorite);
             rows.Add(new(ModText.Get("GuideCraftCheck", "终端完整路线检查 · 当前配方"), Heading: true));
+            if (favorite?.Materials != null)
+                rows.Add(new(ModText.Get("RouteEdit", "材料路线 · 换配方或直接采集"), Link: GuideLink.Materials, Favorite: favorite));
+            if (!routes.Valid)
+            {
+                rows.Add(new(ModText.Get("RouteUnavailable", "所选路线失效或出现循环，请检查材料路线。"), Satisfied: false));
+                return rows;
+            }
+            var plan = TerminalCraftingCacheSystem.Current.Plan(ItemKey.Crafted(type), amount, recipe, routes.Choices);
             foreach (string reason in plan.BlockedReasons) rows.Add(new(reason, Link: GuideLink.Tutorial, Satisfied: false));
             foreach (var missing in plan.Missing) rows.Add(new("缺少：" + missing.ItemName + " ×" + UIFormat.Count(missing.Amount), missing.Key.Type, Link: GuideLink.Sources, Satisfied: false));
             if (plan.FullySatisfied) rows.Add(new("完整计划已满足；执行前仍会复核输出容量和动态条件。", Satisfied: true));

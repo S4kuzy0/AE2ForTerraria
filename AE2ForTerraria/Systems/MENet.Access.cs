@@ -39,7 +39,7 @@ public static partial class MENet
                 new Microsoft.Xna.Framework.Vector2(entrance.X*16f+8f,entrance.Y*16f+8f)) <= 512f*512f
             && MENetwork.Collect(target.X,target.Y).Contains(entrance);
     }
-    private static bool HasNearbyReadEntrance(Point16 target, int who, Player player)
+    internal static bool HasNearbyReadEntrance(Point16 target, int who, Player player)
         => ReadSessions.TryGetValue(who,out var session) && session.Player == player.name
             && IsNearbyLinkedEntrance(target,session.Position,player);
     internal static void RequestTerminalRead(Point16 position, int epoch)

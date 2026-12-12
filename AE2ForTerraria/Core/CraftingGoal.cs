@@ -6,7 +6,7 @@ using Terraria;
 namespace AE2ForTerraria.Core;
 
 /// <summary>A one-time network stock target for one specific root recipe.</summary>
-internal sealed record CraftingGoal(Recipe Recipe, long Target)
+internal sealed record CraftingGoal(Recipe Recipe, long Target, IReadOnlyDictionary<int, Recipe> Materials = null)
 {
     internal static long Missing(int itemType, long target, IReadOnlyDictionary<ItemKey, long> stock, IEnumerable<MECraftingCpuEntity> hosts,
         MECraftingCpuEntity.Job ignored = null)
@@ -30,6 +30,11 @@ internal sealed record CraftingGoal(Recipe Recipe, long Target)
         return missing;
     }
 
-    internal bool Allows(Recipe candidate) =>
-        candidate.createItem.type != Recipe.createItem.type || ReferenceEquals(candidate, Recipe);
+    internal bool Allows(Recipe candidate)
+    {
+        int type = candidate.createItem.type;
+        if (type == Recipe.createItem.type) return ReferenceEquals(candidate, Recipe);
+        // A null route means consume existing stock only, never synthesize this material.
+        return Materials == null || !Materials.TryGetValue(type, out var chosen) || ReferenceEquals(chosen, candidate);
+    }
 }

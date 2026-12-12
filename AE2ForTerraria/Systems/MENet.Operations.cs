@@ -160,7 +160,7 @@ public static partial class MENet
             SendPayload(buffer.ToArray(), who, -1);
         }
     }
-    public static void Reset() { Subscribers.Clear(); ReadSessions.Clear(); ClearInventoryPages(); ClearFragments(); ResetStorageUpgrades(); ResetInventoryDeposits(); ResetCursorTransactions(); _loggedProtocolMismatch = false; }
+    public static void Reset() { Subscribers.Clear(); ReadSessions.Clear(); CollectionViews.Clear(); ClearInventoryPages(); ClearFragments(); ResetStorageUpgrades(); ResetInventoryDeposits(); ResetCursorTransactions(); _loggedProtocolMismatch = false; }
 
     public static void DepositScope(Point16 position, int slot, ItemKey expected, bool sameType, bool extras)
     {

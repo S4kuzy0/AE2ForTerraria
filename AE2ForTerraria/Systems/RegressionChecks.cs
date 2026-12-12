@@ -52,9 +52,11 @@ public static class RegressionChecks
             Suite("disk tier capacities", DiskCapacityRegression.Run);
             Suite("craftability", CraftabilityRegression.Run);
             Suite("guide stock top-up", GuideCraftingRegression.Run);
+            Suite("material choices", MaterialRouteRegression.Run);
             Suite("boss preparation", BossPreparationRegression.Run);
             Suite("boss stage equipment", BossEquipmentRegression.Run);
             Suite("progression routes", ProgressionRegression.Run);
+            Suite("boss stage loot", BossLootRegression.Run);
             Suite("adaptive predicate safety", AdaptivePredicateRegressionChecks.Run);
             Suite("adaptive progression gates", AdaptiveProgressionRegressionChecks.Run);
             Suite("adaptive storage", StorageAdaptationRegressionChecks.Run);
@@ -68,6 +70,7 @@ public static class RegressionChecks
             Suite("inventory deposit", InventoryDepositRegression.Run);
             Suite("cursor transaction acknowledgements", CursorTransactionRegression.Run);
             Suite("world-range drop collection", DropCollectorRegression.Run);
+            Suite("collection quotas", CollectionRegression.Run);
             Suite("player state packet", PlayerStateRegression.Run);
             Suite("planner alternatives", PlannerRegression.Run);
             Suite("planner quantity boundaries", PlannerQuantityRegression.Run);

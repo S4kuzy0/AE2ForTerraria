@@ -205,7 +205,7 @@ namespace AE2ForTerraria.Systems
 
 			// 管理类:改拓扑 / 改配置 / 改权限
 			if (message == ClientJobPause || message == ClientSlotAction || message == ClientCpuOutput || message == ClientCpuPause || message == ClientCpuMove || message == ClientSetDisks || message == ClientStations || message == ClientSetTarget
-				|| message == ClientCollectorConfig || message == ClientSetCollector
+				|| message == ClientCollectorConfig || message == ClientSetCollector || message == ClientCollection
 				|| message == ClientCycleBridge || message == ClientToggleBus
 				|| message == ClientBusConfig || message == ClientStorageFilter
 				|| message == ClientCpuRemove || message == ClientCpuClear
@@ -245,7 +245,7 @@ namespace AE2ForTerraria.Systems
 		/// 无主网络对所有人开放,而且**第一个动手的人会自动成为所有者** ——
 		/// 这样自己开的服不会出现「自己反而进不去」。
 		/// </summary>
-		private static bool CheckPermission(byte message, Point16 position, int whoAmI)
+		private static bool CheckPermission(byte message, Point16 position, int whoAmI, bool claim = true)
 		{
 			if (!IsServer)
 			{
@@ -288,7 +288,7 @@ namespace AE2ForTerraria.Systems
 
 			if (level >= required)
 			{
-				if (NetworkRegistry.GetOwner(anchor) == null && message != ClientRequestLedger && message != ClientRequestSecurity)
+				if (claim && NetworkRegistry.GetOwner(anchor) == null && message != ClientRequestLedger && message != ClientRequestSecurity)
 				{
 					NetworkRegistry.TryClaim(anchor, player.name);
 					SyncSecurity(anchor);

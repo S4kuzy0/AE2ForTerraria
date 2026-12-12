@@ -4,6 +4,7 @@ using System.Linq;
 using AE2ForTerraria.Core;
 using AE2ForTerraria.Progression;
 using AE2ForTerraria.Systems;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,7 +13,24 @@ namespace AE2ForTerraria.UI;
 
 internal sealed record BossGearView(string Boss, bool Accessories = false, bool Earlier = true,
     bool ReadyOnly = false, string Query = "", int Page = 0, DamageClass Role = null,
-    int PageSize = BossGearGuide.DefaultPageSize);
+    int PageSize = BossGearGuide.DefaultPageSize, bool Drops = false);
+
+internal readonly record struct GearToolbar(Rectangle Search, Rectangle Role, Rectangle Drops,
+    Rectangle Previous, Rectangle Counter, Rectangle Next)
+{
+    internal static GearToolbar Layout(int width, int pad, bool weapons)
+    {
+        int right = width - pad;
+        int arrow = width < 400 ? 26 : 30;
+        int left = right - arrow * 2 - 56;
+        int roleWidth = !weapons ? 0 : width < 400 ? 72 : 84;
+        int drops = left - 50;
+        int searchWidth = drops - roleWidth - pad - 4;
+        return new(new(pad, 64, searchWidth, 26), !weapons ? Rectangle.Empty : new(drops - roleWidth, 64, roleWidth - 4, 26),
+            new(drops, 64, 44, 26), new(left, 64, arrow, 26), new(left + arrow + 6, 69, 44, 20),
+            new(right - arrow, 64, arrow, 26));
+    }
+}
 
 internal sealed class BossGearGuide
 {
@@ -36,8 +54,14 @@ internal sealed class BossGearGuide
     internal void Load(BossPreparationCatalog catalog, BossGearView view, int itemType)
     {
         int selected = catalog.IndexOf(view.Boss);
-        _bossName = selected >= 0 ? catalog.Entries[selected].Name : "";
-        _stage = BossEquipment.Read(catalog, view.Boss, view.Accessories, view.Earlier);
+        var stage = BossEquipment.Read(catalog, view.Boss, view.Accessories, view.Earlier, view.Drops && !view.ReadyOnly);
+        Load(stage, selected >= 0 ? catalog.Entries[selected].Name : "", view, itemType);
+    }
+
+    internal void Load(BossEquipmentResult stage, string bossName, BossGearView view, int itemType)
+    {
+        _bossName = bossName;
+        _stage = stage;
         ApplyFilter(view, itemType);
     }
 
@@ -66,7 +90,7 @@ internal sealed class BossGearGuide
     {
         string query = view.Query.Trim();
         var role = view.Accessories ? null : view.Role;
-        string key = $"{view.Boss}|{view.Accessories}|{view.Earlier}|{role?.Type}|{query}|{itemType}";
+        string key = $"{view.Boss}|{view.Accessories}|{view.Earlier}|{view.Drops}|{role?.Type}|{query}|{itemType}";
         var recipes = StorageSystem.Recipes;
         int revision = recipes?.Revision ?? -1;
         bool contextChanged = key != _filterKey || _recipes != recipes || _recipeRevision != revision;
@@ -125,7 +149,8 @@ internal sealed class BossGearGuide
             bool ready = _craft.Get(entry.ItemType).State == GearCraftState.Ready;
             string name = Lang.GetItemNameValue(entry.ItemType);
             string badge = _craft.InStock(entry.ItemType) ? ModText.Get("GearStock", "已入库")
-                : ready ? ModText.Get("GearCanMake", "可制作") : "";
+                : ready ? ModText.Get("GearCanMake", "可制作")
+                : entry.Loot != null ? ModText.Get("GearDrop", "掉落") : "";
             rows.Add(new(name, entry.ItemType, Link: GuideLink.GearItem, Badge: badge));
         }
         return rows;
@@ -152,7 +177,7 @@ internal sealed class BossGearGuide
         bool covered = stocked || ordered;
         string check = stocked ? ModText.Get("GearStoredItem", "网络已有这件装备。")
             : ordered ? ModText.Get("GearOrderedItem", "已下单，等待入库。")
-            : status.State switch
+            : entry.RecipeIndices.Count == 0 ? null : status.State switch
         {
             GearCraftState.NoTerminal => ModText.Get("GearNoTerminalCheck", "尚未连接可用的合成终端，当前仅核对阶段。"),
             GearCraftState.Checking => ModText.Get("GearCheckingItem", "正在核对这件装备的材料、工作站与条件。"),
@@ -162,13 +187,34 @@ internal sealed class BossGearGuide
         };
         if (check != null) rows.Add(new(check, Satisfied: covered ? true : status.State == GearCraftState.Blocked ? false : null));
         bool ready = status.State == GearCraftState.Ready && entry.RecipeIndices.Contains(status.RecipeIndex);
-        int preferred = ready ? status.RecipeIndex : entry.RecipeIndices.FirstOrDefault(-1);
+        var saved = BrowserFavorites.Find(type);
+        int pinned = saved?.Materials == null ? -1 : entry.RecipeIndices.FirstOrDefault(
+            i => BrowserContent.RecipeKey(Main.recipe[i]) == saved.Recipe, -1);
+        int preferred = ready ? status.RecipeIndex : pinned >= 0 ? pinned : entry.RecipeIndices.FirstOrDefault(-1);
         if (preferred >= 0)
         {
             string signature = BrowserContent.RecipeKey(Main.recipe[preferred]);
             if (ready && !covered && GuideCrafting.Action(type, 1, signature) is { } craft) rows.Add(craft);
             rows.Add(RecipeRow(type, preferred));
+            if (saved?.Materials != null)
+                rows.Add(new(ModText.Get("RouteEdit", "材料路线 · 换配方或直接采集"), Link: GuideLink.Materials, Favorite: saved));
             rows.Add(BossGearGoals.Row(type, signature));
+        }
+        if (entry.Loot is { } loot)
+        {
+            string npc = NpcIndex.GetName(loot.Npc);
+            if (loot.Bag == 0)
+                rows.Add(new(ModText.Format("GearDirectSource", "{0} 掉落 · {1}", npc, loot.Drop.Chance),
+                    Npc: loot.Npc, Link: GuideLink.Npc));
+            else
+            {
+                rows.Add(new(ModText.Format("GearBagBoss", "击败 {0} 取得宝藏袋", npc), Npc: loot.Npc, Link: GuideLink.Npc));
+                rows.Add(new(ModText.Format("GearBagSource", "开启 {0} · {1}", Lang.GetItemNameValue(loot.Bag), loot.Drop.Chance),
+                    loot.Bag, Link: GuideLink.Sources));
+            }
+            if (!BrowserFavorites.Contains(type))
+                rows.Add(new(ModText.Get("GearTrackDrop", "加入目标 · 只收成品"), type, Link: GuideLink.TrackDrop));
+            else if (preferred < 0) rows.Add(BossGearGoals.Row(type, ""));
         }
         rows.Add(new(ModText.Get("GearSources", "查看获取来源"), type, Link: GuideLink.Sources));
         if (entry.RecipeIndices.Count > 1)
@@ -184,11 +230,8 @@ internal sealed class BossGearGuide
     private static GuideRow RecipeRow(int type, int index)
     {
         var recipe = Main.recipe[index];
-        var ingredients = recipe.requiredItem.Where(item => !item.IsAir).ToArray();
-        string summary = string.Join(" + ", ingredients.Take(2).Select(item => $"{item.Name} ×{item.stack}"));
-        if (ingredients.Length > 2) summary += " …";
-        string label = summary.Length == 0 ? ModText.Get("GearRecipe", "查看配方")
-            : ModText.Format("GearRecipeMaterials", "配方 · {0}", summary);
+        string label = !recipe.requiredItem.Any(item => !item.IsAir) ? ModText.Get("GearRecipe", "查看配方")
+            : ModText.Format("GearRecipeMaterials", "配方 · {0}", MaterialGuide.Ingredients(recipe));
         return new(label, type, Link: GuideLink.Recipe, Recipe: BrowserContent.RecipeKey(recipe));
     }
 }

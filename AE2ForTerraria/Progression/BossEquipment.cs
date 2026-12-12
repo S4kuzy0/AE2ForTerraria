@@ -13,11 +13,12 @@ using Terraria.ModLoader;
 
 namespace AE2ForTerraria.Progression;
 
-internal sealed record BossEquipmentEntry(int ItemType, string TierName, IReadOnlyList<int> RecipeIndices);
+internal sealed record BossEquipmentEntry(int ItemType, string TierName, IReadOnlyList<int> RecipeIndices,
+    BossLootSource Loot = null);
 internal sealed record BossEquipmentResult(bool StageKnown, bool PartialProgress, string StageName,
     IReadOnlyList<BossEquipmentEntry> Entries, bool IsPreparing = false);
 
-internal static class BossEquipment
+internal static partial class BossEquipment
 {
     internal readonly record struct Route(int RecipeIndex, int ItemType, int Tier, bool Accessory);
     internal sealed record StagePlan(ProgressionTier Target, int Prefix, int Current, bool Partial, bool[] Allowed);
@@ -26,7 +27,10 @@ internal static class BossEquipment
         public IReadOnlyList<Route> Routes;
         public StagePlan Plan;
         public GameCulture Culture;
-        public readonly Dictionary<(bool Accessories, bool Earlier), BossEquipmentResult> Results = new();
+        public readonly Dictionary<(bool Accessories, bool Earlier, bool Drops), BossEquipmentResult> Results = new();
+        public Dictionary<int, BossLootSource> Loot;
+        public (bool Expert, bool Master, int Revision) World;
+        public (string Id, int Npc, bool? Defeated, bool? Available)[] Bosses;
         public Dictionary<int, int> Materials;
         public IEnumerator<int> MaterialWork;
     }
@@ -41,14 +45,14 @@ internal static class BossEquipment
         // Coins can have ranged damage and a use animation for the Coin Gun.
         && !ItemID.Sets.CommonCoin[item.type] && (item.ammo == 0 || item.notAmmo));
 
-    public static BossEquipmentResult Read(BossPreparationCatalog bosses, string bossId, bool accessories, bool includeEarlier)
+    public static BossEquipmentResult Read(BossPreparationCatalog bosses, string bossId, bool accessories, bool includeEarlier, bool includeDrops = false)
     {
         if (Main.gameMenu || StorageSystem.Progression is not { } graph || bosses == null) return Unknown;
-        return Read(graph, StorageSystem.Recipes, bosses, bossId, accessories, includeEarlier);
+        return Read(graph, StorageSystem.Recipes, bosses, bossId, accessories, includeEarlier, includeDrops);
     }
 
     internal static BossEquipmentResult Read(ProgressionGraph graph, RecipeIndex recipes, BossPreparationCatalog bosses,
-        string bossId, bool accessories, bool includeEarlier)
+        string bossId, bool accessories, bool includeEarlier, bool includeDrops = false)
     {
         int selected = bosses.IndexOf(bossId);
         if (selected < 0) return Unknown;
@@ -60,11 +64,17 @@ internal static class BossEquipment
         var routes = graph.RequestEquipmentRoutes();
         if (routes == null) return new(true, plan.Partial, StageName(plan.Current), Array.Empty<BossEquipmentEntry>(), true);
         var cache = Caches.GetValue(graph, static _ => new Cache());
+        var world = (Main.expertMode, Main.masterMode, GameDataIndex.Revision);
+        var flags = bosses.Entries.Select(b => (b.Id, b.NpcType, b.Defeated, b.Available));
         if (!ReferenceEquals(cache.Routes, routes) || cache.Culture != Language.ActiveCulture
+            || world != cache.World || cache.Bosses == null || !cache.Bosses.SequenceEqual(flags)
             || cache.Plan?.Target != plan.Target || cache.Plan.Partial != plan.Partial
             || !cache.Plan.Allowed.AsSpan().SequenceEqual(plan.Allowed))
         {
             cache.Results.Clear();
+            cache.Loot = null;
+            cache.World = world;
+            cache.Bosses = flags.ToArray();
             cache.MaterialWork?.Dispose();
             cache.MaterialWork = null;
             cache.Materials = null;
@@ -72,7 +82,7 @@ internal static class BossEquipment
             cache.Routes = routes;
             cache.Culture = Language.ActiveCulture;
         }
-        var filter = (accessories, includeEarlier);
+        var filter = (accessories, includeEarlier, includeDrops);
         if (cache.Results.TryGetValue(filter, out var existing)) return existing;
 
         bool hasLaterStage = Array.IndexOf(plan.Allowed, true, plan.Prefix + 1) >= 0;
@@ -104,13 +114,22 @@ internal static class BossEquipment
             if (!eligible.TryGetValue(route.ItemType, out var list)) eligible.Add(route.ItemType, list = new());
             list.Add(route with { Tier = tier });
         }
+        if (includeDrops)
+        {
+            cache.Loot ??= EquipmentDrops(graph, plan, bosses, Main.expertMode, Main.masterMode);
+            foreach (int type in cache.Loot.Keys)
+                if (ContentSamples.ItemsByType[type].accessory == accessories)
+                    eligible.TryAdd(type, new());
+        }
         var indices = order.Select((tier, index) => (tier.Index, Position: index)).ToDictionary(t => t.Index, t => t.Position);
         var entries = eligible.Select(pair =>
         {
             // A late alternate recipe must not promote starter equipment to a new unlock.
-            int first = pair.Value.MinBy(route => indices[route.Tier]).Tier;
+            var loot = includeDrops ? cache.Loot.GetValueOrDefault(pair.Key) : null;
+            int first = pair.Value.Count == 0 ? loot.Tier : pair.Value.MinBy(route => indices[route.Tier]).Tier;
+            if (loot != null && indices[loot.Tier] < indices[first]) first = loot.Tier;
             return (First: first, Entry: new BossEquipmentEntry(pair.Key, StageName(first),
-                pair.Value.Select(route => route.RecipeIndex).ToArray()));
+                pair.Value.Select(route => route.RecipeIndex).ToArray(), loot));
         }).Where(pair => includeEarlier || SameStage(graph.Tiers[pair.First], graph.Tiers[plan.Current]))
           .OrderByDescending(pair => indices[pair.First]).ThenBy(pair => pair.Entry.ItemType)
           .Select(pair => pair.Entry).ToArray();

@@ -42,6 +42,10 @@ namespace AE2ForTerraria.Content.Tiles
 		// 以前那种写法等于每 15 tick 对地面每个掉落物都遍历一遍清单。
 		private HashSet<int> _filterSet;
         public int FilterRevision { get; private set; }
+        internal DropCollectionOrder Collection { get; set; }
+        internal bool OrderBlocked { get; set; }
+        // Focus replaces the whitelist temporarily. Blacklist exclusions remain absolute.
+        internal bool AcceptsOrderItem(int type) => !IsBlacklist || Allows(type);
 
 		public void MarkFilterDirty()
 		{
@@ -152,16 +156,18 @@ namespace AE2ForTerraria.Content.Tiles
 
 		private void CollectDrops()
 		{
-			if (!Enabled)
-			{
-				return;
-			}
+            var task = Collection;
+            if (task != null && !task.Validate(this)) return;
+            OrderBlocked = false;
+            if (!Enabled || task?.Quota.Remaining == 0) return;
 
 			List<IMEStorage> units = MENetwork.CollectStorage(Position.X, Position.Y);
-			if (units.Count == 0)
-			{
-				return;
-			}
+            if (units.Count == 0) { OrderBlocked = task != null; return; }
+            if (task != null)
+            {
+                task.Quota.Reconcile(MENetwork.Aggregate(units));
+                if (task.Quota.Remaining == 0) return;
+            }
 
 			var center = new Vector2(Position.X * 16f + 8f, Position.Y * 16f + 8f);
 			float radius = NormalizeRadius(Radius) * 16f;
@@ -180,26 +186,28 @@ namespace AE2ForTerraria.Content.Tiles
 					continue;
 				}
 
-				ItemKey key = ItemKey.FromItem(item);
-				if (!Allows(key.Type))
-				{
-					continue;
-				}
+                int type = item.type;
+                if (task == null ? !Allows(type) : !AcceptsOrderItem(type)) continue;
+                long offer = System.Math.Min(item.stack, task?.Quota.Limit(type) ?? long.MaxValue);
+                if (offer == 0) continue;
+                long stored = MENetwork.Deposit(units, item, offer);
+                if (task != null)
+                {
+                    task.Quota.Deposited(type, stored);
+                    OrderBlocked |= stored < offer;
+                }
 
-				long stored = MENetwork.Deposit(units, item);
-
-				if (stored > 0 && Main.netMode == NetmodeID.Server)
-                    NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
-                if (stored > 0 && item.stack <= 0)
-				{
-					item.active = false;
+                if (stored > 0)
+                {
+                    if (item.stack <= 0) item.active = false;
                     if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
-				}
-				else if (stored <= 0 && MEConfig.VoidOverflowDropsOn)
-				{
+                    if (task?.Quota.Remaining == 0) break;
+                }
+                else if (task == null && MEConfig.VoidOverflowDropsOn)
+                {
 					// 网络满了:配置打开时直接销毁(默认留在原地)
 					item.active = false;
-					NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
+                    if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
 				}
 			}
 		}
@@ -214,6 +222,8 @@ namespace AE2ForTerraria.Content.Tiles
 
 		public override void LoadData(TagCompound tag)
 		{
+            Collection = null;
+            OrderBlocked = false;
 			Enabled = !tag.ContainsKey("enabled") || tag.GetBool("enabled");
 			IsBlacklist = !tag.ContainsKey("blacklist") || tag.GetBool("blacklist");
 			Radius = NormalizeRadius(TagCompat.ReadFloat(tag, "radius", 24f));

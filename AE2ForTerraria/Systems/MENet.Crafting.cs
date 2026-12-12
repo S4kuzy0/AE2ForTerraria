@@ -121,27 +121,67 @@ namespace AE2ForTerraria.Systems
 
         private const byte ClientCraftGoal = (MessageTag << ProtocolShift) | 54;
 
-        internal static void OrderGoal(Point16 position, int type, long target, string signature)
+        private const byte ClientRoutedGoal = (MessageTag << ProtocolShift) | 57;
+
+        internal static void OrderGoal(Point16 position, int type, long target, string signature,
+            IReadOnlyDictionary<int, Recipe> materials = null)
         {
             if (!IsClient) return;
             var packet = CreatePacket();
-            packet.Write(ClientCraftGoal);
+            bool routed = materials?.Count > 0;
+            packet.Write(routed ? ClientRoutedGoal : ClientCraftGoal);
             packet.Write(position.X); packet.Write(position.Y);
             packet.Write(type); packet.Write(target);
             packet.Write(System.Convert.FromHexString(signature));
+            if (routed) WriteRoutes(packet, materials);
             packet.Send();
         }
 
-        internal static void ReceiveGoal(Point16 position, BinaryReader reader, int who)
+        internal static void WriteRoutes(BinaryWriter writer, IReadOnlyDictionary<int, Recipe> materials)
+        {
+            if (materials.Count is < 1 or > MaterialRoutes.MaxChoices) throw new InvalidDataException("Material count");
+            writer.Write((byte)materials.Count);
+            foreach (var (type, recipe) in materials)
+            {
+                writer.Write(type); writer.Write(recipe != null);
+                if (recipe != null) writer.Write(System.Convert.FromHexString(BrowserContent.RecipeKey(recipe)));
+            }
+        }
+
+        internal static bool TryReadRoutes(BinaryReader reader, int root, out Dictionary<int, Recipe> materials)
+        {
+            materials = new();
+            int count = reader.ReadByte();
+            if (count is < 1 or > MaterialRoutes.MaxChoices) return false;
+            for (int i = 0; i < count; i++)
+            {
+                int type = reader.ReadInt32();
+                if (type == root || !SavedItemGuard.IsValidType(type) || materials.ContainsKey(type)) return false;
+                Recipe recipe = null;
+                if (reader.ReadBoolean())
+                {
+                    var bytes = reader.ReadBytes(32);
+                    if (bytes.Length != 32) return false;
+                    recipe = BrowserContent.ExactRecipe(type, System.Convert.ToHexString(bytes));
+                    if (recipe == null) return false;
+                }
+                materials.Add(type, recipe);
+            }
+            return true;
+        }
+
+        internal static void ReceiveGoal(Point16 position, BinaryReader reader, int who, bool routed = false)
         {
             int type = reader.ReadInt32();
             long target = reader.ReadInt64();
             byte[] signature = reader.ReadBytes(32);
             if (signature.Length != 32 || target <= 0 || !SavedItemGuard.IsValidType(type)
-                || !CheckPermission(ClientCraftGoal, position, who)) return;
+                || !TileEntity.ByPosition.TryGetValue(position, out var entity) || entity is not MECraftingTerminalEntity) return;
             var recipe = BrowserContent.ExactRecipe(type, System.Convert.ToHexString(signature));
-            if (recipe == null) { Notify(who, ModText.Get("GuideCraftChanged", "库存、订单或配方已变化，请重新检查。")); return; }
-            bool success = TerminalCraftingExecutor.SubmitGoal(position, new CraftingGoal(recipe, target),
+            Dictionary<int, Recipe> materials = null;
+            if (recipe == null || routed && !TryReadRoutes(reader, type, out materials)) { Notify(who, ModText.Get("GuideCraftChanged", "库存、订单或配方已变化，请重新检查。")); return; }
+            if (!CheckPermission(ClientCraftGoal, position, who)) return;
+            bool success = TerminalCraftingExecutor.SubmitGoal(position, new CraftingGoal(recipe, target, materials),
                 Main.player[who].name, out string status, out long ordered);
             if (success && ordered > 0) AuditOrder(position, who, ItemKey.Crafted(type), ordered);
             Notify(who, status);
