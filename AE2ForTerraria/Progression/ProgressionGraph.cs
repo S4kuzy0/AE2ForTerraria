@@ -28,6 +28,10 @@ namespace AE2ForTerraria.Progression
 		private readonly Dictionary<ItemKey, int> _inferredCache = new Dictionary<ItemKey, int>();
         private readonly Dictionary<int,List<int>> _stationItems = new();
         private bool _tierCacheReady; private int _tierRecipeRevision;
+        private IEnumerator<bool> _tierWork;
+        private double _tierWorkMilliseconds;
+        private bool _equipmentRequested;
+        private List<BossEquipment.Route> _equipmentRoutes = new();
         private bool[] _effectiveTiers = Array.Empty<bool>();
         public IReadOnlyList<ProgressionTier> DefaultOrder { get; private set; } = Array.Empty<ProgressionTier>();
         private readonly Dictionary<int,string> _sourceReasons = new();
@@ -91,7 +95,7 @@ namespace AE2ForTerraria.Progression
                 ProgressionSources.AssignCheckpointNpcs(Tiers[i]);
 			}
 
-			_inferredCache.Clear(); _tierCacheReady=false;
+			_inferredCache.Clear(); InvalidateTierCache();
 
 			AppendInferredBosses();
             DefaultOrder = Tiers.ToArray();
@@ -839,7 +843,7 @@ namespace AE2ForTerraria.Progression
                 int old = _explicitItemTier[key];
                 if (old >= 0 && old < priorIds.Length) _explicitItemTier[key] = Tiers.FindIndex(t => t.Id == priorIds[old]);
             }
-            _tierCacheReady = false; Revision++;
+            InvalidateTierCache(); Revision++;
             AnchorItemsFromBosses(); ProgressionSources.Anchor(this, _bossAnchored);
         }
         public bool HasUnlocks(int tier)
@@ -892,7 +896,7 @@ namespace AE2ForTerraria.Progression
 			}
 
 			_explicitItemTier[key] = index;
-			_inferredCache.Clear(); _tierCacheReady=false;
+			_inferredCache.Clear(); InvalidateTierCache();
 		}
 
 		/// <summary>
@@ -907,13 +911,69 @@ namespace AE2ForTerraria.Progression
             return _inferredCache.GetValueOrDefault(ItemKey.Crafted(key.Type),UnknownTier);
         }
 
+        private void InvalidateTierCache()
+        {
+            _tierWork?.Dispose();
+            _tierWork = null;
+            _tierCacheReady = false;
+            _equipmentRequested = false;
+        }
+
+        private bool TierCacheReady => _tierCacheReady && _tierRecipeRevision == _recipes.Revision;
+
+        internal IReadOnlyList<BossEquipment.Route> RequestEquipmentRoutes()
+        {
+            if (TierCacheReady) return _equipmentRoutes;
+            _equipmentRequested = true;
+            return null;
+        }
+
+        internal void UpdateEquipmentIndex()
+        {
+            if (!_equipmentRequested || TierCacheReady) return;
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            do { AdvanceTierWork(); }
+            while (!TierCacheReady && System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds < 2);
+        }
+
         private void EnsureTierCache()
         {
-            if(_tierCacheReady && _tierRecipeRevision==_recipes.Revision) return;
-            long started=System.Diagnostics.Stopwatch.GetTimestamp();
+            while (!TierCacheReady) AdvanceTierWork();
+        }
+
+        private void AdvanceTierWork()
+        {
+            if (_tierWork == null || _tierRecipeRevision != _recipes.Revision)
+            {
+                _tierWork?.Dispose();
+                _tierRecipeRevision = _recipes.Revision;
+                _tierWork = BuildTierCache().GetEnumerator();
+                _tierWorkMilliseconds = 0;
+            }
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                if (_tierWork.MoveNext()) return;
+            }
+            catch
+            {
+                InvalidateTierCache();
+                throw;
+            }
+            finally { _tierWorkMilliseconds += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds; }
+            TierBuildMilliseconds = _tierWorkMilliseconds;
+            _tierWork.Dispose();
+            _tierWork = null;
+            _equipmentRequested = false;
+        }
+
+        private IEnumerable<bool> BuildTierCache()
+        {
+            int batch = 0;
             _inferredCache.Clear(); _reasons.Clear(); _tierCacheReady=false;
             foreach(var entry in _bossAnchored)
             {
+                if ((++batch & 127) == 0) yield return true;
                 _inferredCache[entry.Key]=entry.Value;
                 _reasons[entry.Key.Type] = _sourceReasons.GetValueOrDefault(entry.Key.Type,
                     entry.Value == 0 ? "基础资源" : "Boss / 事件掉落：" + Tiers[entry.Value].DisplayName);
@@ -925,6 +985,7 @@ namespace AE2ForTerraria.Progression
             {if(index>=0 && index<queued.Length && !queued[index]){queued[index]=true;queue.Enqueue(index);}}
             for(int index=0;index<Recipe.numRecipes;index++)
             {
+                if ((++batch & 127) == 0) yield return true;
                 var recipe=Main.recipe[index];
                 if(recipe==null || recipe.Disabled || recipe.createItem.IsAir) continue;
                 foreach(int tile in recipe.requiredTile)
@@ -936,6 +997,7 @@ namespace AE2ForTerraria.Progression
             _routeHints.Clear();
             foreach (var route in acquisitionRoutes)
             {
+                if ((++batch & 63) == 0) yield return true;
                 if (route.Gate < 0) continue;
                 if (!_routeHints.TryGetValue(route.Output, out var hints)) _routeHints[route.Output] = hints = new();
                 string conditions = route.Conditions == null ? "" : string.Join("；", route.Conditions.Select(c => c.Description.Value));
@@ -989,6 +1051,7 @@ namespace AE2ForTerraria.Progression
             foreach(var key in _inferredCache.Keys.ToArray()) EnqueueSource(key.Type);
             while(queue.Count>0 || sourceQueue.Count>0)
             {
+                if ((++batch & 15) == 0) yield return true;
                 if(sourceQueue.Count>0)
                 {
                     int source=sourceQueue.Dequeue();sourceQueued.Remove(source);
@@ -1029,16 +1092,31 @@ namespace AE2ForTerraria.Progression
             foreach(int tier in _inferredCache.Values)
                 if(tier >= 0 && tier < _effectiveTiers.Length) _effectiveTiers[tier] = true;
             // A new recipe route still matters when its output was obtainable earlier by exploration or drops.
-            foreach(var recipe in Main.recipe.Take(Recipe.numRecipes))
+            var equipment = new List<BossEquipment.Route>();
+            for (int index = 0; index < Recipe.numRecipes; index++)
             {
+                if ((++batch & 31) == 0) yield return true;
+                var recipe = Main.recipe[index];
                 if(recipe == null || recipe.Disabled || recipe.createItem.IsAir) continue;
                 int tier = RecipeTier(recipe);
-                if(tier >= 0 && tier < _effectiveTiers.Length) _effectiveTiers[tier] = true;
+                if(tier < 0 || tier >= _effectiveTiers.Length) continue;
+                _effectiveTiers[tier] = true;
+                if (BossEquipment.IsEquipment(recipe.createItem))
+                    equipment.Add(new(index, recipe.createItem.type, tier, recipe.createItem.accessory));
             }
+            _equipmentRoutes = equipment;
             _tierCacheReady=true;_tierRecipeRevision=_recipes.Revision;
-            TierBuildMilliseconds=System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             RankedItemCount=_inferredCache.Count;
         }
+
+        internal bool EquipmentStationKnown(int tile, int prefix, Func<int, bool> itemKnown)
+        {
+            int natural = ProgressionSources.NaturalStationTier(this, tile);
+            return natural >= 0 && natural <= prefix
+                || _stationItems.TryGetValue(tile, out var items) && items.Exists(type => itemKnown(type));
+        }
+
+        internal int ExplicitEquipmentStage(int type) => _explicitItemTier.GetValueOrDefault(ItemKey.Crafted(type), UnknownTier);
 
         private string RecipeReason(Recipe recipe, int tier)
         {
@@ -1100,7 +1178,7 @@ namespace AE2ForTerraria.Progression
 			NpcIndex.EnsureBuilt();
 			AnchorItemsFromBosses();
             ProgressionSources.Anchor(this,_bossAnchored);
-			_inferredCache.Clear(); _tierCacheReady=false;
+			_inferredCache.Clear(); InvalidateTierCache();
 		}
 	}
 }

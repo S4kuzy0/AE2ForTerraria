@@ -119,6 +119,34 @@ namespace AE2ForTerraria.Systems
 		}
 
 
+        private const byte ClientCraftGoal = (MessageTag << ProtocolShift) | 54;
+
+        internal static void OrderGoal(Point16 position, int type, long target, string signature)
+        {
+            if (!IsClient) return;
+            var packet = CreatePacket();
+            packet.Write(ClientCraftGoal);
+            packet.Write(position.X); packet.Write(position.Y);
+            packet.Write(type); packet.Write(target);
+            packet.Write(System.Convert.FromHexString(signature));
+            packet.Send();
+        }
+
+        internal static void ReceiveGoal(Point16 position, BinaryReader reader, int who)
+        {
+            int type = reader.ReadInt32();
+            long target = reader.ReadInt64();
+            byte[] signature = reader.ReadBytes(32);
+            if (signature.Length != 32 || target <= 0 || !SavedItemGuard.IsValidType(type)
+                || !CheckPermission(ClientCraftGoal, position, who)) return;
+            var recipe = BrowserContent.ExactRecipe(type, System.Convert.ToHexString(signature));
+            if (recipe == null) { Notify(who, ModText.Get("GuideCraftChanged", "库存、订单或配方已变化，请重新检查。")); return; }
+            bool success = TerminalCraftingExecutor.SubmitGoal(position, new CraftingGoal(recipe, target),
+                Main.player[who].name, out string status, out long ordered);
+            if (success && ordered > 0) AuditOrder(position, who, ItemKey.Crafted(type), ordered);
+            Notify(who, status);
+        }
+
 		public static void Order(Point16 position, ItemKey key, long amount)
 		{
 			if (!IsClient)

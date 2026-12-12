@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AE2ForTerraria.Core;
+using AE2ForTerraria.Progression;
 using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -12,31 +13,50 @@ namespace AE2ForTerraria.UI;
 
 internal sealed class GuideUIState : MovableWindowState
 {
-    private static readonly WindowGeometry Geometry = WindowGeometry.Compact();
-    private sealed record Page(GuidePage Kind, string Content, string Recipe, long Quantity, int Scroll = 0);
+    private static readonly WindowGeometry Geometry = new(430, 320, 360, 260);
+    private sealed record Page(GuidePage Kind, string Content, string Recipe, long Quantity, int Scroll = 0,
+        bool Expanded = false, BossGearView Gear = null);
     private Page _page = new(GuidePage.Tutorial, "", "", 1);
     private readonly Stack<Page> _history = new();
     private GuideGoals _goals = new();
     private UIButton _back, _targets, _tutorial, _refresh;
+    private UIDragBar _titleBar;
     private UIGuideList _list;
+    private readonly BossGearGuide _gear = new();
+    private UIBrowserSearchField _gearSearch;
+    private UIButton _gearPrev, _gearNext;
+    private Terraria.GameContent.UI.Elements.UIText _gearPageLabel;
+    private bool _gearTyping;
+    public override bool SearchBoxFocused => _gearTyping;
     private ulong _refreshAt;
     private int _recipeRevision = -1;
+    private BossPreparationCatalog _bossCatalog;
+    private int _bossIndex = -1;
     internal IReadOnlyList<GuideRow> Rows => _list?.Rows ?? Array.Empty<GuideRow>();
 
     public override void OnInitialize()
     {
-        InitWindow(Geometry, "行动指南");
-        _back = Button("返回", Back);
-        _targets = Button("收藏下一步", () => Show(GuidePage.Goals));
-        _tutorial = Button("终端入门", () => Show(GuidePage.Tutorial));
-        _refresh = Button("重新检查", () => Refresh(true));
-        _list = new UIGuideList { Navigate = Follow }; Window.Append(_list); RequestLayout();
+        InitWindow(Geometry, ModText.Get("GuideTitle", "行动指南"));
+        _titleBar = Window.Children.OfType<UIDragBar>().Single();
+        _back = Button(ModText.Get("GuideBack", "返回"), Back);
+        _targets = Button("", TargetAction);
+        _tutorial = Button("", TutorialAction);
+        _refresh = Button(ModText.Get("GuideRefresh", "重新检查"), RefreshAction);
+        _list = new UIGuideList { Navigate = Follow }; Window.Append(_list);
+        _gearSearch = new UIBrowserSearchField { Focused = () => _gearTyping, EndInput = () => _gearTyping = false,
+            Placeholder = ModText.Get("GearSearch", "名称、拼音或 @模组") };
+        _gearSearch.OnLeftClick += (_, _) => _gearTyping = true;
+        Window.OnLeftMouseDown += (evt, _) => { if (evt.Target != _gearSearch) _gearTyping = false; };
+        _gearPrev = Button("‹", () => GearPage(-1)); _gearPrev.Remove();
+        _gearNext = Button("›", () => GearPage(1)); _gearNext.Remove();
+        _gearPageLabel = new Terraria.GameContent.UI.Elements.UIText("", .68f) { IgnoresMouseInteraction = true };
+        RequestLayout();
     }
     private UIButton Button(string label, Action action)
     {
         var button = new UIButton(label, .7f); button.OnLeftClick += (_, _) => action(); Window.Append(button); return button;
     }
-    internal void Show(GuidePage kind, int item = 0, string recipe = "", long quantity = 1, bool remember = true)
+    internal void Show(GuidePage kind, int item = 0, string recipe = "", long quantity = 1, bool remember = true, BossGearView gear = null)
     {
         if (!remember) _history.Clear();
         if (remember && _list != null)
@@ -46,10 +66,54 @@ internal sealed class GuideUIState : MovableWindowState
                 var recent = _history.Take(BrowserHistory.Capacity - 1).Reverse().ToArray();
                 _history.Clear(); foreach (var entry in recent) _history.Push(entry);
             }
-            _history.Push(_page with { Scroll = _list.Scroll });
+            string content = _page.Kind == GuidePage.BossPrep && _bossIndex >= 0 ? _bossCatalog.Entries[_bossIndex].Id : _page.Content;
+            _history.Push(_page with { Content = content, Scroll = _list.Scroll });
         }
-        _page = new(kind, item > 0 ? BrowserContent.Name(item, kind == GuidePage.Npc) : "", recipe, Math.Max(1, quantity));
+        _page = new(kind, item > 0 ? BrowserContent.Name(item, kind == GuidePage.Npc) : "", recipe, Math.Max(1, quantity), Gear: gear);
         _list.Scroll = 0; Refresh(true);
+    }
+    private void TargetAction()
+    {
+        if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { Accessories = !_page.Gear.Accessories, Page = 0 }, true);
+        else if (_page.Kind == GuidePage.BossPrep) ChooseBoss();
+        else Show(GuidePage.Goals);
+    }
+    private void TutorialAction()
+    {
+        if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { Earlier = !_page.Gear.Earlier, Page = 0 }, true);
+        else if (_page.Kind == GuidePage.BossPrep) SelectBoss("");
+        else Show(GuidePage.Tutorial);
+    }
+    private void RefreshAction()
+    {
+        if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { ReadyOnly = !_page.Gear.ReadyOnly, Page = 0 });
+        else Refresh(true);
+    }
+    private void GearPage(int step) => ChangeGear(_page.Gear with { Page = Math.Clamp(_gear.PageIndex + step, 0, _gear.PageCount - 1) });
+
+    private void ChangeGear(BossGearView view, bool stageChanged = false)
+    {
+        var previous = _page.Gear;
+        _page = _page with { Gear = view }; _list.Scroll = 0;
+        if (stageChanged) Refresh(true);
+        else
+        {
+            if (view.Query != previous.Query) _gear.ApplyFilter(view, 0);
+            _gear.Advance(view);
+            UpdateGearRows(0);
+        }
+    }
+    private void ChooseBoss()
+    {
+        var entries = _bossCatalog.Entries;
+        UIChoiceMenu.Show(Window, _targets, entries.Select(entry => entry.Name).ToArray(),
+            (index, _) => SelectBoss(entries[index].Id), _bossIndex);
+    }
+    private void SelectBoss(string id)
+    {
+        _page = _page with { Content = id, Expanded = false };
+        _list.Scroll = 0;
+        Refresh(true);
     }
     private void Back()
     {
@@ -66,12 +130,40 @@ internal sealed class GuideUIState : MovableWindowState
             case GuideLink.Storage: Show(GuidePage.Storage); break;
             case GuideLink.Network: UISystem.OpenNetworkOverview(); break;
             case GuideLink.Npc: if (row.Npc > 0) Show(GuidePage.Npc, row.Npc); break;
+            case GuideLink.Goals: Show(GuidePage.Goals); break;
+            case GuideLink.BossGear:
+                if (_page.Kind == GuidePage.BossPrep && _bossIndex >= 0)
+                    Show(GuidePage.BossGear, gear: new BossGearView(_bossCatalog.Entries[_bossIndex].Id));
+                break;
+            case GuideLink.GearItem:
+                if (_page.Kind == GuidePage.BossGear) Show(GuidePage.GearItem, row.Item, gear: _page.Gear);
+                break;
+            case GuideLink.GearRecipes:
+                if (_page.Kind == GuidePage.GearItem && BrowserContent.Resolve(_page.Content, out int gearType, out _))
+                { _page = _page with { Expanded = !_page.Expanded }; UpdateGearRows(gearType); }
+                break;
+            case GuideLink.BossDetails:
+                if (_page.Kind == GuidePage.BossPrep && _bossIndex >= 0)
+                {
+                    _page = _page with { Content = _bossCatalog.Entries[_bossIndex].Id, Expanded = !_page.Expanded };
+                    Refresh(false);
+                }
+                break;
+            case GuideLink.AddBossGoal: BossPrepGuide.AddGoal(row); Refresh(false); break;
+            case GuideLink.CraftGoal:
+                if (!GuideCrafting.Submit(row)) Show(GuidePage.Recipe, row.Item, row.Recipe, GuideCrafting.Missing(row.Item, row.Quantity));
+                else Refresh(true);
+                break;
         }
     }
     private void Refresh(bool force)
     {
         _refreshAt = Main.GameUpdateCount; _recipeRevision = StorageSystem.Recipes?.Revision ?? -1;
-        int type = BrowserContent.Resolve(_page.Content, out int resolved, out bool npc) && npc == (_page.Kind == GuidePage.Npc) ? resolved : 0;
+        bool bossPage = _page.Kind == GuidePage.BossPrep;
+        bool gearList = _page.Kind == GuidePage.BossGear;
+        bool gearDetail = _page.Kind == GuidePage.GearItem;
+        SetGearControlsVisible(gearList);
+        int type = !bossPage && BrowserContent.Resolve(_page.Content, out int resolved, out bool npc) && npc == (_page.Kind == GuidePage.Npc) ? resolved : 0;
         List<GuideRow> rows;
         switch (_page.Kind)
         {
@@ -80,18 +172,78 @@ internal sealed class GuideUIState : MovableWindowState
             case GuidePage.Npc: rows = WikiGuidance.Npc(type); break;
             case GuidePage.Recipe: rows = WikiGuidance.RecipeHelp(type, _page.Recipe, _page.Quantity); break;
             case GuidePage.Storage: rows = TerminalGuide.Storage(); break;
+            case GuidePage.BossPrep:
+                _bossCatalog = BossPreparation.Read();
+                _bossIndex = string.IsNullOrEmpty(_page.Content) ? _bossCatalog.NextInOrderIndex : _bossCatalog.IndexOf(_page.Content);
+                rows = BossPrepGuide.Rows(_bossCatalog, _bossIndex, _page.Expanded); break;
+            case GuidePage.BossGear:
+            case GuidePage.GearItem:
+                _gearSearch.SetText(_page.Gear.Query);
+                _gear.Load(BossPreparation.Read(), _page.Gear, type);
+                _gear.Advance(_page.Gear);
+                rows = gearList ? _gear.List(_page.Gear) : _gear.Item(type, _page.Expanded); break;
             default: rows = TerminalGuide.Tutorial(); break;
         }
         _list.SetRows(rows); _back.Enabled = true;
+        _titleBar.Title = bossPage ? ModText.Get("BtnBossPrep", "Boss 备战") : ModText.Get("GuideTitle", "行动指南");
+        _targets.SetText(bossPage ? ModText.Get("BossPrepChoose", "切换 Boss") : ModText.Get("GuideTargetsShort", "收藏下一步"), .7f, false);
+        _tutorial.SetText(bossPage ? ModText.Get("BossPrepNext", "清单下一位") : ModText.Get("GuideTutorial", "终端入门"), .7f, false);
+        _targets.Dropdown = bossPage;
+        _targets.Enabled = !bossPage || _bossCatalog.Entries.Count > 0;
+        _tutorial.Enabled = !bossPage || _bossCatalog.NextInOrderIndex >= 0;
         _targets.Selected = _page.Kind == GuidePage.Goals; _tutorial.Selected = _page.Kind == GuidePage.Tutorial;
+        _refresh.SetText(ModText.Get("GuideRefresh", "重新检查"), .7f, false);
+        _refresh.Selected = false; _refresh.Enabled = true;
+        if (gearList || gearDetail) _titleBar.Title = ModText.Get("BossGearOpen", "本阶段装备");
+        if (gearList) SetGearLabels();
+    }
+    private void UpdateGearRows(int itemType)
+    {
+        if (_page.Kind == GuidePage.GearItem) _list.SetRows(_gear.Item(itemType, _page.Expanded));
+        else { _list.SetRows(_gear.List(_page.Gear)); SetGearLabels(); }
+    }
+    private void SetGearLabels()
+    {
+        var view = _page.Gear;
+        _targets.SetText(view.Accessories ? ModText.Get("GearAccessories", "饰品") : ModText.Get("GearWeapons", "武器"), .7f, false);
+        _tutorial.SetText(view.Earlier ? ModText.Get("GearEarlier", "含早期装备") : ModText.Get("GearCurrent", "仅本阶段"), .7f, false);
+        _refresh.SetText(_gear.Available || view.ReadyOnly ? ModText.Get("GearReadyOnly", "只看能做") : ModText.Get("GearNeedsHost", "需合成终端"), .7f, false);
+        _refresh.Enabled = _gear.Available || view.ReadyOnly; _refresh.Selected = view.ReadyOnly;
+        _gearPrev.Enabled = _gear.PageIndex > 0; _gearNext.Enabled = _gear.PageIndex + 1 < _gear.PageCount;
+        if (_gearPageLabel.Text != _gear.PageLabel) _gearPageLabel.SetText(_gear.PageLabel);
+    }
+    private void SetGearControlsVisible(bool visible)
+    {
+        if (visible == (_gearSearch.Parent != null)) return;
+        if (!visible) { _gearTyping = false; ImeInput.Blur(); }
+        foreach (var element in new UIElement[] { _gearSearch, _gearPrev, _gearNext, _gearPageLabel })
+            if (visible) Window.Append(element); else element.Remove();
+        RequestLayout();
     }
     protected override void UpdateWindow(GameTime time)
     {
         base.UpdateWindow(time);
-        if (_page.Kind == GuidePage.Goals)
+        if (_page.Kind == GuidePage.BossGear && _gearSearch.Text != _page.Gear.Query)
+            ChangeGear(_page.Gear with { Query = _gearSearch.Text, Page = 0 });
+        if (_page.Kind is GuidePage.BossGear or GuidePage.GearItem)
+        {
+            if (_recipeRevision != (StorageSystem.Recipes?.Revision ?? -1) || Main.GameUpdateCount - _refreshAt >= (_gear.Preparing ? 30u : 300u)) Refresh(false);
+            else if (_gear.Advance(_page.Gear))
+            {
+                BrowserContent.Resolve(_page.Content, out int gearType, out _);
+                UpdateGearRows(gearType);
+            }
+        }
+        else if (_page.Kind == GuidePage.Goals)
         { if (_goals.Update()) _list.SetRows(_goals.Rows()); }
         else if (_recipeRevision != (StorageSystem.Recipes?.Revision ?? -1)
-            || Main.GameUpdateCount - _refreshAt >= (_page.Kind == GuidePage.Sources ? 180u : 60u)) Refresh(false);
+            || Main.GameUpdateCount - _refreshAt >= (_page.Kind is GuidePage.Sources or GuidePage.BossPrep ? 180u : 60u)) Refresh(false);
+    }
+    public override void OnDeactivate()
+    {
+        if (_page.Kind == GuidePage.BossPrep) UIChoiceMenu.Close();
+        if (_gearTyping) { _gearTyping = false; ImeInput.Blur(); }
+        base.OnDeactivate();
     }
     protected override void ApplyLayout()
     {
@@ -100,9 +252,21 @@ internal sealed class GuideUIState : MovableWindowState
         float width = (Geo.W - Pad * 2 - 12) / 4;
         for (int i = 0; i < buttons.Length; i++)
         { buttons[i].Left.Set(Pad + i * (width + 4), 0); buttons[i].Top.Set(34, 0); buttons[i].Width.Set(width, 0); buttons[i].Height.Set(24, 0); }
-        _list.Left.Set(Pad, 0); _list.Top.Set(64, 0); _list.Width.Set(Geo.W - Pad * 2, 0); _list.Height.Set(Geo.H - 84, 0);
+        bool gearList = _gearSearch?.Parent != null;
+        float top = gearList ? 96 : 64;
+        if (gearList)
+        {
+            Place(_gearSearch, Pad, 64, Geo.W - Pad * 2 - 120, 26);
+            Place(_gearPrev, Geo.W - Pad - 114, 64, 30, 26);
+            Place(_gearPageLabel, Geo.W - Pad - 78, 69, 44, 20);
+            Place(_gearNext, Geo.W - Pad - 30, 64, 30, 26);
+        }
+        _list.Left.Set(Pad, 0); _list.Top.Set(top, 0); _list.Width.Set(Geo.W - Pad * 2, 0); _list.Height.Set(Geo.H - top - 20, 0);
         Window.Recalculate();
     }
+    private static void Place(UIElement element, float x, float y, float width, float height)
+    { element.Left.Set(x, 0); element.Top.Set(y, 0); element.Width.Set(width, 0); element.Height.Set(height, 0); }
+    protected override void DrawHoverTooltip(SpriteBatch batch) => _gearSearch?.DrawCandidates();
 }
 
 /// <summary>Wrapped action rows in a clipped viewport; scrollbar stops above the resize handle.</summary>
@@ -124,7 +288,7 @@ internal sealed class UIGuideList : UIElement
         _canvas.Width.Set(0, 1); _canvas.Height.Set(0, 1); Append(_canvas);
         OnLeftClick += (evt, _) =>
         {
-            if (!ContainsPoint(evt.MousePosition)) return;
+            if (UIChoiceMenu.IsOpen || !ContainsPoint(evt.MousePosition)) return;
             foreach (var hit in _hits)
                 if (hit.Bounds.Contains(evt.MousePosition.ToPoint())) { Navigate?.Invoke(hit.Row); return; }
         };
@@ -152,7 +316,7 @@ internal sealed class UIGuideList : UIElement
     public override void Update(GameTime gameTime)
     {
         base.Update(gameTime); ArrangeRows();
-        if (ContainsPoint(Main.MouseScreen))
+        if (!UIChoiceMenu.IsOpen && ContainsPoint(Main.MouseScreen))
         {
             Main.LocalPlayer.mouseInterface = true;
             int wheel = Terraria.GameInput.PlayerInput.ScrollWheelDelta / 120;
@@ -190,7 +354,7 @@ internal sealed class UIGuideList : UIElement
                 {
                     UITheme.DrawTriangle(batch, bounds.Right - 8, bounds.Center.Y, true, hover ? UITheme.Text : UITheme.Info);
                     owner._hits.Add((Rectangle.Intersect(bounds, area), entry.Row));
-                    if (hover) Main.hoverItemName = "点击继续查看；返回可回到上一页";
+                    if (hover && !UIChoiceMenu.IsOpen) Main.hoverItemName = entry.Row.Text;
                 }
             }
             if (owner._height > area.Height)

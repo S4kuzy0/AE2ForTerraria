@@ -681,10 +681,84 @@ UI: {
 	HintDriveContents: 左键取一个堆叠,右键取全部
 	LblMoreIngredients: …还有 {0} 种材料(放大窗口可显示更多)
 	BtnHelp: ? 帮助
+	GuideCraftAction: 为网络制作 {0} ×{1}（补至 {2}）
+	GuideCraftCovered: 网络库存和已有入库订单已足够。
+	GuideCraftTerminal: 请打开有使用权限的合成终端。
+	GuideCraftPaused: 制作队列已暂停，请先在任务页恢复。
+	GuideCraftChanged: 库存、订单或配方已变化，请重新检查。
+	GuideCraftCheck: 终端完整路线检查 · 当前配方
+	GuideCraftSent: 已请求服务器按当前配方补齐网络库存。
+	BrowseCategories: 分类
 	HelpHint: 聊天输入 /meguide 可直接打开终端入门
 	GuideTutorial: 终端入门
 	GuideFavoriteGoals: 收藏目标 · 下一步
-	GuideCommandDescription: 打开 ME 终端入门，查看设备配方和搭建步骤。
+	GuideCommandDescription: 打开终端入门。输入 /meguide boss 查看 Boss 备战。
+	GuideTitle: 行动指南
+	GuideBack: 返回
+	GuideRefresh: 重新检查
+	GuideTargetsShort: 收藏下一步
+	BtnBossPrep: Boss 备战
+	BossPrepChoose: 切换 Boss
+	BossPrepNext: 清单下一位
+	BossPrepNextName: 清单下一位 · {0}
+	BossPrepNoEntries: 当前没有可读取的 Boss 条目。
+	BossPrepComplete: 清单中的 Boss 均已击败。可从“切换 Boss”查看已有目标。
+	BossPrepNoNext: 当前没有可确认的下一场战斗。可从“切换 Boss”手动选目标。
+	BossPrepDefeated: 本世界已击败
+	BossPrepUnavailable: 当前世界条件不符
+	BossPrepUnknownProgress: 当前击败进度待确认。
+	BossPrepUnknownConditions: 召唤条件待确认。
+	BossPrepNoItem: 此目标未登记召唤物。
+	BossPrepDetails: 查看召唤详情
+	BossPrepHideDetails: 收起召唤详情
+	BossPrepSummonSource: 相关召唤物品 · {0}
+	BossPrepOpenGoal: 已加入目标 · 查看采集清单
+	BossPrepAddGoal: 加入采集目标
+	BossGearOpen: 本阶段装备
+	BossGearUnknown: 尚无法核定此目标的装备阶段。
+	BossGearCount: "{0}战前 · {1} · {2} 件"
+	BossGearPartial: （仅列已确认阶段）
+	GearNeedTerminal: 请先打开有使用权限的合成终端。
+	GearChecking: 已核对网络材料与工作站 {0}/{1} 件。
+	GearPreparing: 正在整理已启用模组的装备配方…
+	GearLimitedCount: 另有 {0} 件尚无法通过自动规划确认。
+	GearNoReady: 当前筛选下没有已核实能制作的装备。
+	GearNoMatch: 没有匹配的装备。可更换类别、清空搜索或包含更早阶段。
+	GearReadyItem: "{0} · 网络可做"
+	GearRouteChanged: 阶段或配方已变化，请返回列表重新选择。
+	GearAlreadyCovered: 网络已存有或已下单该装备。
+	GearSources: 查看获取来源
+	GearHideRecipes: 收起其他配方
+	GearOtherRecipes: 其他阶段内配方（{0}）
+	GearRecipe: 查看配方
+	GearRecipeMaterials: 配方 · {0}
+	GearSearch: 名称、拼音或 @模组
+	GearAccessories: 饰品
+	GearWeapons: 武器
+	GearEarlier: 含早期装备
+	GearCurrent: 仅本阶段
+	GearReadyOnly: 只看能做
+	GearNeedsHost: 需合成终端
+	GearNoTerminalCheck: 尚未连接可用的合成终端，当前仅核对阶段。
+	GearCheckingItem: 正在核对这件装备的材料、工作站与条件。
+	GearBlockedItem: 当前网络条件不足，点配方查看缺项。
+	GearLimitedItem: 自动规划未能确认，点配方逐项检查。
+	BossPrepCrown: 使用史莱姆王冠，也可在史莱姆雨期间击败足够多的史莱姆。
+	BossPrepNight: 夜间使用召唤物。
+	BossPrepWorm: 在腐化之地使用蠕虫诱饵，或摧毁第三颗暗影珠。
+	BossPrepBrain: 在猩红之地使用血腥脊椎，或摧毁第三颗猩红之心。
+	BossPrepBee: 在丛林使用憎恶之蜂，或破坏地下蜂巢的幼虫。
+	BossPrepSkeleton: 夜间与地牢入口的老人交谈并选择诅咒。再次挑战也可在夜间装备服装商巫毒娃娃后击败服装商。
+	BossPrepDeer: 在雪原使用鹿华。
+	BossPrepWall: 向导存活时，在地狱把向导巫毒娃娃丢进熔岩；也可让向导本人在地狱的熔岩中死亡。
+	BossPrepQueen: 在神圣之地使用明胶水晶。
+	BossPrepPlant: 击败三位机械 Boss 后，在地下丛林寻找并打破世纪之花花苞。
+	BossPrepGolem: 击败世纪之花后，携带丛林蜥蜴电池，右键丛林神庙里的丛林蜥蜴祭坛。
+	BossPrepFishron: 用松露虫作鱼饵，在海洋垂钓。
+	BossPrepEmpress: 击败世纪之花后，夜间在地表神圣之地寻找并击败七彩草蛉；捕捉后也可放出再击败。
+	BossPrepBetsy: 击败石巨人后，放置埃特尼亚水晶座并消耗埃特尼亚水晶开启撒旦军队，在第三阶最后一波迎战。
+	BossPrepCultist: 击败石巨人后，击败地牢入口的四名邪教徒。
+	BossPrepMoon: 摧毁四根天界柱；也可在击败石巨人后满足事件条件时使用天界符。
 	UnboundKey: 未绑定
 	HelpBody:
 		'''

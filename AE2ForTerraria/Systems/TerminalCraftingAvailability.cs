@@ -21,11 +21,12 @@ internal sealed class TerminalCraftingAvailability
     private ulong _conditionsAt = ulong.MaxValue;
     private sealed record Preview(CraftPlanner Planner, MECraftingTerminalEntity Terminal, string Requester,
         Dictionary<ItemKey,long> Stock, Dictionary<Recipe,bool> Conditions, CraftPlan Plan);
-    private readonly Dictionary<(int Type,long Quantity),Preview> _previews = new();
+    private readonly Dictionary<(int Type,long Quantity,Recipe Root),Preview> _previews = new();
     internal int PreviewCacheHits { get; private set; }
     public readonly CraftabilityCache Catalogue = new();
     public int Revision => Catalogue.Revision;
     internal bool CanUse => _canUse;
+    internal int StationRevision { get; private set; }
 
     public void Reset() { Catalogue.Clear(); _stock.Clear(); _conditionsThisFrame.Clear(); _previews.Clear(); _terminal = null; }
 
@@ -47,7 +48,7 @@ internal sealed class TerminalCraftingAvailability
         _stations = _terminal?.ConnectedStations() ?? (IReadOnlyList<Item>)Array.Empty<Item>();
         var stationTiles=new HashSet<int>();
         foreach(var station in _stations) if(station!=null && !station.IsAir) stationTiles.Add(station.createTile);
-        if(!_stationTiles.SetEquals(stationTiles)) { _stationTiles=stationTiles; Catalogue.StationsChanged(); }
+        if(!_stationTiles.SetEquals(stationTiles)) { _stationTiles=stationTiles; StationRevision++; Catalogue.StationsChanged(); }
         _stock.Clear();
         bool manage = level >= NetworkRegistry.LevelManage;
         HashSet<int> localLocked = null;
@@ -76,7 +77,13 @@ internal sealed class TerminalCraftingAvailability
         return allowed;
     }
 
-    public CraftPlan Plan(ItemKey key, long quantity)
+    internal void ApplyGearContext(CraftabilityCache gear, bool stationsChanged)
+    {
+        gear.SetContext(TerminalCraftingCacheSystem.AvailabilityPlanner, _stock, (_terminal, _requester, _canUse), CanUseRecipe);
+        if (stationsChanged) gear.StationsChanged();
+    }
+
+    public CraftPlan Plan(ItemKey key, long quantity, Recipe root = null)
     {
         Refresh();
         if (StorageSystem.Planner == null || !_canUse)
@@ -87,7 +94,7 @@ internal sealed class TerminalCraftingAvailability
                 : !UISystem.TerminalCanUse ? "需要网络使用权限" : "需要连接合成终端");
             return unavailable;
         }
-        var id=(key.Type,quantity);
+        var id=(key.Type,quantity,root);
         if(_previews.TryGetValue(id,out var preview) && ReferenceEquals(preview.Planner,StorageSystem.Planner)
             && ReferenceEquals(preview.Terminal,_terminal) && preview.Requester==_requester
             && CraftabilityCache.SameStock(preview.Stock,_stock))
@@ -98,7 +105,13 @@ internal sealed class TerminalCraftingAvailability
             if(current) {PreviewCacheHits++;return preview.Plan;}
         }
         var conditions=new Dictionary<Recipe,bool>();
-        bool Filter(Recipe recipe) {bool allowed=CanUseRecipe(recipe);conditions[recipe]=allowed;return allowed;}
+        bool Filter(Recipe recipe)
+        {
+            if (root != null && recipe.createItem.type == key.Type && !ReferenceEquals(recipe, root)) return false;
+            bool allowed = CanUseRecipe(recipe);
+            conditions[recipe] = allowed;
+            return allowed;
+        }
         var plan=StorageSystem.Planner.Plan(_stock,ItemKey.Crafted(key.Type),quantity,Filter,useExistingTarget:false);
         if(_previews.Count>=4 && !_previews.ContainsKey(id)) _previews.Clear();
         _previews[id]=new(StorageSystem.Planner,_terminal,_requester,new(_stock),conditions,plan);

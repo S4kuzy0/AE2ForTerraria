@@ -684,10 +684,84 @@ UI: {
 	HintDriveContents: Left-click takes a stack, right-click takes all
 	LblMoreIngredients: ... {0} more ingredients (enlarge the window to see them)
 	BtnHelp: ? Help
+	GuideCraftAction: Craft {0} ×{1} for network stock (target {2})
+	GuideCraftCovered: Network stock and existing orders already cover this target.
+	GuideCraftTerminal: Open a crafting terminal you can use.
+	GuideCraftPaused: Resume the crafting queue on the Tasks page first.
+	GuideCraftChanged: Stock, orders or the recipe changed. Check again.
+	GuideCraftCheck: Terminal plan for the selected recipe
+	GuideCraftSent: Requested a network stock top-up using the selected recipe.
+	BrowseCategories: Categories
 	HelpHint: Type /meguide in chat to open the terminal tutorial
 	GuideTutorial: Terminal tutorial
 	GuideFavoriteGoals: Favorite goals · Next steps
-	GuideCommandDescription: Open the ME terminal tutorial for device recipes and setup instructions.
+	GuideCommandDescription: Open the terminal tutorial. Use /meguide boss for boss preparation.
+	GuideTitle: Action guide
+	GuideBack: Back
+	GuideRefresh: Recheck
+	GuideTargetsShort: Favorite goals
+	BtnBossPrep: Boss prep
+	BossPrepChoose: Choose boss
+	BossPrepNext: Next in order
+	BossPrepNextName: Next in order · {0}
+	BossPrepNoEntries: No boss entries are available.
+	BossPrepComplete: All listed bosses have been defeated. Use Choose boss to revisit a fight.
+	BossPrepNoNext: The next fight cannot be determined. Use Choose boss to pick a target.
+	BossPrepDefeated: Defeated in this world
+	BossPrepUnavailable: Current world conditions do not match.
+	BossPrepUnknownProgress: Defeat status is unknown.
+	BossPrepUnknownConditions: Summoning conditions are unconfirmed.
+	BossPrepNoItem: No summoning item is listed for this boss.
+	BossPrepDetails: Show summon details
+	BossPrepHideDetails: Hide summon details
+	BossPrepSummonSource: Summoning item · {0}
+	BossPrepOpenGoal: Tracked · View collection list
+	BossPrepAddGoal: Add to collection goals
+	BossGearOpen: Gear for this stage
+	BossGearUnknown: The crafting stage for this target is unknown.
+	BossGearCount: Before {0} · {1} · {2} items
+	BossGearPartial: " (confirmed stages only)"
+	GearNeedTerminal: Open a crafting terminal you can use.
+	GearChecking: Checked network stock and stations for {0}/{1} items.
+	GearPreparing: Indexing equipment recipes from enabled mods…
+	GearLimitedCount: Automatic planning was inconclusive for {0} more items.
+	GearNoReady: No matching item is confirmed craftable on this network.
+	GearNoMatch: No gear matches these filters. Switch category, clear the search or include earlier stages.
+	GearReadyItem: "{0} · Network ready"
+	GearRouteChanged: The stage or recipes changed. Return to the list and choose again.
+	GearAlreadyCovered: The network already has this item or an incoming order.
+	GearSources: View sources
+	GearHideRecipes: Hide other recipes
+	GearOtherRecipes: Other eligible recipes ({0})
+	GearRecipe: Check recipe
+	GearRecipeMaterials: Recipe · {0}
+	GearSearch: Name, pinyin or @mod
+	GearAccessories: Accessories
+	GearWeapons: Weapons
+	GearEarlier: Include earlier
+	GearCurrent: This stage only
+	GearReadyOnly: Craftable only
+	GearNeedsHost: Needs terminal
+	GearNoTerminalCheck: Open a usable crafting terminal to check this recipe against your network.
+	GearCheckingItem: Checking materials, stations and conditions for this item.
+	GearBlockedItem: This network cannot make it now. Open a recipe to check what is missing.
+	GearLimitedItem: Automatic planning was inconclusive. Open a recipe to check the requirements.
+	BossPrepCrown: Use a Slime Crown, or defeat enough slimes during Slime Rain.
+	BossPrepNight: Use the summon item at night.
+	BossPrepWorm: Use Worm Food in the Corruption, or break a third Shadow Orb.
+	BossPrepBrain: Use a Bloody Spine in the Crimson, or break a third Crimson Heart.
+	BossPrepBee: Use an Abeemination in the Jungle, or break a larva inside an underground hive.
+	BossPrepSkeleton: Speak to the Old Man at the Dungeon entrance at night and choose Curse. For a rematch, equip a Clothier Voodoo Doll and defeat the Clothier at night.
+	BossPrepDeer: Use a Deer Thing in the Snow biome.
+	BossPrepWall: While the Guide is alive, drop a Guide Voodoo Doll into lava in the Underworld. The Guide himself dying in Underworld lava also works.
+	BossPrepQueen: Use a Gelatin Crystal in the Hallow.
+	BossPrepPlant: After defeating all three mechanical bosses, find and break a Plantera's Bulb in the Underground Jungle.
+	BossPrepGolem: After defeating Plantera, carry a Lihzahrd Power Cell and interact with the Lihzahrd Altar in the Jungle Temple.
+	BossPrepFishron: Fish in the Ocean using a Truffle Worm as bait.
+	BossPrepEmpress: After defeating Plantera, find and kill a Prismatic Lacewing in the surface Hallow at night. A captured lacewing can also be released and killed.
+	BossPrepBetsy: After defeating Golem, use an Eternia Crystal on its stand to start the tier-three Old One's Army. Betsy appears in the final wave.
+	BossPrepCultist: After defeating Golem, defeat the four cultists at the Dungeon entrance.
+	BossPrepMoon: Destroy all four Celestial Pillars, or use a Celestial Sigil after Golem when no conflicting event is active.
 	UnboundKey: Unbound
 	HelpBody:
 		'''

@@ -58,7 +58,7 @@ namespace AE2ForTerraria.UI
 
 		private UIText _hint;
 		private UIScrollText _body;
-        private UIButton _guide, _goals;
+        private UIButton _guide, _goals, _boss;
 
 		public override void OnInitialize()
 		{
@@ -67,7 +67,9 @@ namespace AE2ForTerraria.UI
             _guide.OnLeftClick += (_, _) => UISystem.OpenGuide(GuidePage.Tutorial);
             _goals = new UIButton("", .75f);
             _goals.OnLeftClick += (_, _) => UISystem.OpenGuide(GuidePage.Goals);
-            Window.Append(_guide); Window.Append(_goals);
+            _boss = new UIButton("", .75f);
+            _boss.OnLeftClick += (_, _) => UISystem.OpenGuide(GuidePage.BossPrep);
+            Window.Append(_boss); Window.Append(_guide); Window.Append(_goals);
 
 			_hint = new UIText(string.Empty, 0.75f, false);
 			_hint.TextColor = UITheme.Muted;
@@ -99,6 +101,7 @@ namespace AE2ForTerraria.UI
 				Binding(AE2ForTerraria.SearchBinding), Binding(AE2ForTerraria.OverviewBinding),
 				Binding(AE2ForTerraria.RemoteBinding), Binding(AE2ForTerraria.MagnetBinding)));
 			_hint.SetText(ModText.Get("HelpHint", "聊天输入 /meguide 可直接打开终端入门"));
+			_boss.SetText(ModText.Get("BtnBossPrep", "Boss 备战"), .75f, false);
 			_guide.SetText(ModText.Get("GuideTutorial", "终端入门"), .75f, false);
 			_goals.SetText(ModText.Get("GuideFavoriteGoals", "收藏目标 · 下一步"), .75f, false);
 		}
@@ -112,8 +115,13 @@ namespace AE2ForTerraria.UI
 
 			_hint.Left.Set(Pad + 4f, 0f);
 			_hint.Top.Set(66f, 0f);
-            foreach (var button in new[] { _guide, _goals }) { button.Top.Set(34, 0); button.Height.Set(24, 0); button.Width.Set((w - Pad * 2 - 4) / 2, 0); }
-            _guide.Left.Set(Pad, 0); _goals.Left.Set(w / 2 + 2, 0);
+            var actions = new[] { _boss, _guide, _goals };
+            float width = (w - Pad * 2 - 8) / actions.Length;
+            for (int i = 0; i < actions.Length; i++)
+            {
+                actions[i].Left.Set(Pad + i * (width + 4), 0);
+                actions[i].Top.Set(34, 0); actions[i].Height.Set(24, 0); actions[i].Width.Set(width, 0);
+            }
 
 			_body.Left.Set(Pad, 0f);
 			_body.Top.Set(88f, 0f);

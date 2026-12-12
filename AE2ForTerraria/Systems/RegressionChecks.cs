@@ -51,6 +51,9 @@ public static class RegressionChecks
             Suite("digital singularity", DigitalSingularityRegression.Run);
             Suite("disk tier capacities", DiskCapacityRegression.Run);
             Suite("craftability", CraftabilityRegression.Run);
+            Suite("guide stock top-up", GuideCraftingRegression.Run);
+            Suite("boss preparation", BossPreparationRegression.Run);
+            Suite("boss stage equipment", BossEquipmentRegression.Run);
             Suite("progression routes", ProgressionRegression.Run);
             Suite("adaptive predicate safety", AdaptivePredicateRegressionChecks.Run);
             Suite("adaptive progression gates", AdaptiveProgressionRegressionChecks.Run);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using AE2ForTerraria.Content.Achievements;
 using AE2ForTerraria.Content.Tiles;
 using AE2ForTerraria.Systems;
@@ -50,6 +51,49 @@ public sealed class TerminalCraftingExecutor
         }
         return true;
     }
+
+    internal static bool SubmitGoal(Point16 position, CraftingGoal goal, string requester, out string status, out long ordered)
+    {
+        ordered = 0;
+        status = ModText.Get("GuideCraftTerminal", "请打开有使用权限的合成终端。");
+        if (Main.netMode == NetmodeID.MultiplayerClient || goal?.Recipe == null || goal.Target <= 0
+            || !TileEntity.ByPosition.TryGetValue(position, out var entity) || entity is not MECraftingTerminalEntity terminal)
+            return false;
+        var blocks = MENetwork.Collect(position.X, position.Y);
+        if (!HasPermission(MENetwork.CanonicalAnchor(blocks), requester, position, out _)) return false;
+        if (terminal.Paused)
+        {
+            status = ModText.Get("GuideCraftPaused", "制作队列已暂停，请先在任务页恢复。");
+            return false;
+        }
+        var storage = MENetwork.CollectStorage(position.X, position.Y);
+        long missing = GoalShortfall(goal, storage, blocks, null);
+        if (missing == 0)
+        {
+            status = ModText.Get("GuideCraftCovered", "网络库存和已有入库订单已足够。");
+            return true;
+        }
+        var key = ItemKey.Crafted(goal.Recipe.createItem.type);
+        if (!terminal.TryEnqueue(key, missing, requester, false, out var job)) return false;
+        try
+        {
+            if (!TryExecute(terminal, terminal, job, storage, out status, notifyCompletion: false, goal: goal)) return false;
+            ordered = missing;
+            MENet.SendNetworkLedgers(position.X, position.Y);
+            AchievementTriggers.Trigger<AutomateFirstItemAchievement>();
+            return true;
+        }
+        finally
+        {
+            // A failed guide action returns to the recipe check. Never leave a job that
+            // could later run a different recipe through the regular queue scheduler.
+            if (terminal.Jobs.Contains(job)) terminal.DropJob(job);
+        }
+    }
+
+    private static long GoalShortfall(CraftingGoal goal, List<IMEStorage> storage, List<Point16> blocks, MECraftingCpuEntity.Job ignore) =>
+        CraftingGoal.Missing(goal.Recipe.createItem.type, goal.Target, MENetwork.Aggregate(storage), blocks.Select(p => TileEntity.ByPosition.GetValueOrDefault(p))
+            .OfType<MECraftingCpuEntity>(), ignore);
 
     public static bool HasStation(IReadOnlyList<Item> stations,int tile)
     {
@@ -171,7 +215,7 @@ public sealed class TerminalCraftingExecutor
     }
 
     private static bool TryExecute(MECraftingTerminalEntity terminal,MECraftingCpuEntity host,MECraftingCpuEntity.Job job,
-        List<IMEStorage> storage,out string status,MEMolecularAssemblerEntity legacy=null,bool notifyCompletion=true)
+        List<IMEStorage> storage,out string status,MEMolecularAssemblerEntity legacy=null,bool notifyCompletion=true,CraftingGoal goal=null)
     {
         status="等待处理";
         if (!IsCurrent(terminal,host,job,legacy)) { status="任务已暂停、取消或断开"; return false; }
@@ -183,6 +227,7 @@ public sealed class TerminalCraftingExecutor
         string blocked=null;
         bool Filter(Recipe recipe)
         {
+            if (goal != null && !goal.Allows(recipe)) return false;
             bool allowed=terminal.CanUseRecipe(recipe,stations,out string reason,effectivePlayer);
             if (!allowed && blocked==null) blocked=reason;
             return allowed;
@@ -201,7 +246,7 @@ public sealed class TerminalCraftingExecutor
             return StorageSystem.Planner.Plan(inventory,requestedKey,amount,Filter,useExistingTarget:false);
         }
         var plan=Plan(requestedAmount);
-        bool canRetrySmaller=requestedAmount>1;
+        bool canRetrySmaller=requestedAmount>1 && goal==null;
         // A large order may partially proceed when only one recipe batch is affordable.
         if (!plan.FullySatisfied && canRetrySmaller)
         {
@@ -241,6 +286,12 @@ public sealed class TerminalCraftingExecutor
             foreach (var entry in plan.Consumed)
                 if (NetworkRegistry.IsLocked(anchor,entry.Key.Type) && NetworkRegistry.GetLevel(anchor,effectivePlayer)<NetworkRegistry.LevelManage)
                 { status="材料已锁定，需要管理权限"; return false; }
+            if (goal != null && (GoalShortfall(goal, currentStorage, MENetwork.Collect(terminal.Position.X, terminal.Position.Y), job) != requestedAmount
+                || !plan.Recipes.Any(i => ReferenceEquals(Main.recipe[i], goal.Recipe)) || plan.Recipes.Any(i => !goal.Allows(Main.recipe[i]))))
+            {
+                status = ModText.Get("GuideCraftChanged", "库存、订单或配方已变化，请重新检查。");
+                return false;
+            }
             if (!StorageTransaction.TryApply(currentStorage,plan.Consumed,plan.Outputs,out status,out var failure))
             {
                 if (!canRetrySmaller || failure!=StorageTransactionFailure.OutputRejected) return false;
@@ -254,7 +305,7 @@ public sealed class TerminalCraftingExecutor
             job.Remaining-=completed;
             if (host!=null)
             {
-                if (host.OutputToInventory && !string.IsNullOrEmpty(job.RequestedBy))
+                if (goal == null && host.OutputToInventory && !string.IsNullOrEmpty(job.RequestedBy))
                     foreach (var player in Main.player)
                         if (player!=null && player.active && player.name==job.RequestedBy)
                         { StorageOperations.Withdraw(currentStorage,job.Key,completed,player); break; }

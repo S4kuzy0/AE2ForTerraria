@@ -63,6 +63,9 @@ public sealed class PlayerJourneyRegression : ModSystem
     private readonly Dictionary<int, Rectangle> _nativeSlotBounds = new();
     private Rectangle _lastClickBounds;
     private string _lastClickType, _failure;
+    private Func<bool> _stepReady;
+    private int _stepsWaitLeft;
+    private string _waitReason;
     private int _driveClicks, _clickGuardWaitFrames, _totalClickGuardWaitFrames;
     private int _overlapInventorySlot = -1, _foregroundClicksBeforeOverlap;
     private int _worldRightFrames;
@@ -386,6 +389,15 @@ public sealed class PlayerJourneyRegression : ModSystem
                 else if (_reload) BuildReloadSteps(); else { PrepareArena(); BuildSteps(); }
             }
             if (--_delay > 0 || _capture != null || _clickFrames > 0 || _resizeFrames > 0 || _hudDragFrames > 0 || _worldRightFrames > 0 || _steps.Count == 0) return;
+            if (_stepReady != null)
+            {
+                if (!_stepReady())
+                {
+                    if (--_stepsWaitLeft == 0) throw new TimeoutException(_waitReason);
+                    return;
+                }
+                _stepReady = null;
+            }
             var step = _steps.Dequeue();
             long start = Stopwatch.GetTimestamp();
             step.Run();
@@ -448,6 +460,74 @@ public sealed class PlayerJourneyRegression : ModSystem
 
     private void Step(string name, Action action, int delay = 30) => _steps.Enqueue((name, action, delay));
 
+    private void WaitForNextStep(Func<bool> ready, string reason)
+    {
+        _stepReady = ready; _waitReason = reason; _stepsWaitLeft = 1800;
+    }
+
+    private void BuildBossEquipmentSteps()
+    {
+        GuideUIState Guide() => (GuideUIState)UISystem.OverlayInterface.CurrentState;
+        long woodBefore = 0, bowBefore = 0;
+        GuideRow previousAction = null;
+        Step("open the current boss equipment list above a connected crafting terminal", () =>
+        {
+            ModContent.GetInstance<MEGuideCommand>().Action(null, "/meguide boss", new[] { "boss" });
+            var guide = Guide();
+            guide.Follow(guide.Rows.Single(row => row.Link == GuideLink.BossGear));
+            WaitForNextStep(() => Field<UIButton>(guide, "_refresh").Enabled,
+                "equipment did not receive the open terminal inventory");
+        });
+        Step("enable the verified craftable equipment filter", () =>
+        {
+            var makeable = Field<UIButton>(Guide(), "_refresh");
+            Require(makeable.Enabled, "the connected crafting terminal enables the craftable equipment filter");
+            Click(makeable);
+        });
+        Step("search craftable weapons by their game-localized name", () =>
+        {
+            var search = Field<UIBrowserSearchField>(Guide(), "_gearSearch");
+            Click(search);
+        });
+        Step("enter the equipment name using native text input", () =>
+        {
+            _nextText = Lang.GetItemNameValue(ItemID.WoodenBow);
+            WaitForNextStep(() => Guide().Rows.Any(row => row.Link == GuideLink.GearItem && row.Item == ItemID.WoodenBow),
+                "filtered stage equipment did not confirm the wooden bow with this world's stocked workbench");
+        });
+        Step("inspect the exact available wooden bow recipe", () =>
+        {
+            var guide = Guide();
+            Require(Field<UIBrowserSearchField>(guide, "_gearSearch").Text == Lang.GetItemNameValue(ItemID.WoodenBow),
+                "native equipment search receives the real localized weapon name");
+            var bow = guide.Rows.Single(row => row.Link == GuideLink.GearItem && row.Item == ItemID.WoodenBow);
+            guide.Follow(bow);
+            WaitForNextStep(() => guide.Rows.Any(row => row.Link == GuideLink.CraftGoal && row.Item == ItemID.WoodenBow),
+                "the selected equipment did not expose its verified recipe action");
+        });
+        Step("make the equipment with its verified material route", () =>
+        {
+            var guide = Guide();
+            previousAction = guide.Rows.First(row => row.Link == GuideLink.CraftGoal && row.Item == ItemID.WoodenBow);
+            Require(!string.IsNullOrEmpty(previousAction.Recipe), "the enabled gear action carries an exact recipe");
+            woodBefore = _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood));
+            bowBefore = _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.WoodenBow));
+            guide.Follow(previousAction);
+        });
+        Step("verify real network output and replay the already covered equipment target", () =>
+        {
+            long woodAfter = _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood));
+            long bowAfter = _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.WoodenBow));
+            Require(bowAfter > bowBefore && woodAfter < woodBefore,
+                "one click in boss equipment consumes actual stored wood and makes the bow for the network");
+            Guide().Follow(previousAction);
+            Require(bowAfter == _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.WoodenBow))
+                && woodAfter == _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood)),
+                "repeating the gear target consumes nothing after the network contains the bow");
+            UISystem.Close();
+        });
+    }
+
     private void BuildCopiedWorldSteps()
     {
         Require(IsSandbox() && _copiedWorld, "interaction inspection uses only the verified world copy and isolated actor");
@@ -501,6 +581,18 @@ public sealed class PlayerJourneyRegression : ModSystem
 
     private void BuildSteps()
     {
+        Step("open Boss preparation from chat inside the fixture world", () =>
+        {
+            var catalog = Progression.BossPreparation.Read();
+            Require(catalog.Entries.Count > 0 && catalog.NextInOrderIndex >= 0,
+                "the loaded mod pack supplies a next boss for the test world");
+            ModContent.GetInstance<MEGuideCommand>().Action(null, "/meguide boss", new[] { "boss" });
+            var target = catalog.Entries[catalog.NextInOrderIndex];
+            Require(UISystem.OverlayInterface.CurrentState is GuideUIState page
+                && page.Rows.Any(row => row.Heading && row.Text.Contains(target.Name)),
+                "chat opens one preparation target from the current world checklist");
+            UISystem.Close();
+        });
         Step("open JEI and begin movement", () =>
         {
             UISystem.OpenSearch(); PositionWindow(UISystem.SearchState);
@@ -798,6 +890,7 @@ public sealed class PlayerJourneyRegression : ModSystem
                 "tasks remain reachable after stations merge into recipes");
             _capture = "07-task-management";
         });
+        BuildBossEquipmentSteps();
         Step("prepare visible background catalogue", () =>
         {
             UISystem.CloseAll(); RightClick(_accessPosition);

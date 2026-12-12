@@ -70,5 +70,22 @@ internal static class BrowserContent
             foreach (int index in recipes) if (RecipeKey(Main.recipe[index]) == signature) return index;
         return recipes[0];
     }
+    internal static Recipe ExactRecipe(int type, string signature)
+    {
+        var indices = Systems.StorageSystem.Recipes?.GetRecipesFor(ItemKey.Crafted(type));
+        if (indices == null || indices.Count == 0) return null;
+        signature ??= RecipeKey(Main.recipe[indices[0]]);
+        Recipe match = null;
+        foreach (int index in indices)
+        {
+            var recipe = Main.recipe[index];
+            if (recipe.Disabled || recipe.createItem.type != type || RecipeKey(recipe) != signature) continue;
+            // Bookmarks store a stable signature. Identical signatures cannot identify
+            // which mod callback the user selected, so the one-click action is omitted.
+            if (match != null) return null;
+            match = recipe;
+        }
+        return match;
+    }
     internal static void Reset() { _signatures = new(); Names.Clear(); _recipeIndex = null; _recipeRevision = -1; }
 }

@@ -52,7 +52,7 @@ namespace AE2ForTerraria.UI
         private UIUnderlineTab _recipeTab;
         private UIBrowserCategoryBar _categories;
         private UIBrowserDetails _details;
-        private UIButton _modButton, _filterButton;
+        private UIButton _modButton, _filterButton, _categoryButton;
         private string _modFilter;
         private int _filter;
         private int _dropQuery, _rightType;
@@ -141,7 +141,14 @@ namespace AE2ForTerraria.UI
             Window.BackgroundColor = UITheme.WindowBg;
             _categories = new UIBrowserCategoryBar { Compact = true };
             _categories.Changed = () => { RequestLayout(); Refresh(); };
-            Window.Append(_categories);
+            _categoryButton = new UIButton(ModText.Get("BrowseCategories", "分类"));
+            _categoryButton.OnLeftClick += (_, _) => AfterChildUpdate(() =>
+            {
+                if (_categories.Parent == null) Window.Append(_categories);
+                else _categories.Remove();
+                RequestLayout();
+            });
+            Window.Append(_categoryButton);
             _details = new UIBrowserDetails(Window);
             _details.FavoriteChanged = Refresh;
             _modButton = new UIButton(AllModsLabel);
@@ -482,11 +489,23 @@ namespace AE2ForTerraria.UI
             Place(_historyButton, favoriteX, Pad, ResetButtonWidth, HeaderHeight);
             Place(_helpButton, favoriteX - 42, Pad, 38, HeaderHeight);
             Place(_filterButton, favoriteX - 84, Pad, 38, HeaderHeight);
-            Place(_searchPanel, Pad, SearchTop, inner - 156, SearchHeight);
-            Place(_searchText, 26, 4, inner - 200, 24);
-            Place(_modButton, w - Pad - 150, SearchTop, 150, SearchHeight);
-            Place(_categories, Pad, GridTop, inner, 24);
-            float top = GridTop + _categories.Arrange(inner) + 3;
+            const float categoryWidth = 68, modWidth = 114, gap = 4;
+            float searchWidth = inner - categoryWidth - modWidth - 2 * gap;
+            Place(_searchPanel, Pad, SearchTop, searchWidth, SearchHeight);
+            Place(_searchText, 26, 4, searchWidth - 44, 24);
+            Place(_categoryButton, Pad + searchWidth + gap, SearchTop, categoryWidth, SearchHeight);
+            Place(_modButton, w - Pad - modWidth, SearchTop, modWidth, SearchHeight);
+            bool expanded = _categories.Parent != null;
+            _categoryButton.Selected = expanded || _categories.Category != 0;
+            string category = _categories.Category == 0 ? ModText.Get("BrowseCategories", "分类")
+                : _categories.NpcMode ? BrowserCategories.NpcKinds[_categories.Category] : BrowserCategories.Items[_categories.Category].Name;
+            _categoryButton.SetText(category);
+            float top = GridTop;
+            if (expanded)
+            {
+                Place(_categories, Pad, top, inner, 24);
+                top += _categories.Arrange(inner) + gap;
+            }
             float sortX = w - Pad - 138 - (_wrenchAttached ? 110 : 0);
             Place(_status, Pad, top + 5, Math.Max(120, sortX - Pad - 112), 22);
             Place(_clearDrop, sortX - 106, top, 100, 26);

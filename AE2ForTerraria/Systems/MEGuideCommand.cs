@@ -7,11 +7,13 @@ public sealed class MEGuideCommand : ModCommand
 {
     public override string Command => "meguide";
     public override CommandType Type => CommandType.Chat;
-    public override string Description => ModText.Get("GuideCommandDescription", "打开 ME 终端入门，查看设备配方和搭建步骤。");
+    public override string Usage => "/meguide [boss]";
+    public override string Description => ModText.Get("GuideCommandDescription", "打开终端入门。输入 /meguide boss 查看 Boss 备战。");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
-        if (args.Length > 0) throw new UsageException();
-        UISystem.OpenGuide(GuidePage.Tutorial);
+        if (args.Length == 0) UISystem.OpenGuide(GuidePage.Tutorial);
+        else if (args.Length == 1 && args[0] == "boss") UISystem.OpenGuide(GuidePage.BossPrep);
+        else throw new UsageException();
     }
 }

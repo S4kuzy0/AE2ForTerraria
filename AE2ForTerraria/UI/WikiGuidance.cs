@@ -9,10 +9,10 @@ using Terraria.ID;
 
 namespace AE2ForTerraria.UI;
 
-internal enum GuidePage { Sources, Goals, Recipe, Storage, Tutorial, Npc }
-internal enum GuideLink { None, Sources, Recipe, Npc, Tutorial, Storage, Network }
+internal enum GuidePage { Sources, Goals, Recipe, Storage, Tutorial, Npc, BossPrep, BossGear, GearItem }
+internal enum GuideLink { None, Sources, Recipe, Npc, Tutorial, Storage, Network, BossDetails, AddBossGoal, Goals, CraftGoal, BossGear, GearItem, GearRecipes }
 internal sealed record GuideRow(string Text, int Item = 0, int Npc = 0, GuideLink Link = GuideLink.None,
-    bool Heading = false, bool? Satisfied = null, long Quantity = 1, string Recipe = "");
+    bool Heading = false, bool? Satisfied = null, long Quantity = 1, string Recipe = "", Terraria.DataStructures.Point16? Terminal = null);
 
 /// <summary>Read-only guidance over the currently registered content. Never runs acquisition callbacks.</summary>
 internal static class WikiGuidance
@@ -186,8 +186,8 @@ internal static class WikiGuidance
             : "终端制作：将工作站物品放入终端工作站槽，环境按下单玩家判断。绿色材料状态仍须经过权限及完整计划复核。"));
         if (PinnedInventory.HasOpenTerminal)
         {
-            var plan = TerminalCraftingCacheSystem.Current.Plan(ItemKey.Crafted(type), amount);
-            rows.Add(new("终端完整路线检查（终端可能选择其他可用配方）", Heading: true));
+            var plan = TerminalCraftingCacheSystem.Current.Plan(ItemKey.Crafted(type), amount, recipe);
+            rows.Add(new(ModText.Get("GuideCraftCheck", "终端完整路线检查 · 当前配方"), Heading: true));
             foreach (string reason in plan.BlockedReasons) rows.Add(new(reason, Link: GuideLink.Tutorial, Satisfied: false));
             foreach (var missing in plan.Missing) rows.Add(new("缺少：" + missing.ItemName + " ×" + UIFormat.Count(missing.Amount), missing.Key.Type, Link: GuideLink.Sources, Satisfied: false));
             if (plan.FullySatisfied) rows.Add(new("完整计划已满足；执行前仍会复核输出容量和动态条件。", Satisfied: true));

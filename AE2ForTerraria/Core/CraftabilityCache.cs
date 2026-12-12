@@ -13,6 +13,8 @@ public sealed class CraftabilityCache
     {
         public int Type;
         public bool? Ready;
+        public int RootRecipe = -1;
+        public bool Limited;
         public readonly Dictionary<Recipe, bool> Conditions = new();
         public readonly HashSet<int> Dependencies = new();
         public bool FeasibilityBlocked;
@@ -28,6 +30,26 @@ public sealed class CraftabilityCache
     private object _context;
     private int _validationCursor;
     private HashSet<int> _stockTypes=new(), _reachable=new();
+    private readonly CraftabilityCache _reachabilitySource;
+    private readonly Func<int, Recipe, bool> _rootFilter;
+    private readonly Action<int> _entryChanged;
+    public CraftabilityCache() { }
+    internal CraftabilityCache(CraftabilityCache reachabilitySource, Func<int, Recipe, bool> rootFilter,
+        Action<int> entryChanged = null)
+    {
+        _reachabilitySource = reachabilitySource;
+        _rootFilter = rootFilter;
+        _entryChanged = entryChanged;
+    }
+    private bool Reachable(int type) => (_reachabilitySource ?? this)._reachable.Contains(type);
+    internal int ContextRevision { get; private set; }
+    internal bool? Checked(int type, out int rootRecipe, out bool limited)
+    {
+        _entries.TryGetValue(type, out var entry);
+        rootRecipe = entry?.RootRecipe ?? -1;
+        limited = entry?.Limited == true;
+        return entry?.Ready;
+    }
     public int FullPlansComputed { get; private set; }
     public double ReachabilityMilliseconds { get; private set; }
     public int Revision { get; private set; }
@@ -38,7 +60,7 @@ public sealed class CraftabilityCache
     {
         _entries.Clear(); _order.Clear(); _pending.Clear(); _stock.Clear();
         _stockTypes.Clear(); _reachable.Clear();
-        _context = null; _planner = null; _validationCursor = 0; Revision++;
+        _context = null; _planner = null; _validationCursor = 0; Revision++; ContextRevision++;
     }
 
     public static bool SameStock(IReadOnlyDictionary<ItemKey, long> left, IReadOnlyDictionary<ItemKey, long> right)
@@ -65,13 +87,13 @@ public sealed class CraftabilityCache
         _stock = new(stock);
         var types=stock.Where(pair=>pair.Value>0).Select(pair=>pair.Key.Type).ToHashSet();
         bool newTypes=reset || !_stockTypes.SetEquals(types);
-        if(newTypes) { _stockTypes=types; BuildReachability(); }
+        if(newTypes) { _stockTypes=types; if (_reachabilitySource == null) BuildReachability(); }
         foreach (var entry in _order)
         {
             if (reset || entry.Dependencies.Overlaps(changedTypes)
-                || entry.FeasibilityBlocked && _reachable.Contains(entry.Type)) Invalidate(entry);
+                || entry.FeasibilityBlocked && Reachable(entry.Type)) Invalidate(entry);
         }
-        Revision++;
+        Revision++; ContextRevision++;
     }
 
     public bool IsCraftable(int type)
@@ -99,7 +121,8 @@ public sealed class CraftabilityCache
     }
     private void Invalidate(Entry entry)
     {
-        entry.Ready = null; entry.Conditions.Clear(); Queue(entry); Revision++;
+        entry.Ready = null; entry.RootRecipe = -1; entry.Limited = false; entry.Conditions.Clear(); Queue(entry); Revision++;
+        _entryChanged?.Invoke(entry.Type);
     }
 
     // Each recipe has its own arbitrary mod condition callback. Validate dependencies
@@ -122,6 +145,7 @@ public sealed class CraftabilityCache
             entry.Dependencies.Clear(); entry.Dependencies.Add(entry.Type);
             bool Filter(Recipe recipe)
             {
+                if (_rootFilter != null && recipe.createItem.type == entry.Type && !_rootFilter(entry.Type, recipe)) return false;
                 foreach (var item in recipe.requiredItem) if (!item.IsAir) entry.Dependencies.Add(item.type);
                 foreach (int groupId in recipe.acceptedGroups)
                     if (RecipeGroup.recipeGroups.TryGetValue(groupId, out var group)) entry.Dependencies.UnionWith(group.ValidItems);
@@ -131,10 +155,21 @@ public sealed class CraftabilityCache
             }
             // Retain only the result and condition dependencies, not the planner's
             // per-target inventory copies, diagnostic strings or complete trees.
-            entry.FeasibilityBlocked=!_reachable.Contains(entry.Type);
-            if(entry.FeasibilityBlocked) entry.Ready=false;
-            else {entry.Ready = _planner.Plan(_stock, ItemKey.Crafted(entry.Type), 1, Filter, useExistingTarget: false).FullySatisfied;FullPlansComputed++;}
+            entry.FeasibilityBlocked = !Reachable(entry.Type);
+            if (entry.FeasibilityBlocked) entry.Ready = false;
+            else
+            {
+                var plan = _planner.Plan(_stock, ItemKey.Crafted(entry.Type), 1, Filter, useExistingTarget: false);
+                entry.Ready = plan.FullySatisfied;
+                entry.Limited = plan.Limited && !plan.FullySatisfied;
+                if (_rootFilter != null && plan.FullySatisfied)
+                    for (int step = plan.Recipes.Count - 1; step >= 0; step--)
+                        if (Main.recipe[plan.Recipes[step]].createItem.type == entry.Type)
+                        { entry.RootRecipe = plan.Recipes[step]; break; }
+                FullPlansComputed++;
+            }
             PlansComputed++; Revision++;
+            _entryChanged?.Invoke(entry.Type);
             if (Stopwatch.GetElapsedTime(started).TotalMilliseconds >= milliseconds) break;
         }
     }
@@ -189,6 +224,7 @@ public sealed class CraftabilityCache
     }
     internal void StationsChanged()
     {
+        ContextRevision++;
         foreach(var entry in _order)
             if(entry.Conditions.Keys.Any(recipe=>recipe.requiredTile.Any(tile=>tile>=0))) Invalidate(entry);
     }

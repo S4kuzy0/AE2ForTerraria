@@ -85,6 +85,12 @@ internal sealed class GuideGoals
                 var root = tree.Nodes[0];
                 rows.Add(new((root.Npc > 0 ? NpcIndex.GetName(root.Npc) : Lang.GetItemNameValue(root.Item)) + " ×" + UIFormat.Count(root.Amount),
                     root.Item, root.Npc, root.Npc > 0 ? GuideLink.Npc : GuideLink.Sources, Heading: true));
+                if (tree.Complete && !tree.PreferredRecipeMissing && root.Missing > 0 && tree.SelectedRecipe >= 0)
+                {
+                    string signature = BrowserContent.RecipeKey(Main.recipe[tree.SelectedRecipe]);
+                    var action = GuideCrafting.Action(root.Item, root.Amount, signature);
+                    if (action != null) rows.Add(action);
+                }
             }
             rows.AddRange(NextSteps(tree));
         }

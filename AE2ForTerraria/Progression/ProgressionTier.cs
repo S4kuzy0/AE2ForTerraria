@@ -32,6 +32,8 @@ namespace AE2ForTerraria.Progression
 		/// <summary>BossChecklist 给的召唤说明(可选)。</summary>
 		public string SpawnInfo;
         public System.Func<bool> IsDowned;
+        internal float? ChecklistRank;
+        internal BossPreparation.ChecklistFields Preparation;
 
 		public ProgressionTier(int index, string id, string displayName, string source)
 		{

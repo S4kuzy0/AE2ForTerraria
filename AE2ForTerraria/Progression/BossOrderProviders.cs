@@ -316,6 +316,8 @@ namespace AE2ForTerraria.Progression
 					var tier = new ProgressionTier(index++, "bc_" + key, display, Name);
 					tier.NpcIds.AddRange(npcs);
                     if(info.TryGetValue("downed",out object downed) && downed is Func<bool> downedCheck) tier.IsDowned=downedCheck;
+                    tier.ChecklistRank = order;
+                    tier.Preparation = BossPreparation.ReadChecklistFields(info);
 
 					// 用 npcIDs 反查这个 Boss 的掉落,让物品锚定走精确路径
 					// (不再靠阶段名的字符串包含匹配)

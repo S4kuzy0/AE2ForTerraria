@@ -76,7 +76,7 @@ namespace AE2ForTerraria.UI
 		/// <summary>每行现在有两行文字(信息 + 方块构成),所以行高加大了。</summary>
 		private const int RowHeight = UIOverviewRow.MinimumHeight + 2;
 		private const int ListTop = 90;
-		private int RowsPerPage => Math.Max(1, ((int)Geo.H - ListTop - 98) / RowHeight);
+		private int RowsPerPage => Math.Max(1, ((int)Geo.H - ListTop - (_selected < 0 ? 66 : 98)) / RowHeight);
 		private bool _showPermissions;
 		private UITextPanel<string> _tabButton;
 		private UIPartitionEditor _lockEditor;
@@ -248,20 +248,8 @@ namespace AE2ForTerraria.UI
 				RefreshNetworks();
 			});
 
-			_prevButton = MakeButton(ModText.Get("PrevPage", "◀ 上一页"), () =>
-			{
-				_selected = -1; _editingName = false;
-				_page = System.Math.Max(0, _page - 1);
-				Refresh();
-			});
-
-			_nextButton = MakeButton(ModText.Get("NextPage", "下一页 ▶"), () =>
-			{
-				_selected = -1; _editingName = false;
-				_page++;
-				Refresh();
-			});
-
+			_prevButton = MakeButton(ModText.Get("PrevPage", "◀ 上一页"), () => ChangePage(-1));
+			_nextButton = MakeButton(ModText.Get("NextPage", "下一页 ▶"), () => ChangePage(1));
 			_pageLabel = new UIText(string.Empty, 0.72f, false);
 			Window.Append(_pageLabel);
 
@@ -459,12 +447,20 @@ namespace AE2ForTerraria.UI
 
 			if (previous.HasValue) _selected = _rows.FindIndex(row => row.Anchor == previous.Value);
 			if (_selected >= 0) {
-				_page = _selected / RowsPerPage;
 				if (!_editingName) _nameBox.SetText(NetworkRegistry.GetName(_rows[_selected].Anchor));
 			} else {
 				_showPermissions = _showLocks = _editingName = false;
 				_lockHost = null;
 			}
+			Refresh();
+		}
+
+		private void ChangePage(int direction)
+		{
+			int firstRow = Math.Max(0, (_page + direction) * RowsPerPage);
+			_selected = -1;
+			_editingName = false;
+			_page = firstRow / RowsPerPage;
 			Refresh();
 		}
 
@@ -479,7 +475,7 @@ namespace AE2ForTerraria.UI
 
 			int perPage = RowsPerPage;
 			int pages = System.Math.Max(1, (_rows.Count + perPage - 1) / perPage);
-			_page = System.Math.Clamp(_page, 0, pages - 1);
+			_page = _selected >= 0 ? _selected / perPage : Math.Clamp(_page, 0, pages - 1);
 
 			_pageLabel.SetText(ModText.Format("StatusPageOf", "第 {0}/{1} 页", _page + 1, pages));
 

@@ -28,8 +28,8 @@ namespace AE2ForTerraria.UI
 		/// <summary>持久化用的键(默认取窗口类名)。</summary>
 		public string Key;
 
-        // Recipe Browser's default body size, in Terraria UI coordinates.
-        public static WindowGeometry Compact() => new(475f, 350f, 415f, 300f);
+        // Logical UI pixels. Keep the existing grip, text scales and saved custom sizes.
+        public static WindowGeometry Compact() => new(448f, 320f, 415f, 300f);
 
 		public WindowGeometry(float width, float height, float minWidth = 400f, float minHeight = 240f)
 		{

@@ -46,6 +46,7 @@ internal sealed class BookmarkTree
     internal bool Complete => _pending.Count == 0;
     internal int Revision { get; private set; }
     internal int RootRecipe { get; private set; }
+    internal int SelectedRecipe => _rootRecipe;
     internal bool PreferredRecipeMissing { get; }
     internal int MaxDepth { get; private set; }
     internal string MissingContent { get; }

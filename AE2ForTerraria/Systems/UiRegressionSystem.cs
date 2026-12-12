@@ -1279,6 +1279,12 @@ public sealed class UiRegressionSystem : ModSystem
     private void ValidateCompactCategories(SearchUIState search)
     {
         var categories = Field<UIBrowserCategoryBar>(search, "_categories");
+        var grid = Field<UIItemGrid>(search, "_grid");
+        float closedGridY = grid.GetDimensions().Y;
+        Assert(categories.Parent == null, "the catalogue opens directly to results");
+        Click(search, "_categoryButton");
+        Assert(categories.Parent != null && grid.GetDimensions().Y >= closedGridY + 24,
+            "category controls take grid space only when expanded");
         var icons = Field<IList>(categories, "_main").Cast<UIElement>().ToArray();
         Assert(icons.Length == BrowserCategories.Items.Length && BrowserCategories.Items.All(category => category.Name != "套装")
             && BrowserCategories.Icon(BrowserCategories.Items[0]) == ItemID.CopperShortsword,
@@ -1293,6 +1299,10 @@ public sealed class UiRegressionSystem : ModSystem
         Assert(categories.Category == 1 && Field<List<int>>(search, "_filtered").All(categories.Matches),
             "icon category selection applies the existing property filter");
         var children = Field<IList>(categories, "_children").Cast<UIElement>().ToArray();
+        Click(search, "_categoryButton");
+        Assert(categories.Parent == null && categories.Category == 1 && grid.GetDimensions().Y == closedGridY,
+            "folding the categories keeps the active filter and reclaims the results area");
+        Click(search, "_categoryButton");
         Assert(children.Length > 1 && children.All(child => (int)child.GetType().GetProperty("ItemType", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(child) > 0),
             "subcategories also use representative item sprites");
         Assert(children.Length == BrowserCategories.Items[1].Children.Length, "subcategory toolbar does not repeat its parent's all button");
@@ -1322,6 +1332,7 @@ public sealed class UiRegressionSystem : ModSystem
             search.CloseDetails();
         }
         finally { Main.mouseX = oldX; Main.mouseY = oldY; Main.hoverItemName = oldName; Main.HoverItem = oldHover; }
+        Click(search, "_categoryButton");
     }
     private void ValidateLiveResize(MovableWindowState state)
     {
@@ -1332,8 +1343,8 @@ public sealed class UiRegressionSystem : ModSystem
         int mouseX=Main.mouseX,mouseY=Main.mouseY; bool down=Main.mouseLeft;
         try
         {
-            Assert(state.Layout.DefaultW==475 && state.Layout.DefaultH==350 && state.Layout.Key.EndsWith(".compact1"),
-                state.GetType().Name + " shares Recipe Browser defaults and resets old layout keys once");
+            Assert(state.Layout.DefaultW==448 && state.Layout.DefaultH==320 && state.Layout.Key.EndsWith(".compact1"),
+                state.GetType().Name + " uses the smaller default and keeps the existing layout key");
             Vector2 start=grip.GetDimensions().Center();
             Main.mouseX=(int)start.X;Main.mouseY=(int)start.Y;Main.mouseLeft=true;
             grip.LeftMouseDown(new UIMouseEvent(grip,start));
@@ -1578,7 +1589,7 @@ public sealed class UiRegressionSystem : ModSystem
             foreach (var state in new MovableWindowState[] {overview, help})
             {
                 state.Activate();
-                foreach (var size in new[] { new Point(475, 350), new Point(720, 460) })
+                foreach (var size in new[] { new Point(448, 320), new Point(475, 350), new Point(720, 460) })
                 {
                     state.Layout.W = size.X; state.Layout.H = size.Y;
                     state.Layout.X = (1280 - size.X) / 2; state.Layout.Y = (720 - size.Y) / 2;
@@ -1674,6 +1685,16 @@ public sealed class UiRegressionSystem : ModSystem
                 "integrated station fixture resolves installed stations and editable terminal through actual network membership");
             ValidateBrowserPreferences();
             ValidateWikiGuidance();
+            var restoreBossViewport = CaptureViewport();
+            try
+            {
+                SetViewport(1600, 900, 1.38f);
+                var scaledGuide = new GuideUIState(); scaledGuide.Activate(); scaledGuide.FitToScreen();
+                Assert(BossPrepRegression.WindowFits(scaledGuide), "boss guide stays inside the high-scale viewport");
+                SetViewport(1280, 720, 1f);
+                BossPrepRegression.Run(Assert, RenderProbe);
+            }
+            finally { restoreBossViewport(); }
             ValidateAltFavorites();
             ValidateSelectedRecipeFavorite();
             ValidatePinnedTreeHud();
