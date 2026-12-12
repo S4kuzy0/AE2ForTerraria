@@ -30,6 +30,74 @@ internal static class ProgressionCalamitySources
         return Both(Boss(graph, mod, "SupremeCalamitas"), Boss(graph, mod, "AresBody", "ThanatosHead"));
     }
 
+    // Only these material drops use the audited spawn routes. A matching NPC alone does
+    // not prove that its other conditional rewards are available.
+    private sealed record Habitat(string Npc, string Location, string Details, params string[] Materials);
+
+    private static IEnumerable<Habitat> Habitats(Mod mod)
+    {
+        var routes = new Habitat[]
+        {
+            new("Burrower", ModText.Get("CalCavern", "洞穴层"),
+                ModText.Get("CalBurrower", "在普通洞穴层寻找，避开灾厄群系。同一时间只会自然出现一只，钨钢诱扰器可提高出现几率。"),
+                "MysteriousCircuitry", "DubiousPlating"),
+            new("Laserfish", ModText.Get("CalDeepWater", "深渊第 2、3 层水中"),
+                ModText.Get("CalLaserfish", "在深渊第 2、3 层水中寻找。下潜前请准备好水下呼吸和照明。"),
+                "MysteriousCircuitry"),
+            new("RepairUnitCritter", ModText.Get("CalLab", "嘉登实验室"),
+                ModText.Get("CalRobot", "在已生成的嘉登实验室附近寻找，例如沉沦之海实验室。保留实验室背景墙和活动空间。"),
+                "DraedonPowerCell"),
+            new("BloomSlime", ModText.Get("CalCavern", "洞穴层"),
+                ModText.Get("CalBloom", "击败亵渎天神后，在洞穴层寻找，避开深渊和沉沦之海。通过掉落取矿无需镐力。"),
+                "UelibloomOre"),
+            new("ShockstormShuttle", ModText.Get("CalSky", "太空"),
+                ModText.Get("CalShuttle", "在困难模式的太空寻找。"),
+                "ExodiumCluster")
+        };
+        foreach (var route in routes)
+            if (CalamitySourceCompatibility.Supports(mod, "npc/" + route.Npc))
+                yield return route;
+    }
+
+    internal static void RegisterHabitats(Acquisition.AcquisitionRegistry registry)
+    {
+        if (!TryGetMod(out var mod)) return;
+        foreach (var route in Habitats(mod))
+        {
+            if (!mod.TryFind<ModNPC>(route.Npc, out var npc)) continue;
+            string existing = registry.GetSpawnCondition(npc.Type);
+            registry.RegisterSpawnCondition(npc.Type, string.IsNullOrWhiteSpace(existing)
+                ? route.Details : existing + " · " + route.Details);
+        }
+    }
+
+    private static void SeedMaterials(ProgressionGraph graph, Mod mod, Action<int, int, string> add)
+    {
+        foreach (var route in Habitats(mod))
+        {
+            if (!mod.TryFind<ModNPC>(route.Npc, out var npc)) continue;
+            int spawn = route.Npc switch
+            {
+                "BloomSlime" => Boss(graph, mod, "Providence"),
+                "ShockstormShuttle" => ProgressionSources.BossTier(graph, NPCID.WallofFlesh),
+                "Burrower" or "Laserfish" or "RepairUnitCritter" => 0,
+                _ => -1
+            };
+            if (spawn < 0) continue;
+            foreach (var drop in GameDataIndex.GetNpcDropRecords(npc.Type))
+            {
+                if (drop.Probability is not (> 0 and <= 1) || drop.StackMax < 1
+                    || !ContentSamples.ItemsByType.TryGetValue(drop.ItemType, out var item)
+                    || item.ModItem?.Mod != mod || !route.Materials.Contains(item.ModItem.Name)) continue;
+                int tier = ProgressionSources.DropTier(graph, drop, spawn);
+                if (tier < 0) continue;
+                string reason = route.Location + " · " + Lang.GetNPCNameValue(npc.Type);
+                add(drop.ItemType, tier, reason);
+                graph.AddSourceHint(drop.ItemType, reason, npc: npc.Type);
+            }
+        }
+    }
+
     internal static void Seed(ProgressionGraph graph, Action<int, int, string> add)
     {
         if (!TryGetMod(out var mod)) return;
@@ -53,6 +121,8 @@ internal static class ProgressionCalamitySources
         NpcDrops("DevilFish", 0);
         NpcDrops("ChaoticPuffer", 0);
         NpcDrops("AeroSlime", Boss(graph, mod, "HiveMind", "PerforatorHive"));
+
+        SeedMaterials(graph, mod, add);
 
         int[] mechs = new[]
         {
@@ -125,6 +195,8 @@ internal static class ProgressionCalamitySources
         // to Cryo Slime spawning, not ore generation; tools are checked separately.
         if (CalamitySourceCompatibility.Supports(mod, "cryonic-ore"))
             Ore("CryonicOre", Boss(graph, mod, "Cryogen"), ModText.Get("CalCryonic", "灾厄：极地之灵后生成寒元矿脉"));
+        if (CalamitySourceCompatibility.Supports(mod, "uelibloom-ore"))
+            Ore("UelibloomOre", Boss(graph, mod, "Providence"), ModText.Get("CalUelibloom", "普通流程首次击败亵渎天神后，在泥块中生成龙蒿矿"));
         // Scoria exists on world creation; only the tool limits mining it.
         if (CalamitySourceCompatibility.Supports(mod, "scoria-ore"))
             Ore("ScoriaOre", 0, ModText.Get("CalAbyss", "灾厄深渊天然熔渣矿脉"));

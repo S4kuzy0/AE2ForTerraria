@@ -95,6 +95,7 @@ namespace AE2ForTerraria.Systems
 			Read("NPC drops", BuildNpcDrops);
 			Read("containers", BuildContainers);
 			Read("spawn conditions", BuildSpawnConditions);
+            Read("Calamity habitats", Progression.ProgressionCalamitySources.RegisterHabitats);
 			ShopEntryCount = 0;
 			Read("shops", BuildShopsFromDatabase);
 			Read("vanilla summons", data => BuildSummonItems(data, true));

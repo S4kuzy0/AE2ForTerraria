@@ -44,6 +44,19 @@ internal static class WikiGuidance
             Link: GuideLink.Recipe, Quantity: quantity, Recipe: BrowserContent.RecipeKey(recipe));
     }
 
+    internal static DropRecord SuggestedDrop(IReadOnlyList<DropRecord> records, int preferred, bool expert, bool master)
+    {
+        DropRecord first = null;
+        foreach (var record in records)
+        {
+            if (record.NpcType <= 0 || record.Probability == 0 || record.StackMax <= 0
+                || !record.MatchesDifficulty(expert, master, requireKnown: false)) continue;
+            if (record.NpcType == preferred) return record;
+            first ??= record;
+        }
+        return first;
+    }
+
     // Keep details behind a single action without evaluating every drop condition on the first page.
     internal static List<GuideRow> SourcePage(int type, long quantity, bool expanded)
     {
@@ -61,10 +74,13 @@ internal static class WikiGuidance
         var graph = StorageSystem.Progression;
         int captured = GameDataIndex.GetCaptures(type).FirstOrDefault();
         var shops = GameDataIndex.GetShops(type);
+        var hints = graph?.GetSourceHints(type).ToArray() ?? Array.Empty<ProgressionGraph.SourceHint>();
+        int preferred = hints.FirstOrDefault(h => h.Npc > 0)?.Npc ?? 0;
         if (graph != null)
         {
             string explanation = graph.GetExplanation(type);
-            bool redundant = captured > 0 || shops.Any(s => explanation.EndsWith(
+            bool redundant = captured > 0 || hints.Any(h => h.MiningTool > 0 && explanation.EndsWith("\n" + h.Text, StringComparison.Ordinal))
+                || shops.Any(s => explanation.EndsWith(
                 ModText.Format("WorldShop", "商店 · {0}（含已知到达及商品条件）", s.Name), StringComparison.Ordinal));
             rows.Add(new(redundant ? graph.GetIntervalName(graph.GetTierIndex(ItemKey.Crafted(type))) : explanation));
         }
@@ -72,10 +88,10 @@ internal static class WikiGuidance
         if (captured > 0)
             rows.Add(new(ModText.Get("WikiCatch", "捕捉：") + NpcIndex.GetName(captured), Npc: captured, Link: GuideLink.Npc));
         // A critter may also come from a crate. Put its registered net before unrelated containers.
-        var inputs = graph?.GetSourceHints(type).SelectMany(h => h.Inputs)
+        var inputs = hints.SelectMany(h => h.Inputs)
             .Where(i => i != type && Loaded(i)).Distinct()
             .OrderByDescending(i => captured > 0 && i is ItemID.BugNet or ItemID.GoldenBugNet or ItemID.FireproofBugNet)
-            .Take(2).ToList() ?? new List<int>();
+            .Take(2).ToList();
         if (inputs.Count > 0) rows.Add(ItemLink(inputs[0], ModText.Get("WikiInput", "所需工具 / 输入：")));
         var recipes = StorageSystem.Recipes?.GetRecipesFor(ItemKey.Crafted(type));
         if (recipes is { Count: > 0 })
@@ -90,18 +106,22 @@ internal static class WikiGuidance
         if (rows.Count < 5 && shops.FirstOrDefault() is { } shop)
             rows.Add(new(ModText.Get("WikiShop", "购买：") + shop.Name + " · " + shop.Price + Conditional(shop.Conditions.Length),
                 Npc: shop.Npc, Link: GuideLink.Npc));
-        if (rows.Count < 5 && GameDataIndex.GetNpcSources(type).FirstOrDefault(d => d.NpcType > 0) is { } drop)
+        if (rows.Count < 5 && SuggestedDrop(GameDataIndex.GetNpcSources(type),
+            preferred, Main.expertMode, Main.masterMode) is { } drop)
             rows.Add(new(ModText.Get("WikiDefeat", "击败：") + NpcIndex.GetName(drop.NpcType)
-                + " · " + drop.Chance + Conditional(drop.Conditions.Count), Npc: drop.NpcType, Link: GuideLink.Npc));
-        if (rows.Count < 5 && GameDataIndex.GetContainerSources(type).FirstOrDefault() is { } bag
+                + " · " + drop.Chance + drop.BriefConditions(), Npc: drop.NpcType, Link: GuideLink.Npc));
+        if (rows.Count < 5 && hints.FirstOrDefault(h => Loaded(h.MiningTool)) is { } mining)
+            rows.Add(new(mining.Text, mining.MiningTool, Link: GuideLink.Sources));
+        if (rows.Count < 5 && GameDataIndex.GetContainerSources(type).FirstOrDefault(b =>
+            b.Probability != 0 && b.MatchesDifficulty(Main.expertMode, Main.masterMode, requireKnown: false)) is { } bag
             && !rows.Any(r => r.Item == bag.ContainerType))
             rows.Add(new(ModText.Get("WikiContainer", "开启容器：") + Lang.GetItemNameValue(bag.ContainerType)
-                + Conditional(bag.Conditions.Count), bag.ContainerType, Link: GuideLink.Sources));
+                + bag.BriefConditions(), bag.ContainerType, Link: GuideLink.Sources));
         if (rows.Count < 5 && inputs.Count > 1 && !rows.Any(r => r.Item == inputs[1]))
             rows.Add(ItemLink(inputs[1], ModText.Get("WikiInput", "所需工具 / 输入：")));
         if (rows.Count <= 2)
         {
-            string instructions = graph?.GetSourceHints(type).FirstOrDefault(h => h.Instructions.Length > 0)?.Instructions;
+            string instructions = hints.FirstOrDefault(h => h.Instructions.Length > 0)?.Instructions;
             if (!string.IsNullOrEmpty(instructions)) rows.Add(new(instructions));
         }
         rows.Add(new(ModText.Get("WikiAllSources", "查看全部来源、步骤与限制"), Link: GuideLink.SourceDetails));
@@ -123,14 +143,26 @@ internal static class WikiGuidance
         GameDataIndex.EnsureBuilt();
         quantity = Math.Max(1, quantity);
         rows.Add(SourceTitle(type, quantity));
+        int preferred = 0;
         if (StorageSystem.Progression is { } progression)
         {
-            rows.Add(new(ModText.Get("WikiEarliest", "最早已知路线：") + progression.GetExplanation(type)));
-            var hints = progression.GetSourceHints(type).GroupBy(h => h.Text + "|" + string.Join(",", h.Inputs));
+            string explanation = progression.GetExplanation(type);
+            var all = progression.GetSourceHints(type).ToArray();
+            preferred = all.FirstOrDefault(h => h.Npc > 0)?.Npc ?? 0;
+            if (all.Any(h => h.MiningTool > 0 && explanation.EndsWith("\n" + h.Text, StringComparison.Ordinal)))
+                explanation = progression.GetIntervalName(progression.GetTierIndex(ItemKey.Crafted(type)));
+            rows.Add(new(ModText.Get("WikiEarliest", "最早已知路线：") + explanation));
+            var hints = all.Where(h => !includeDrops || h.Npc <= 0).GroupBy(h => (h.Text, h.MiningTool, Inputs: string.Join(",", h.Inputs)));
             foreach (var group in hints)
             {
                 var hint = group.First();
-                rows.Add(new(hint.Text, Heading: true));
+                if (Loaded(hint.MiningTool))
+                {
+                    rows.Add(new(hint.Text, hint.MiningTool, Link: GuideLink.Sources));
+                    continue;
+                }
+                if (!explanation.EndsWith("\n" + hint.Text, StringComparison.Ordinal))
+                    rows.Add(new(hint.Text, Heading: true));
                 if (hint.Instructions.Length > 0) rows.Add(new(hint.Instructions));
                 foreach (int input in hint.Inputs.Distinct().Where(Loaded)) rows.Add(ItemLink(input, ModText.Get("WikiInput", "所需工具 / 输入：")));
             }
@@ -152,15 +184,7 @@ internal static class WikiGuidance
             foreach (var condition in shop.Conditions) rows.Add(new(ModText.Get("WikiShopCondition", "出售条件：") + condition.Description.Value, Satisfied: ConditionState(condition)));
             if (shop.Conditions.Length == 0) rows.Add(new(ModText.Get("WikiShopOpen", "商品声明没有附加条件；仍需 NPC 在场，动态商店可能另有调整。")));
         }
-        foreach (var drop in includeDrops ? GameDataIndex.GetNpcSources(type) : Array.Empty<DropRecord>())
-        {
-            rows.Add(new(ModText.Get("WikiDefeat", "击败：") + NpcIndex.GetName(drop.NpcType), Npc: Math.Max(0, drop.NpcType),
-                Link: drop.NpcType > 0 ? GuideLink.Npc : GuideLink.None, Heading: true));
-            rows.Add(new(ModText.Format("WikiDropSummary", "掉落 · {0}", drop.Summary)));
-            string habitat = StorageSystem.Acquisition.GetSpawnCondition(drop.NpcType);
-            rows.Add(new(ModText.Get("WikiHabitat", "出没信息：") + (string.IsNullOrWhiteSpace(habitat) ? ModText.Get("WikiNoSpawn", "该 NPC 未登记公开生成条件；点名称查看详情。") : habitat)));
-            foreach (string condition in drop.ConditionDescriptions()) rows.Add(new(ModText.Get("WikiDropCondition", "掉落条件：") + condition));
-        }
+        if (includeDrops) AddDropSources(rows, GameDataIndex.GetNpcSources(type), preferred);
         foreach (var drop in includeDrops ? GameDataIndex.GetContainerSources(type) : Array.Empty<DropRecord>())
         {
             rows.Add(new(ModText.Get("WikiContainer", "开启容器：") + Lang.GetItemNameValue(drop.ContainerType), drop.ContainerType, Link: GuideLink.Sources, Heading: true));
@@ -184,6 +208,27 @@ internal static class WikiGuidance
         rows.Add(new(ModText.Get("WikiSourceHelp", "点击带图标的条目可继续查工具、材料或 NPC；以下为当前已登记路线，未收录不代表无法获得。")));
         rows.Add(new(ModText.Get("WikiUnknownTip", "条件没有状态标记时，表示尚不能安全自动判断；阶段排序不等于当前满足全部条件。")));
         return rows;
+    }
+
+    internal static void AddDropSources(List<GuideRow> rows, IEnumerable<DropRecord> records, int preferred)
+    {
+        var routes = records.GroupBy(d => d.NpcType).OrderByDescending(g => g.Key == preferred);
+        foreach (var npc in routes)
+        {
+            rows.Add(new(ModText.Get("WikiDefeat", "击败：") + NpcIndex.GetName(npc.Key), Npc: Math.Max(0, npc.Key),
+                Link: npc.Key > 0 ? GuideLink.Npc : GuideLink.None, Heading: true));
+            // Keep every rule's rate, stack and conditions on its own line. Never sum
+            // overlapping rules or move conditions from one variant to another.
+            foreach (var drop in npc.OrderByDescending(d => d.MatchesDifficulty(Main.expertMode, Main.masterMode, requireKnown: false)))
+            {
+                string text = ModText.Format("WikiDropSummary", "掉落 · {0}", drop.Summary);
+                if (drop.Conditions.Count > 0) text += " · " + string.Join(" · ", drop.ConditionDescriptions().Distinct());
+                rows.Add(new(text));
+            }
+            string habitat = StorageSystem.Acquisition.GetSpawnCondition(npc.Key);
+            rows.Add(new(ModText.Get("WikiHabitat", "出没信息：") + (string.IsNullOrWhiteSpace(habitat)
+                ? ModText.Get("WikiNoSpawn", "该 NPC 未登记公开生成条件；点名称查看详情。") : habitat)));
+        }
     }
 
     internal static Dictionary<int, long> Stock(out string source)

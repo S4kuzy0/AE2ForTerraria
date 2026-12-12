@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using AE2ForTerraria.Systems;
 using Terraria;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 
 namespace AE2ForTerraria.Progression;
@@ -17,15 +16,7 @@ internal static partial class BossEquipment
     internal static bool MatchesWorld(DropRecord drop, bool expert, bool master)
     {
         if (drop.Probability is not (> 0 and <= 1) || drop.StackMax < 1) return false;
-        foreach (var condition in drop.Conditions)
-        {
-            var type = condition?.GetType();
-            if (type == typeof(Conditions.IsExpert) && expert || type == typeof(Conditions.NotExpert) && !expert
-                || type == typeof(Conditions.IsMasterMode) && master || type == typeof(Conditions.NotMasterMode) && !master)
-                continue;
-            return false;
-        }
-        return true;
+        return drop.MatchesDifficulty(expert, master, requireKnown: true);
     }
 
     internal static Dictionary<int, BossLootSource> EquipmentDrops(ProgressionGraph graph, StagePlan plan,

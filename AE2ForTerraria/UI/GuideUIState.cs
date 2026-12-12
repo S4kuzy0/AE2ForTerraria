@@ -6,6 +6,8 @@ using AE2ForTerraria.Progression;
 using AE2ForTerraria.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using Terraria.GameInput;
 using Terraria;
 using Terraria.UI;
 using Terraria.ID;
@@ -46,7 +48,7 @@ internal sealed class GuideUIState : MovableWindowState
         _targets = Button("", TargetAction);
         _tutorial = Button("", TutorialAction);
         _refresh = Button(ModText.Get("GuideRefresh", "重新检查"), RefreshAction);
-        _list = new UIGuideList { Navigate = Follow }; Window.Append(_list);
+        _list = new UIGuideList { Navigate = Follow, TurnPage = GearPage }; Window.Append(_list);
         _gearSearch = new UIBrowserSearchField { Focused = () => _gearTyping, EndInput = () => _gearTyping = false,
             Placeholder = ModText.Get("GearSearch", "名称、拼音或 @模组") };
         _gearSearch.OnLeftClick += (_, _) => _gearTyping = true;
@@ -57,6 +59,8 @@ internal sealed class GuideUIState : MovableWindowState
         _gearDrops.Remove();
         _gearPrev = Button("‹", () => GearPage(-1)); _gearPrev.Remove();
         _gearNext = Button("›", () => GearPage(1)); _gearNext.Remove();
+        _gearPrev.OnRightClick += (_, _) => GearPage(-Gear.PageCount);
+        _gearNext.OnRightClick += (_, _) => GearPage(Gear.PageCount);
         _gearPageLabel = new Terraria.GameContent.UI.Elements.UIText("", .68f) { IgnoresMouseInteraction = true, DynamicallyScaleDownToWidth = true };
         RequestLayout();
     }
@@ -97,7 +101,12 @@ internal sealed class GuideUIState : MovableWindowState
         if (_page.Kind == GuidePage.BossGear) ChangeGear(_page.Gear with { ReadyOnly = !_page.Gear.ReadyOnly, Drops = false, Page = 0 }, _page.Gear.Drops);
         else Refresh(true);
     }
-    private void GearPage(int step) => ChangeGear(_page.Gear with { Page = Math.Clamp(Gear.PageIndex + step, 0, Gear.PageCount - 1) });
+    private void GearPage(int step)
+    {
+        if (_page.Kind != GuidePage.BossGear || UIChoiceMenu.IsOpen) return;
+        int page = BossGearGuide.TurnPage(Gear.PageIndex, Gear.PageCount, step);
+        if (page != Gear.PageIndex) ChangeGear(_page.Gear with { Page = page });
+    }
 
     private void ChangeGear(BossGearView view, bool stageChanged = false)
     {
@@ -397,6 +406,13 @@ internal sealed class GuideUIState : MovableWindowState
             Main.hoverItemName = ModText.Get("GearSearch", "名称、拼音或 @模组");
             return;
         }
+        if (_gearPrev?.Parent != null && (_gearPrev.ContainsPoint(Main.MouseScreen)
+            || _gearNext.ContainsPoint(Main.MouseScreen) || _gearPageLabel.ContainsPoint(Main.MouseScreen)))
+        {
+            UITooltip.Draw(batch, Gear.PageLabel, ModText.Get("GearPageTip",
+                "滚轮翻页，按住 Shift 每次翻 5 页。右键左右箭头直达首页或末页。"));
+            return;
+        }
         if (_gearDrops?.Parent != null && _gearDrops.ContainsPoint(Main.MouseScreen))
         {
             UITooltip.Draw(batch, ModText.Get("GearDrop", "掉落"),
@@ -412,6 +428,8 @@ internal sealed class UIGuideList : UIElement
 {
     internal IReadOnlyList<GuideRow> Rows { get; private set; } = Array.Empty<GuideRow>();
     internal Action<GuideRow> Navigate;
+    internal Action<int> TurnPage;
+    private int _wheelRemainder;
     internal int Scroll;
     private readonly List<(GuideRow Row, string[] Lines, int Top, int Height)> _layout = new();
     private readonly List<(Rectangle Bounds, GuideRow Row)> _hits = new();
@@ -435,6 +453,7 @@ internal sealed class UIGuideList : UIElement
     internal void SetRows(IReadOnlyList<GuideRow> rows, bool paged = false)
     {
         if (_paged == paged && Rows.SequenceEqual(rows)) return;
+        if (_paged != paged) _wheelRemainder = 0;
         _paged = paged;
         Rows = rows; _width = -1; _hits.Clear();
     }
@@ -484,9 +503,21 @@ internal sealed class UIGuideList : UIElement
         if (!UIChoiceMenu.IsOpen && ContainsPoint(Main.MouseScreen))
         {
             Main.LocalPlayer.mouseInterface = true;
-            int wheel = Terraria.GameInput.PlayerInput.ScrollWheelDelta / 120;
-            Scroll -= wheel * 54; Terraria.GameInput.PlayerInput.ScrollWheelDelta = 0;
+            int delta = PlayerInput.ScrollWheelDelta;
+            if (delta != 0)
+            {
+                PlayerInput.ScrollWheelDelta = 0;
+                PlayerInput.LockVanillaMouseScroll("AE2ForTerraria");
+                if (_paged && Rows.Any(row => row.Link == GuideLink.GearItem))
+                {
+                    bool fast = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
+                    int step = BossGearGuide.WheelPages(delta, fast, ref _wheelRemainder);
+                    if (step != 0) TurnPage?.Invoke(step);
+                }
+                else Scroll -= delta / 120 * 54;
+            }
         }
+        else _wheelRemainder = 0;
         Scroll = Math.Clamp(Scroll, 0, Math.Max(0, _height - (int)GetDimensions().Height));
     }
     private sealed class Canvas(UIGuideList owner) : UIElement

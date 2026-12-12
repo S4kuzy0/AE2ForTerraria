@@ -35,16 +35,16 @@ namespace AE2ForTerraria.Progression
         private bool[] _effectiveTiers = Array.Empty<bool>();
         public IReadOnlyList<ProgressionTier> DefaultOrder { get; private set; } = Array.Empty<ProgressionTier>();
         private readonly Dictionary<int,string> _sourceReasons = new();
-        internal sealed record SourceHint(string Text, int[] Inputs, string Instructions = "");
+        internal sealed record SourceHint(string Text, int[] Inputs, string Instructions = "", int Npc = 0, int MiningTool = 0);
         private readonly Dictionary<int, List<SourceHint>> _sourceHints = new();
         private readonly Dictionary<int, List<SourceHint>> _routeHints = new();
-        internal void AddSourceHint(int type, string text, int[] inputs = null, string instructions = "")
+        internal void AddSourceHint(int type, string text, int[] inputs = null, string instructions = "", int npc = 0)
         {
             if (!_sourceHints.TryGetValue(type, out var hints)) _sourceHints[type] = hints = new();
             int existing = hints.FindIndex(h => h.Text == text);
-            var hint = new SourceHint(text, inputs ?? Array.Empty<int>(), instructions);
+            var hint = new SourceHint(text, inputs ?? Array.Empty<int>(), instructions, npc);
             if (existing < 0) hints.Add(hint);
-            else if (instructions.Length > 0) hints[existing] = hint;
+            else if (instructions.Length > 0 || npc > 0) hints[existing] = hint;
         }
         internal IEnumerable<SourceHint> GetSourceHints(int type)
         {
@@ -1036,6 +1036,10 @@ namespace AE2ForTerraria.Progression
             }
             var mining = ProgressionSources.MiningRoutes(this);
             var picks = ContentSamples.ItemsByType.Values.Where(i => !i.IsAir && i.pick > 0).ToArray();
+            // A second, equally early drop must not hide a verified mining route.
+            // Store the final tool separately from recipe inputs so players can inspect
+            // a pickaxe without the guide claiming that the drop requires it.
+            var miningTools = new Dictionary<ProgressionSources.MiningRoute, int>();
             void UpdateMining()
             {
                 foreach(var route in mining)
@@ -1049,6 +1053,7 @@ namespace AE2ForTerraria.Progression
                     best = Math.Max(best,route.Gate);
                     if(route.Conditions != null) best = AdaptiveProgressionConditions.Earliest(this,route.Conditions,best);
                     if(best < 0) continue;
+                    if (route.Pick > 0) miningTools[route] = tool;
                     var key = ItemKey.Crafted(route.Item);
                     if(_inferredCache.TryGetValue(key,out int previous) && previous <= best) continue;
                     _inferredCache[key] = best;
@@ -1095,6 +1100,13 @@ namespace AE2ForTerraria.Progression
                 _reasons[output.Type] = RecipeReason(recipe, candidate);
                 Notify(output.Type);
                 if(ContentSamples.ItemsByType.TryGetValue(output.Type,out var crafted) && crafted.pick > 0) UpdateMining();
+            }
+            foreach (var (route, tool) in miningTools)
+            {
+                if (!_routeHints.TryGetValue(route.Item, out var hints)) _routeHints[route.Item] = hints = new();
+                string description = ModText.Format("StageMining", "{0} · 需要 {1} 镐力 · 可用 {2}",
+                    route.Reason, route.Pick, Lang.GetItemNameValue(tool));
+                hints.Add(new(description, Array.Empty<int>(), MiningTool: tool));
             }
             _effectiveTiers = new bool[Tiers.Count];
             if(_effectiveTiers.Length > 0) _effectiveTiers[0] = true;

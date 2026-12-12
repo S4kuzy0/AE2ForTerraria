@@ -204,6 +204,13 @@ AdaptivePredicate 只读方法 IL，识别有界布尔表达式及纯布尔 gett
 条件状态复用有界布尔表达式读取，无法安全解释时为未知；终端完整计划继续复用既有 `TerminalCraftingAvailability`，由原执行器复核权限、容量和动态合成条件。直接材料状态仅是数量预览。`TerminalGuide` 从当前连接读取教程检查项和存取排查信息，不记录虚假教程完成状态，也不新增世界保存格式或网络协议。
 
 
+## 灾厄材料和装备注解
+
+- 使用当前注册物品、NPC、掉落与配方。核对[灾厄公开仓库](https://github.com/CalamityTeam/CalamityModPublic)时，[版本清单](https://github.com/CalamityTeam/CalamityModPublic/blob/1.4.4/build.txt)为 2.2.2，实际启用包为 2.2.4。公开信息用于找线索，推导依据是实际包的行为与当前掉落声明。遵循[上游权利声明](https://github.com/CalamityTeam/CalamityModPublic/blob/1.4.4/README.md)，未引入上游源文件、游戏资源或新依赖。
+- [掘地者](https://github.com/CalamityTeam/CalamityModPublic/blob/1.4.4/NPCs/Deconstructors/Burrower.cs)和[激光鱼](https://github.com/CalamityTeam/CalamityModPublic/blob/1.4.4/NPCs/Abyss/Laserfish.cs)提供独立的电路来源。实验室生成、生成区域和修复机器人刷新分别核对。复杂路径通过已有的方法特征校验按路线启用。任一受检方法变化时仅停用受影响的推导，原始掉落记录仍可查询。
+- [龙蒿矿](https://calamitymod.wiki.gg/wiki/Uelibloom_Ore)从矿脉和史莱姆两条路径推导。矿脉由普通流程首次击败亵渎天神触发，实际镐力和允许挖掘的条件另行计算。[起源之簇](https://calamitymod.wiki.gg/wiki/Exodium_Cluster)使用风暴飞碟的当前条件。刷怪阶段与掉落条件共同限制最早阶段。未用开袋、修改进度或执行第三方判定的方式推测结果。
+- 掉落摘要按当前难度过滤，完整来源按 NPC 分组，地点只显示一次。示例镐由已推导出阶段且达到要求的工具中选择。该链接不参与材料扣减。虚拟进度只在显式测试中生成，模拟此前全部关卡已完成，使用与备战界面相同的装备查询函数。
+
 ## 内置资料和世界图鉴
 
 - 「下一步」保留剩余数量，配方检查按整批次向上取整。配方组按共享库存分配，展开成员时显示总库存。组员的来源链接保留实际剩余量。摘要优先列操作入口，完整页保留步骤、条件和外部登记。捕捉关系在加载来源时建立反向索引。

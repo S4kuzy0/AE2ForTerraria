@@ -771,6 +771,7 @@ UI: {
 	GearBagSource: Open {0} · {1}
 	GearDirectSource: Dropped by {0} · {1}
 	GearDrop: Drops
+	GearPageTip: "Scroll to turn pages. Hold Shift to move 5 pages at a time. Right-click the arrows for the first or last page."
 	GearDropTip: Include gear from defeated bosses and their bags. Hidden in craftable-only mode.
 	GearTrackDrop: Track the finished item only
 	GearTrackFailed: Could not save this goal. Check your favorite settings.
@@ -827,7 +828,22 @@ UI: {
 	DropAmount: "Quantity "
 	DropAmountUnknown: "Quantity unknown"
 	DropChanceUnknown: "Chance unknown"
-	DropRule: "Condition · {0}"
+	DropAfterBoss: "After defeating {0}"
+	DropClassic: "Classic mode"
+	DropExpert: "Expert or Master mode"
+	DropMaster: "Master mode"
+	DropBelowMaster: "Outside Master mode"
+	DropUnspecified: "Specific condition not listed"
+	CalCavern: "Cavern layer"
+	CalBurrower: "Search the Cavern layer outside Calamity biomes. Only one spawns naturally at a time. A Wulfrum Lure improves the odds."
+	CalDeepWater: "Abyss layers 2 and 3"
+	CalLaserfish: "Look in the water on layers 2 and 3 of the Abyss. Bring underwater breathing gear and a light source."
+	CalLab: "Draedon's labs"
+	CalRobot: "Search near a generated lab such as the Sunken Sea lab. Leave the lab walls intact and keep some space clear."
+	CalBloom: "After defeating Providence, search the Cavern layer outside the Abyss and Sunken Sea. No pickaxe is needed for this drop."
+	CalSky: "Space"
+	CalShuttle: "Search Space in Hardmode."
+	CalUelibloom: "Uelibloom Ore generates in mud after the first defeat of Providence outside Boss Rush"
 	GoalFirst: "Alt + left-click an item to add a goal. Return here to see what to do next."
 	GoalGetFirst: "Get {0} ×{1} first"
 	GoalNpcLink: "See where this NPC appears and what it drops"

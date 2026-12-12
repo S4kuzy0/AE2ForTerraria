@@ -28,8 +28,11 @@ def guide_links(guide, page):
 
 def verify(english, chinese):
     require(english["version"] == chinese["version"], "Mod versions differ")
+    item_fields = ("type", "id", "tier")
+    if any("equipment" in row for audit in (english, chinese) for row in audit["items"]):
+        item_fields += ("equipment",)
     for section, fields in {
-        "items": ("type", "id", "tier"),
+        "items": item_fields,
         "tiers": ("index", "id", "npcs"),
         "recipes": ("output", "ingredients", "tiles", "conditions", "decraftDisabled", "decraftConditions", "customShimmer"),
         "drops": ("npc", "item", "conditions"),
@@ -38,10 +41,25 @@ def verify(english, chinese):
         "shops": ("npc", "entries"),
     }.items():
         left, right = (records(data, section, fields) for data in (english, chinese))
+        if section in {"items", "tiers", "recipes"}:
+            require(left and right, f"Empty {section} section")
         if left != right:
             sample = next(iter((left - right) or (right - left)))
             raise ValueError(f"{section} differs · {sample[:160]}")
         print(f'{section} {len(english[section])}')
+
+    if "gear" in english or "gear" in chinese:
+        routes = ("item", "tier", "accessory", "recipe")
+        require(records(english, "equipmentRoutes", routes) == records(chinese, "equipmentRoutes", routes),
+                "Equipment recipe stages differ")
+        for data in (english, chinese):
+            for example in data["gear"]:
+                for new, all_known in (("weapons", "allWeapons"), ("accessories", "allAccessories")):
+                    require(set(example[new]).issubset(example[all_known]), "Stage-only equipment omitted from full list")
+                    for key in (new, all_known):
+                        require(len(example[key]) == len(set(example[key])), f"Repeated equipment in {key}")
+        require(english["gear"] == chinese["gear"], "Equipment picker examples differ")
+        print("equipment routes", len(english["equipmentRoutes"]), "stage examples", len(english["gear"]))
 
     def pages(data):
         by_type = {case["type"]: case for case in data["guide"]}
@@ -52,9 +70,11 @@ def verify(english, chinese):
     require(en.keys() == zh.keys(), "Guide sample items differ")
     rows = 0
     for item, case in en.items():
-        require(2 <= len(case["summary"]) <= 6 and case["summary"][-1]["link"] == "SourceDetails",
-                f"Missing or overlong source summary for item {item}")
-        require(case["full"][1]["link"] == "SourceDetails", f"Cannot return to summary for item {item}")
+        for language in (case, zh[item]):
+            require(2 <= len(language["summary"]) <= 6 and language["summary"][-1]["link"] == "SourceDetails",
+                    f"Missing or overlong source summary for item {item}")
+            require(len(language["full"]) > 1 and language["full"][1]["link"] == "SourceDetails",
+                    f"Cannot return to summary for item {item}")
         for page in ("summary", "full", "check", "members"):
             require(guide_links(case, page) == guide_links(zh[item], page), f"Guide link mismatch for {item} / {page}")
             rows += len(case[page])

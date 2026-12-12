@@ -172,6 +172,35 @@ internal static class BossPrepRegression
                         && guide.Rows.Where(row => row.Link == GuideLink.GearItem).SequenceEqual(secondPage),
                         "inspecting equipment returns to the same second page");
                     ClickButton("_gearPrev");
+                    int savedX = Main.mouseX, savedY = Main.mouseY, savedWheel = Terraria.GameInput.PlayerInput.ScrollWheelDelta;
+                    var keys = Main.keyState;
+                    try
+                    {
+                        Main.keyState = default;
+                        var bounds = list.GetDimensions().ToRectangle();
+                        Main.mouseX = bounds.Center.X; Main.mouseY = bounds.Center.Y;
+                        Terraria.GameInput.PlayerInput.ScrollWheelDelta = -120;
+                        list.Update(new GameTime());
+                        check(originalList.PageIndex == 1 && Terraria.GameInput.PlayerInput.ScrollWheelDelta == 0
+                            && guide.Rows.Where(row => row.Link == GuideLink.GearItem).SequenceEqual(secondPage),
+                            "the wheel turns exactly one page inside the equipment list");
+                        var next = Field<UIButton>(guide, "_gearNext");
+                        var previous = Field<UIButton>(guide, "_gearPrev");
+                        next.RightClick(new UIMouseEvent(next, next.GetDimensions().ToRectangle().Center.ToVector2()));
+                        check(originalList.PageIndex == originalList.PageCount - 1, "right-click next goes to last equipment page");
+                        previous.RightClick(new UIMouseEvent(previous, previous.GetDimensions().ToRectangle().Center.ToVector2()));
+                        check(originalList.PageIndex == 0, "right-click previous goes to first equipment page");
+                        Main.mouseX = 0; Main.mouseY = 0;
+                        Terraria.GameInput.PlayerInput.ScrollWheelDelta = -120;
+                        list.Update(new GameTime());
+                        check(originalList.PageIndex == 0 && Terraria.GameInput.PlayerInput.ScrollWheelDelta == -120,
+                            "outside wheel input is untouched");
+                    }
+                    finally
+                    {
+                        Main.mouseX = savedX; Main.mouseY = savedY; Main.keyState = keys;
+                        Terraria.GameInput.PlayerInput.ScrollWheelDelta = savedWheel;
+                    }
                 }
                 var gearSearch = Field<UIBrowserSearchField>(guide, "_gearSearch");
                 gearSearch.SetText("AE2-fixture-no-such-stage-gear"); guide.Update(new GameTime());

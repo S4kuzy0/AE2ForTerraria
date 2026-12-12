@@ -19,6 +19,40 @@ internal static class CalamitySourceCompatibility
     private static readonly ConditionalWeakTable<Assembly, HashSet<string>> Warnings = new();
     private static readonly Dictionary<string, MethodSpec[]> Profiles = new(StringComparer.Ordinal)
     {
+        ["npc/Burrower"] = new MethodSpec[]
+        {
+            new("CalamityMod.NPCs.Deconstructors.Burrower", "SpawnChance", "427FA676AAAB26552800B09CED1ABCD24DEA3A3BBBEE4CE009C16571CA0722B7"),
+            new("CalamityMod.NPCs.Deconstructors.Burrower", "<SpawnChance>b__39_0", "E78775F092AE84FAA4712A88763516CC92D061CA865AE106B53034A254594056"),
+            new("CalamityMod.NPCs.Deconstructors.Burrower+<>c", "<SpawnChance>b__39_1", "B28B3BBE0CE49980453ED8BA205132DC2F3FA3D31F34BFEE226D1046A4138CCB"),
+        },
+        ["npc/Laserfish"] = new MethodSpec[]
+        {
+            new("CalamityMod.NPCs.Abyss.Laserfish", "SpawnChance", "C7F2A520C72E08D80010D0C2D989C02460E32EC5D3D9A65246E356CB4F687249"),
+        },
+        ["npc/RepairUnitCritter"] = new MethodSpec[]
+        {
+            new("CalamityMod.Systems.WorldgenManagementSystem", "ModifyWorldGenTasks", "612EB59C1FF0A3C57275AB40CB5619093E1341CDDF1FCA964BE99838AD78FC57"),
+            new("CalamityMod.Systems.WorldgenManagementSystem+<>c", "<ModifyWorldGenTasks>b__4_32", "6B42364CE8BCBE6392E77A3C7AF2E44EA2D0CE4C081DF05913247170868919AE"),
+            new("CalamityMod.World.DraedonStructures", "PlaceSunkenSeaLab", "D6CFBAD4EDF6E0DC5145998F1F7BA5F0DEA85ACFFD65C5C80F4A6A665CBB095D"),
+            new("CalamityMod.Systems.WorldMiscUpdateSystem", "PostUpdateWorld", "BFC04731F78094CF34FD661EF4A361F9B088AA22B7288F19C66F1495B9148CBF"),
+            new("CalamityMod.NPCs.CalamityGlobalNPC", "AttemptToSpawnLabCritters", "605EA3D9A7CB86886816E1C9C7AEF0A0668691C8EF4A3507BB0407F629C435D7"),
+        },
+        ["npc/BloomSlime"] = new MethodSpec[]
+        {
+            new("CalamityMod.NPCs.NormalNPCs.BloomSlime", "SpawnChance", "83AC3ED2E1FF421BF85D58CD01FA54D84DA3E2020B2D83FD1C57C414262C270A"),
+        },
+        ["npc/ShockstormShuttle"] = new MethodSpec[]
+        {
+            new("CalamityMod.NPCs.NormalNPCs.ShockstormShuttle", "ModifyNPCLoot", "37F104383B94546020964CC82EB8748AA56EE3501B97F13BB6B647ED613801D2"),
+            new("CalamityMod.NPCs.NormalNPCs.ShockstormShuttle+<>c", "<ModifyNPCLoot>b__7_1", "8E8C6F3B51EB455F6909B82EDCF923A3FFEE3BFEAC6829D6BF5F8E1776069DA7"),
+            new("CalamityMod.NPCs.NormalNPCs.ShockstormShuttle", "SpawnChance", "5B0EE62D4ACAA41778FB79D07F6FCD2E6E7283FBCED0E2EAD3FE2A42D08D0D0E"),
+        },
+        ["uelibloom-ore"] = new MethodSpec[]
+        {
+            new("CalamityMod.NPCs.Providence.Providence", "OnKill", "78C4923ADCDA392DAFED55E28AAE2FB4D5D51799E2112F4F119FAFE15C67070E"),
+            new("CalamityMod.CalamityUtils", "SpawnOre", "7A53692FBBCAAC4C0504BFB06B17E242930222121D68E1FBB472B4C4B59E18DE"),
+            new("CalamityMod.CalamityUtils", "SpawnOre", "7FDF9468E2BAEF918148B18E3529E46150F96AA555467048E870EA1440F9CD6B"),
+        },
         ["npc/WulfrumAmplifier"] = new MethodSpec[]
         {
             new("CalamityMod.NPCs.NormalNPCs.WulfrumAmplifier", "SpawnChance", "18C63872A590DBB60960B67CAC38DCD6664DBCCBBF385A1039028BB1ABBF3781"),

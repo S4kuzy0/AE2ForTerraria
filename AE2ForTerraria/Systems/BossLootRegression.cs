@@ -28,6 +28,20 @@ internal static class BossLootRegression
             && BossGearGuide.Capacity(204) == 6 && BossGearGuide.Capacity(144) == 4
             && Enumerable.Range(144, 600).All(height => 32 + BossGearGuide.Capacity(height) * 28 <= height),
             "weapon and accessory toolbars from 360 to 960 px keep all controls separate and complete equipment rows fit");
+        int fraction = 0;
+        check(BossGearGuide.WheelPages(-40, false, ref fraction) == 0
+            && BossGearGuide.WheelPages(-80, false, ref fraction) == 1
+            && BossGearGuide.WheelPages(240, true, ref fraction) == -10 && fraction == 0,
+            "touchpad fractions and accelerated wheel notches retain their sign and page count");
+        check(BossGearGuide.WheelPages(-100, false, ref fraction) == 0
+            && BossGearGuide.WheelPages(60, false, ref fraction) == 0
+            && BossGearGuide.WheelPages(60, false, ref fraction) == -1 && fraction == 0,
+            "reversing the wheel drops a stale partial gesture");
+        check(BossGearGuide.TurnPage(2, 123, 123) == 122 && BossGearGuide.TurnPage(122, 123, -123) == 0
+            && BossGearGuide.TurnPage(122, 123, int.MaxValue) == 122
+            && BossGearGuide.TurnPage(5, 1, 5) == 0 && BossGearGuide.TurnPage(0, 0, -1) == 0,
+            "first, last and filtered gear pages clamp even for very large wheel movements");
+
         DropRecord Report(params IItemDropRuleCondition[] conditions) => new(ItemID.WoodenBow, NPCID.QueenBee, 0, .25f, 1, 1, conditions);
         check(BossEquipment.MatchesWorld(Report(new Conditions.NotExpert()), false, false)
             && !BossEquipment.MatchesWorld(Report(new Conditions.NotExpert()), true, false)
@@ -39,6 +53,21 @@ internal static class BossLootRegression
             && !BossEquipment.MatchesWorld(Report() with { Probability = 0 }, false, false)
             && !BossEquipment.MatchesWorld(Report(new Conditions.IsPreHardmode()), false, false),
             "unproven conditions and unknown or zero rates cannot offer gear");
+        var classicDrop = Report(new Conditions.NotExpert());
+        var advanced = Report(new Conditions.IsExpert());
+        var reports = new[] { advanced, classicDrop };
+        check(WikiGuidance.SuggestedDrop(reports, 0, false, false) == classicDrop
+            && WikiGuidance.SuggestedDrop(reports, 0, true, true) == advanced
+            && WikiGuidance.SuggestedDrop(new[] { advanced }, 0, false, false) == null,
+            "the compact guide only shows drop rates for a compatible difficulty");
+        check(classicDrop.BriefConditions().Contains(ModText.Get("DropClassic", "普通模式"))
+            && advanced.ConditionDescriptions().Single() == ModText.Get("DropExpert", "专家或大师模式"),
+            "drop details use localized difficulty labels instead of internal condition names");
+        var expected = Report() with { NpcType = NPCID.KingSlime };
+        check(WikiGuidance.SuggestedDrop(new[] { classicDrop, expected }, expected.NpcType, false, false) == expected
+            && WikiGuidance.SuggestedDrop(new[] { classicDrop, expected with { Probability = 0 } }, expected.NpcType, false, false) == classicDrop,
+            "the compact guide prefers an audited NPC over an unrelated or zero-rate drop");
+
         GameDataIndex.EnsureBuilt();
         var originals = Main.recipe;
         int oldCount = Recipe.numRecipes;

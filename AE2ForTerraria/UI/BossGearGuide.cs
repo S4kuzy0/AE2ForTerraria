@@ -35,6 +35,20 @@ internal readonly record struct GearToolbar(Rectangle Search, Rectangle Role, Re
 internal sealed class BossGearGuide
 {
     internal const int DefaultPageSize = 6;
+
+    internal static int TurnPage(int current, int pages, int step) =>
+        (int)Math.Clamp((long)current + step, 0, Math.Max(0, pages - 1));
+
+    // Trackpad deltas can be smaller than a wheel notch. Keep the fraction only
+    // while hovering the same list. A reversal starts a new gesture.
+    internal static int WheelPages(int delta, bool fast, ref int remainder)
+    {
+        if (delta != 0 && Math.Sign(remainder) != Math.Sign(delta)) remainder = 0;
+        long total = (long)delta + remainder;
+        remainder = (int)(total % 120);
+        return -(int)(total / 120) * (fast ? 5 : 1);
+    }
+
     // A one-line header takes 32px. Each equipment slot, including its gutter, takes 28px.
     internal static int Capacity(float listHeight) => Math.Clamp(((int)listHeight - 32) / 28, 1, 12);
     private readonly BossGearCraftability _craft = new();

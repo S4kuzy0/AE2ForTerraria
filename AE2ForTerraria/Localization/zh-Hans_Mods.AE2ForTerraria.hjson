@@ -768,6 +768,7 @@ UI: {
 	GearBagSource: 开启 {0} · {1}
 	GearDirectSource: "{0} 掉落 · {1}"
 	GearDrop: 掉落
+	GearPageTip: "滚轮翻页，按住 Shift 每次翻 5 页。右键左右箭头直达首页或末页。"
 	GearDropTip: 同时显示已击败 Boss 的装备和宝藏袋。只看能做时隐藏。
 	GearTrackDrop: 加入目标 · 只收成品
 	GearTrackFailed: 未能保存目标，请检查收藏设置。
@@ -824,7 +825,22 @@ UI: {
 	DropAmount: "数量 "
 	DropAmountUnknown: "数量未知"
 	DropChanceUnknown: "概率未知"
-	DropRule: "条件 · {0}"
+	DropAfterBoss: "击败{0}后"
+	DropClassic: "普通模式"
+	DropExpert: "专家或大师模式"
+	DropMaster: "大师模式"
+	DropBelowMaster: "非大师模式"
+	DropUnspecified: "未说明具体条件"
+	CalCavern: "洞穴层"
+	CalBurrower: "在普通洞穴层寻找，避开灾厄群系。同一时间只会自然出现一只，钨钢诱扰器可提高出现几率。"
+	CalDeepWater: "深渊第 2、3 层水中"
+	CalLaserfish: "在深渊第 2、3 层水中寻找。下潜前请准备好水下呼吸和照明。"
+	CalLab: "嘉登实验室"
+	CalRobot: "在已生成的嘉登实验室附近寻找，例如沉沦之海实验室。保留实验室背景墙和活动空间。"
+	CalBloom: "击败亵渎天神后，在洞穴层寻找，避开深渊和沉沦之海。通过掉落取矿无需镐力。"
+	CalSky: "太空"
+	CalShuttle: "在困难模式的太空寻找。"
+	CalUelibloom: "普通流程首次击败亵渎天神后，在泥块中生成龙蒿矿"
 	GoalFirst: "在物品上按 Alt＋左键加入目标，随后在这里查看下一步。"
 	GoalGetFirst: "先获取 {0} ×{1}"
 	GoalNpcLink: "查看 NPC 的出没与掉落"
@@ -1011,9 +1027,9 @@ UI: {
 	MineMeteor: "邪恶 Boss 后陨石坠落矿脉"
 	MineNatural: "天然矿脉"
 	MinePerennial: "世纪之花后生成多年生矿脉"
-	StageAfter: "{0} 后"
+	StageAfter: "{0}之后"
 	StageBasic: "基础资源"
-	StageBefore: "（{0} 前）"
+	StageBefore: "（{0}之前）"
 	StageCommon: "配方材料、工作站及环境条件的最早共同阶段"
 	StageDowned: " · 已击败"
 	StageDrop: "Boss / 事件掉落："

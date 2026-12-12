@@ -21,7 +21,7 @@ internal static class ProgressionRegression
                 && stages.Exists(t=>t.IsDowned!=null),"actual BossChecklist API supplies the standard vanilla and mod timeline with live defeat callbacks");
         }
         GameDataIndex.EnsureBuilt();
-        AcquisitionAudit.Export();
+        AcquisitionAudit.Export(check);
         var live = StorageSystem.Progression;
         if (live != null) AdaptiveProgressionRegressionChecks.LogLoadedConditions(live);
         if(live != null)
@@ -237,6 +237,42 @@ internal static class ProgressionRegression
             check(Tier(mod.Find<Terraria.ModLoader.ModItem>("BloodOrb").Type)==ProgressionSources.BossTier(graph,NPCID.EyeofCthulhu),
                 "powder transformation provides blood orbs after the Eye without requiring the Blood Moon event");
             var mining=ProgressionCalamitySources.MiningRoutes(graph);
+            int Material(string name) => mod.Find<Terraria.ModLoader.ModItem>(name).Type;
+            int providence = Boss("Providence");
+            int moon = ProgressionSources.BossTier(graph, NPCID.MoonLordCore);
+            foreach (var (name, source, stage) in new[]
+            {
+                ("MysteriousCircuitry", "Burrower", 0), ("DubiousPlating", "Burrower", 0),
+                ("DraedonPowerCell", "RepairUnitCritter", 0), ("UelibloomOre", "BloomSlime", providence),
+                ("ExodiumCluster", "ShockstormShuttle", moon)
+            })
+            {
+                int type = Material(name);
+                int npc = mod.Find<Terraria.ModLoader.ModNPC>(source).Type;
+                check(stage >= 0 && Tier(type) == stage && graph.GetSourceHints(type).Any(h => h.Npc == npc),
+                    $"actual Calamity material gate from {source}: {name} expected {stage}, got {Tier(type)}");
+                check(!string.IsNullOrWhiteSpace(StorageSystem.Acquisition.GetSpawnCondition(npc))
+                    && UI.WikiGuidance.SourcePage(type, 1, false).Any(r => r.Link == UI.GuideLink.Npc && r.Npc == npc),
+                    "material source links to the registered NPC and habitat: " + name);
+            }
+            check(mining.Exists(r => r.Item == Material("UelibloomOre") && r.Gate == providence && r.Pick > 0),
+                "Providence ore generation is distinct from the Bloom Slime route without a pickaxe");
+            var mineral = Material("UelibloomOre");
+            var route = mining.First(r => r.Item == mineral);
+            check(graph.GetSourceHints(mineral).Any(h => h.MiningTool > 0
+                && ContentSamples.ItemsByType[h.MiningTool].pick >= route.Pick)
+                && UI.WikiGuidance.SourcePage(mineral, 1, false).Any(r => r.Link == UI.GuideLink.Sources
+                    && ContentSamples.ItemsByType[r.Item].pick >= route.Pick),
+                "a mining-tool link remains visible beside an equally early non-mining drop");
+            var cluster = UI.WikiGuidance.Sources(Material("ExodiumCluster"));
+            int shuttle = mod.Find<Terraria.ModLoader.ModNPC>("ShockstormShuttle").Type;
+            string moonLock = ModText.Format("DropAfterBoss", "击败{0}后", ModText.Get("Vanilla_moonlord", "月亮领主"));
+            check(cluster.Count(r => r.Npc == shuttle) == 1 && cluster.Count(r => r.Text.Contains(moonLock)) == 2
+                && cluster.Any(r => r.Text.Contains("8–12")) && cluster.Any(r => r.Text.Contains("11–16")),
+                "Shuttle variants show one habitat and two separate Moon Lord drops with their own quantities");
+            check(graph.GetSourceHints(Material("MysteriousCircuitry")).Any(h =>
+                    h.Npc == mod.Find<Terraria.ModLoader.ModNPC>("Laserfish").Type),
+                "Mysterious Circuitry preserves a second independently gated water route");
             check(mining.Exists(r=>r.Item==mod.Find<Terraria.ModLoader.ModItem>("CryonicOre").Type && r.Gate==Boss("Cryogen")),
                 "Cryogen ore generation does not inherit the distinct Cryo Slime two-mechanical-boss spawn gate");
             check(Tier(mod.Find<Terraria.ModLoader.ModItem>("ScoriaOre").Type)<=ProgressionSources.BossTier(graph,NPCID.Golem)
