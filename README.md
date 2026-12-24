@@ -11,7 +11,7 @@
 | 存不进物品，或找不到想做的配方 | [按现象排查](docs/quickstart.md#卡住时从这里查) |
 | 编译源码 | [构建步骤](#从源码构建)和[构建清单](AE2ForTerraria/build.txt) |
 
-源码版本以 [build.txt](AE2ForTerraria/build.txt) 为准，已发布的预览包可能早于源码。原创代码采用 [MIT](LICENSE)。本项目是独立社区模组。
+源码版本以 [build.txt](AE2ForTerraria/build.txt) 为准，已发布的预览包可能早于源码。原创代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。本项目是独立社区模组。
 
 ## 界面
 
@@ -19,7 +19,7 @@
 
 ![可折叠的获取阶段分组](docs/images/progression-0.27.11.png)
 
-截图来自 0.27.11 的实际 UI 回归，展示终端和获取阶段；不表示当前版本所有内容均在截图中展示。截图中的游戏与其他模组素材归各自权利方，MIT 许可覆盖本项目原创代码。
+截图来自 0.27.11 的实际 UI 回归，展示终端和获取阶段；不表示当前版本所有内容均在截图中展示。截图中的游戏与其他模组素材归各自权利方，本项目的 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 许可仅覆盖原创代码。
 
 ## 安装与预览
 
@@ -98,4 +98,4 @@ dotnet build AE2ForTerraria/AE2ForTerraria.csproj -p:TmlInstall="$env:TML_INSTAL
 
 ## 许可与第三方
 
-原创代码采用 [MIT](LICENSE)。参考图形的来源与版权通知见 [ThirdPartyNotices.txt](AE2ForTerraria/ThirdPartyNotices.txt)，分发时应一并保留。Terraria、tModLoader、其他模组及其素材不因本项目许可而获得额外授权。
+原创代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。参考图形的来源与版权通知见 [ThirdPartyNotices.txt](AE2ForTerraria/ThirdPartyNotices.txt)，分发时应一并保留。Terraria、tModLoader、其他模组及其素材不因本项目许可而获得额外授权。
