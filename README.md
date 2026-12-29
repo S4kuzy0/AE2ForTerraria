@@ -1,5 +1,7 @@
 # AE2 for Terraria
 
+**简体中文** · [English](README.en.md)
+
 在 Terraria 里按 **Tab** 查一把武器的配方、掉落和用途。搭好 ME 网络后，可以把材料存进同一份库存，交给合成终端排队制作，还能让收集器只收缺少的材料。
 
 **[下载 0.27.12 预览包](https://github.com/S4kuzy0/AE2ForTerraria/releases/tag/v0.27.12)** · [搭第一套网络](docs/quickstart.md) · [玩家指南](AE2ForTerraria/README.md) · [构建当前源码](#从源码构建)
