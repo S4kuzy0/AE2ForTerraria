@@ -2,7 +2,7 @@
 
 ## 交付范围
 
-实际改动已落在源码并构建安装，不是仅提交方案。架构、职责及迁移依据见 [架构记录](ARCHITECTURE-0.22.md)。与修改前完整源码备份的差异见 [source-changes.patch](../validation/source-changes.patch)，安装包元数据与存档比对见 [delivery.json](../validation/delivery.json)。
+0.22.1 已完成构建和安装。架构、职责及迁移依据见[同期架构记录](ARCHITECTURE-0.22.md)。当时的源码差异 `source-changes.patch`、安装包元数据 `delivery.json` 及以下验证日志和截图只留在本地，未随仓库分发。
 
 安装位置：`<tModLoader 存档目录>\Mods\AE2ForTerraria.tmod`。
 
@@ -58,12 +58,12 @@
 
 ## 实际执行的验证
 
-- [构建日志](../validation/build-0.22.1.log)：零错误、零警告，安装产物已核对大小、时间和 SHA256。
-- [客户端日志](../validation/client-0.22.1.log)与[服务端日志](../validation/server-0.22.1.log)：各通过 \(47\) 项核心断言。实际启用清单保持不变，加载测试没有使用 `-nosteam`。
-- [贴图检查](../validation/asset-check.json)：检查 \(25\) 个需要默认资源的 ModItem/ModTile 类，无缺失 PNG。没有新增或修改位图贴图。
+- 构建日志 `build-0.22.1.log`：零错误、零警告，安装产物已核对大小、时间和 SHA256。
+- 客户端日志 `client-0.22.1.log`与服务端日志 `server-0.22.1.log`：各通过 \(47\) 项核心断言。实际启用清单保持不变，加载测试没有使用 `-nosteam`。
+- 贴图检查 `asset-check.json`：检查 \(25\) 个需要默认资源的 ModItem/ModTile 类，无缺失 PNG。没有新增或修改位图贴图。
 - 本地化键静态检查：代码已有本地化键在中英文文件中均存在。新增中文状态信息尚未全部纳入英文翻译，不能声称已完成双语体验。
 - UI 在真实客户端、全部模组载入完成后的主菜单使用临时实体绘制，覆盖 \(800\times600\)、\(1280\times720\) 和 \(1920\times1080\)，后者使用 \(1.25\) 倍 UI 缩放。共 \(24\) 张图片，包含终端、驱动器、装配室、CPU、查询、存储单元、分区标签和补货第二页。
-- UI 验证调用实际控件点击事件切换分区与补货页，并检查绘图结果；没有加载玩家世界。图片不是游戏内人工操作录像。示例：[终端](../validation/ui/TerminalUIState-1280x720.png)、[窄窗口分区](../validation/ui/DriveUIState-partition-800x600.png)、[补货第二页](../validation/ui/CraftingCpuUIState-keep-page2-800x600.png)。
+- UI 验证调用实际控件点击事件切换分区与补货页，并检查绘图结果；没有加载玩家世界。图片不是游戏内人工操作录像。示例：终端 `ui/TerminalUIState-1280x720.png`、窄窗口分区 `ui/DriveUIState-partition-800x600.png`、补货第二页 `ui/CraftingCpuUIState-keep-page2-800x600.png`。
 - 源码与存档已备份。存档备份中的 \(130\) 个文件逐个计算 SHA256 比对，未发现改写、删除或新增。`tools/verify_delivery.py` 可重新执行这一检查，脚本只在 validation 目录写证据。
 
 验证结束后已关闭本次启动的客户端与测试服务端；服务端只到世界选择菜单，没有选择、生成或保存世界。
@@ -83,4 +83,4 @@
 
 核心回归由 `AE2_RUN_REGRESSION=1` 显式开启，在 `PostAddRecipes` 执行。UI 绘图额外设置 `AE2_UI_REGRESSION=1`，只在客户端主菜单、模组加载完成后运行。默认玩家游戏不会执行这些测试。
 
-构建、服务端加载命令见项目 AGENTS.md；服务端测试必须不带 `-nosteam`，并停在世界选择菜单。启动客户端前应先告知使用者。不要通过覆盖、重置或删除存档来复测。
+当时的服务端测试不带 `-nosteam`，仅运行到世界选择菜单。当前构建、加载和隔离存档的检查步骤见[维护手册](../maintenance.md)。复测时请使用独立的世界副本。

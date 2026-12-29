@@ -1,6 +1,6 @@
 # 设计与数据说明
 
-当前源码版本见[构建清单](../AE2ForTerraria/build.txt)。源码根目录为 `AE2ForTerraria/`。本文件记录模块边界与关键数据流，不逐个解释简单函数。历史架构记录见 [ARCHITECTURE-0.22.md](ARCHITECTURE-0.22.md)。
+当前源码版本见[构建清单](../AE2ForTerraria/build.txt)。源码根目录为 `AE2ForTerraria/`。本文件记录模块边界与关键数据流，不逐个解释简单函数。历史架构记录见 [ARCHITECTURE-0.22.md](history/ARCHITECTURE-0.22.md)。
 
 ## 技术与模块边界
 

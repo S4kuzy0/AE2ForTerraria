@@ -73,7 +73,14 @@ dotnet build AE2ForTerraria/AE2ForTerraria.csproj -p:TmlInstall="$env:TML_INSTAL
 - 客户端验证脚本 `tools/run_client_validation.ps1` 需要显式指定安装目录，相关场景还需自备世界副本。开发诊断需开启对应 `AE2_*` 选项，输出默认在存档下的 `AE2-Validation`，可用 `AE2_VALIDATION_ROOT` 修改。
 - 提交前运行 `python tools/check_git_upload.py` 检查暂存内容。个人存档、配置、提取的游戏素材、验证输出与恢复副本请留在本机。
 
-[需求与验收](docs/requirements.md) · [网络与数据设计](docs/design.md) · [项目记录](docs/project-memory.md)
+## 文件与文档
+
+| 需要查什么 | 入口 |
+| --- | --- |
+| 游戏功能与源码 | [模组目录](AE2ForTerraria/) · [玩家指南](AE2ForTerraria/README.md) · [构建清单](AE2ForTerraria/build.txt) |
+| 当前规则与兼容范围 | [需求与验收](docs/requirements.md) · [网络与数据设计](docs/design.md) · [获取条件](docs/acquisition-sources.md) |
+| 构建与回归 | [维护脚本](tools/) · [规划器测试](validation/stage2/PlannerHarness/) · [自动检查](.github/workflows/check.yml) |
+| 追溯旧版行为 | [0.22 与 0.23 的架构、界面及验收记录](docs/history/) · [后续项目记录](docs/project-memory.md) |
 
 ## 许可与第三方
 
