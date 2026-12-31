@@ -1,0 +1,90 @@
+{
+  "gate_pass": true,
+  "complete_pass_count": 1199,
+  "overall_failure": false,
+  "failed_suites": [],
+  "fatal": false,
+  "observed_language_markers": [
+    "en-US"
+  ],
+  "stop_reason": "regression_complete",
+  "candidate_hash_after": "6bad349361d5924426349bc524448d833fbf3a8051a07a02c1ba2252db4afdb8",
+  "worlds_after": [],
+  "players_after": [],
+  "actual_loaded_version": "0.29.12",
+  "pass_marker_count": 1199,
+  "scope": "AE2-only / no-world / no graphics / not multiplayer",
+  "unexpected_listener_count": 0,
+  "regression_groups": {
+    "stage_identity": {
+      "pass": true,
+      "assertions": {
+        "torch_unique_real_npc": true,
+        "empress_unique": true,
+        "both_twins_grouped": true,
+        "all_inferred_anchored": true,
+        "stable_ids_unique": true,
+        "baseline_distinct_stages_retained": true,
+        "canonical_duplicates_absent": true,
+        "no_npc_start_legal": true
+      }
+    },
+    "lunar_routes": {
+      "pass": true,
+      "assertions": {
+        "cultist_unique_npc": true,
+        "native_lunar_order": true,
+        "preserve_previous_independent_order": true,
+        "preserve_previous_pillar_order": true,
+        "actual_manipulator_drop": true,
+        "actual_luminite_bar": true,
+        "fragment_Solar": true,
+        "wings_Solar": true,
+        "fragment_Vortex": true,
+        "wings_Vortex": true,
+        "fragment_Nebula": true,
+        "wings_Nebula": true,
+        "fragment_Stardust": true,
+        "wings_Stardust": true
+      }
+    },
+    "event_routes": {
+      "pass": true,
+      "assertions": {
+        "ShadowFlameKnife": true,
+        "ShadowFlameBow": true,
+        "ShadowFlameHexDoll": true,
+        "SanguineStaff": true,
+        "Bananarang": true,
+        "DripplerFlail": true,
+        "DD2BetsyBow": true,
+        "same_stage_ids_order": true
+      }
+    },
+    "eclipse_evidence": {
+      "pass": true,
+      "assertions": {
+        "no_fabricated_event_checkpoint": true,
+        "all_actual_natural_explicit_negative_markers": true
+      }
+    }
+  },
+  "eclipse_evidence_actual_markers": {
+    "native natural eclipse availability requires Hardmode and the earliest known mechanical boss": true,
+    "reordered native eclipse cannot bypass Hardmode even with earlier mechanical checkpoints": true,
+    "native eclipse ANY gate accepts another proven mechanical boss instead of requiring all three": true,
+    "native eclipse stays unknown without any known mechanical boss": true,
+    "native eclipse stays unknown without the Hardmode checkpoint": true,
+    "native eclipse fallback is not used in third-party providers or other events and ordinary night remains an alternative": true,
+    "explicit Eclipse checkpoint keeps its own order but explicit Eclipse condition still requires Hardmode": true,
+    "explicit Eclipse checkpoint later than Hardmode is retained": true,
+    "explicit Eclipse cannot discard an absent Hardmode gate": true,
+    "planning Eclipse availability neither starts the event nor makes the actual condition true": true,
+    "standalone actual native eclipse availability inherits both real natural unlock gates": true,
+    "standalone planning never activates Eclipse or bypasses its actual active-event condition": true,
+    "standalone no-world inactive Eclipse remains unavailable to actual gameplay": true,
+    "an explicit eclipse requirement retains both event and Hardmode gates": true,
+    "an ordinary night alternative does not inherit the Solar Eclipse stage": true
+  },
+  "solar_tablet_unproven_tier": -1
+}

@@ -69,7 +69,7 @@ dotnet build AE2ForTerraria/AE2ForTerraria.csproj -p:TmlInstall="$env:TML_INSTAL
 
 ### What has been tested
 
-The [maintenance guide](docs/maintenance.md) records the Chinese and English server checks and static checks for 0.29.7. The most recent client rendering and isolated-world tests used 0.28.4. Other mod combinations and sessions with two real clients need separate testing.
+The [maintenance guide](docs/maintenance.md) records the Chinese and English server checks and static checks for 0.29.7. The most recent client rendering and isolated-world tests used 0.28.4. Other mod combinations and sessions with two real clients need separate testing. See the [2026-12-31 research status and open validation gates](docs/rd-status-2026-12-31.md): the isolated 0.29.12 candidate has not been released or installed and is not the current source.
 
 - With the .NET 10 SDK, run `dotnet run --project validation/stage2/PlannerHarness/PlannerHarness.csproj` to test the planner independently.
 - The client validation script `tools/run_client_validation.ps1` requires an explicit installation path. Some scenarios also need your own world copy. Enable the relevant `AE2_*` options for diagnostics. Output defaults to `AE2-Validation` under the save directory. Override it with `AE2_VALIDATION_ROOT`.

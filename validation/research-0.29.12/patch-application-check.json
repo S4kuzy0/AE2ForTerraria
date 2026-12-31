@@ -1,0 +1,66 @@
+{
+  "remote_pinned_commit": "795479848e0e4f73a5f3b060e5b2ac924f6bba2e",
+  "all_11_remote_preimages_match_baseline": true,
+  "git_apply_check_rc": 0,
+  "git_apply_rc": 0,
+  "raw_exact_count": 5,
+  "lineending_normalized_exact_count": 11,
+  "prepared_manifest_exact_count": 11,
+  "checks": [
+    {
+      "path": "AE2ForTerraria/Localization/en-US_Mods.AE2ForTerraria.hjson",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Localization/zh-Hans_Mods.AE2ForTerraria.hjson",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Progression/BossOrderProviders.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Progression/ProgressionGraph.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Progression/ProgressionSources.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Systems/DiskCapacityRegression.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Systems/PlayerJourneyRegression.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Systems/ProgressionRegression.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Systems/StorageOperations.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/Systems/UiRegressionSystem.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    },
+    {
+      "path": "AE2ForTerraria/UI/TerminalUIState.cs",
+      "prepared_hash_equals_sealed": true,
+      "apply_normalized_equals_prepared": true
+    }
+  ]
+}

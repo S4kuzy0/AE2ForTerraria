@@ -1,0 +1,3 @@
+# Preserve byte-exact sealed research receipts and the mixed-line-ending source patch.
+*.patch -text
+*.json -text

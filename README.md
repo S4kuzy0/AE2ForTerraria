@@ -69,7 +69,7 @@ dotnet build AE2ForTerraria/AE2ForTerraria.csproj -p:TmlInstall="$env:TML_INSTAL
 
 ### 验证范围
 
-[维护手册](docs/maintenance.md)记录了 0.29.7 的中英文服务端和静态检查，最近一次客户端渲染与隔离世界测试对应 0.28.4。其他模组组合和真实双客户端仍需另行验证。
+[维护手册](docs/maintenance.md)记录了 0.29.7 的中英文服务端和静态检查，最近一次客户端渲染与隔离世界测试对应 0.28.4。其他模组组合和真实双客户端仍需另行验证。另见 [2026-12-31 研发归档与未完成验收](docs/rd-status-2026-12-31.md)：隔离候选 0.29.12 尚未发布或安装，不代表当前源码。
 
 - 有 .NET 10 SDK 时，可用 `dotnet run --project validation/stage2/PlannerHarness/PlannerHarness.csproj` 独立检查规划器。
 - 客户端验证脚本 `tools/run_client_validation.ps1` 需要显式指定安装目录，相关场景还需自备世界副本。开发诊断需开启对应 `AE2_*` 选项，输出默认在存档下的 `AE2-Validation`，可用 `AE2_VALIDATION_ROOT` 修改。

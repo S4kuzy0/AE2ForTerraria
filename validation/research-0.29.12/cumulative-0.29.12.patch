@@ -1,0 +1,1242 @@
+--- a/AE2ForTerraria/Localization/en-US_Mods.AE2ForTerraria.hjson
++++ b/AE2ForTerraria/Localization/en-US_Mods.AE2ForTerraria.hjson
+@@ -357,6 +357,51 @@
+ 	DepositWithAmmo: Store: incl. ammo/coins
+ 	OnlyStored: Stored Only
+ 	IncludeCraftable: Include Craftable
++	TerminalRangeStored: "Stored"
++	TerminalRangeCraftable: "Craftable"
++	TerminalRangeCombined: "Stored / craftable"
++	TerminalTabCatalogue: "Terminal"
++	TerminalSelectItem: "Select an item first"
++	TerminalTabTasks: "Tasks"
++	TerminalTabStations: "Stations"
++	TerminalSelectQuantity: "Select an item to set its amount"
++	TerminalInsufficientAccess: "Insufficient permissions for this network"
++	TerminalInvalidItemOrAmount: "Invalid item or amount"
++	TerminalPlanReady: "The full recipe tree is ready"
++	TerminalPlanPending: "Planning incomplete; not confirmed craftable"
++	TerminalNoPlan: "No crafting route available"
++	TerminalPlanNotReady: "Plan incomplete; check missing materials and stations"
++	TerminalPositiveAmount: "Enter a valid positive whole number"
++	TerminalDepositRejected: "Not enough storage, or this item is blocked by a filter"
++	TerminalDepositInventoryRejected: "Not stored. Check storage capacity and filters; the item remains in your inventory."
++	TerminalInspectStorage: "Inspect storage"
++	TerminalInspectStorageHint: "Check connections, permissions, capacity and filters. Open devices or the getting-started guide."
++	TerminalServerDepositHint: "The server checks available capacity; any remainder stays on the cursor."
++	TerminalDepositTitle: "Store in network"
++	TerminalReadyItemHint: "Recipe tree ready · Left-click to pick up; R for recipes; Shift + left-click for quick withdrawal"
++	TerminalStoredItemHint: "Left-click to pick up stored items; R for recipes and shortages; Shift + left-click for quick withdrawal"
++	TerminalBatchWithdrawSent: "Batch withdrawal request sent"
++	TerminalStoredCount: "Stored {0} items"
++	TerminalMissingAmount: "Missing: {0} ×{1}"
++	TerminalMissingItem: "Missing: {0}"
++	TerminalInspectReason: "Inspect: {0}"
++	TerminalWithdrawCount: "Took {0} items; the remainder stays in the network."
++	TerminalWithdrawPrefixed: "Took {0} items with the selected prefixes."
++	TerminalDepositReason: "Not stored: {0}"
++	TerminalDepositPartial: "Stored {0} items; the remainder stays on the cursor. {1}"
++	TerminalDepositCount: "Stored {0} items"
++	TerminalDepositInventory: "Stored {0} items; favorites and unstored items remain in inventory."
++	StoragePreviewRefused: "Cannot store: {0}"
++	StoragePreviewPartial: "Can store {0}; the remainder stays with you. {1}"
++	StoragePreviewAll: "Can store all {0} items"
++	StoragePreviewPick: "Select an item first"
++	StoragePreviewNoDevice: "No storage devices connected"
++	StoragePreviewFiltered: "Every storage device rejects this item through its filters"
++	StoragePreviewExcessTypes: "Stored item types exceed capacity. Add a disk to the drive or withdraw items first."
++	StoragePreviewFullTypes: "Item type slots are full; add a disk to the drive. Existing types can still be stored."
++	StoragePreviewFullAmount: "This item's quantity limit has been reached. Add a drive or use a Digital Singularity."
++	StoragePreviewFullCapacity: "Not enough capacity. Add a disk to the drive."
++	StoragePreviewNoInventory: "No eligible items to store, or the inventory changed. Favorites are retained."
+ 	OnlyPrefixedOn: Prefixed only
+ 	OnlyPrefixedOff: All items
+ 	RemoveHead: Remove First
+@@ -671,6 +716,7 @@
+ 	Vanilla_golem: Golem
+ 	Vanilla_duke_fishron: Duke Fishron
+ 	Vanilla_empress: Empress of Light
++	Vanilla_cultist: Lunatic Cultist
+ 	Vanilla_moonlord: Moon Lord
+ 	LblAndMore: " etc."
+ 	AcqMoreWays: "{0} and {1} more ways"
+--- a/AE2ForTerraria/Localization/zh-Hans_Mods.AE2ForTerraria.hjson
++++ b/AE2ForTerraria/Localization/zh-Hans_Mods.AE2ForTerraria.hjson
+@@ -354,6 +354,51 @@
+ 	DepositWithAmmo: 存入: 含弹药/钱币
+ 	OnlyStored: 只显示已存
+ 	IncludeCraftable: 含可合成物品
++	TerminalRangeStored: "已储存"
++	TerminalRangeCraftable: "可合成"
++	TerminalRangeCombined: "已储存/可合成"
++	TerminalTabCatalogue: "终端"
++	TerminalSelectItem: "先选择一个物品"
++	TerminalTabTasks: "任务"
++	TerminalTabStations: "工作站"
++	TerminalSelectQuantity: "点击物品选择数量"
++	TerminalInsufficientAccess: "当前网络权限不足"
++	TerminalInvalidItemOrAmount: "物品或数量无效"
++	TerminalPlanReady: "合成树材料与配方条件已满足"
++	TerminalPlanPending: "规划尚未完成，暂不计为可合成"
++	TerminalNoPlan: "暂无可用合成路线"
++	TerminalPlanNotReady: "合成树尚未满足，请查看缺料和工作站条件"
++	TerminalPositiveAmount: "请输入有效的正整数数量"
++	TerminalDepositRejected: "存储空间不足或过滤规则拒绝此物品"
++	TerminalDepositInventoryRejected: "未存入：请检查存储容量或过滤规则，物品保留在背包"
++	TerminalInspectStorage: "点击排查存取"
++	TerminalInspectStorageHint: "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明"
++	TerminalServerDepositHint: "存入时由服务器核验容量；未能存入的物品保留在手中"
++	TerminalDepositTitle: "存入网络"
++	TerminalReadyItemHint: "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出"
++	TerminalStoredItemHint: "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出"
++	TerminalBatchWithdrawSent: "批量取出请求已发送"
++	TerminalStoredCount: "已储存 {0} 件"
++	TerminalMissingAmount: "缺少：{0} ×{1}"
++	TerminalMissingItem: "缺少：{0}"
++	TerminalInspectReason: "点击排查：{0}"
++	TerminalWithdrawCount: "已取出 {0} 件；未取出的余量仍在网络中"
++	TerminalWithdrawPrefixed: "已按所选词缀取出 {0} 件"
++	TerminalDepositReason: "未存入：{0}"
++	TerminalDepositPartial: "已存入 {0} 件；其余留在手中。{1}"
++	TerminalDepositCount: "已存入 {0} 件"
++	TerminalDepositInventory: "已存入 {0} 件；收藏与未存入的物品保留在背包"
++	StoragePreviewRefused: "无法存入：{0}"
++	StoragePreviewPartial: "可存入 {0} 件；其余保留。{1}"
++	StoragePreviewAll: "可存入全部 {0} 件"
++	StoragePreviewPick: "请先选择物品"
++	StoragePreviewNoDevice: "没有连接的存储设备"
++	StoragePreviewFiltered: "所有存储设备的过滤规则都拒绝此物品"
++	StoragePreviewExcessTypes: "已有类别超过容量；可右键驱动器继续加盘，或先取出物品"
++	StoragePreviewFullTypes: "物品类别已满；请右键驱动器加盘，已有类别仍可存入"
++	StoragePreviewFullAmount: "该物品数量已达上限；请增加驱动器或使用数字奇点"
++	StoragePreviewFullCapacity: "可用容量不足；请右键驱动器加盘"
++	StoragePreviewNoInventory: "没有可存入的物品，或背包物品已变化；收藏物品会保留"
+ 	OnlyPrefixedOn: 仅带词缀
+ 	OnlyPrefixedOff: 全部物品
+ 	RemoveHead: 移除队首
+@@ -668,6 +713,7 @@
+ 	Vanilla_golem: 石巨人
+ 	Vanilla_duke_fishron: 猪龙鱼公爵
+ 	Vanilla_empress: 光之女皇
++	Vanilla_cultist: 拜月教邪教徒
+ 	Vanilla_moonlord: 月亮领主
+ 	LblAndMore: " 等"
+ 	AcqMoreWays: "{0} 等 {1} 种途径"
+--- a/AE2ForTerraria/Progression/BossOrderProviders.cs
++++ b/AE2ForTerraria/Progression/BossOrderProviders.cs
+@@ -571,15 +571,10 @@
+ 
+ 			// 模组自己的 Boss 按推断分数追加在后面。
+ 			// 判定 Boss 走图鉴(便宜),不再 new NPC().SetDefaults() —— 那个会让加载卡死。
+-			List<(int npc, float score)> extras = ProgressionGraph.ComputeInferredBosses();
+-
+-			int index = output.Count;
+-			foreach ((int npc, float score) in extras)
+-			{
+-				output.Add(new ProgressionTier(index++, "inf_" + (NPCLoader.GetNPC(npc)?.FullName ?? "Terraria/" + Terraria.ID.NPCID.Search.GetName(npc)), NpcIndex.GetName(npc), Name));
+-			}
+-
+-			return extras.Count > 0;
++            // Build supplies NPC identities and dependency order through the single
++            // AppendInferredBosses path. Pre-populating inferred display tiers here
++            // makes the append pass skip their missing NPC metadata as name duplicates.
++            return ProgressionGraph.ComputeInferredBosses().Count > 0;
+ 		}
+ 	}
+ 
+@@ -607,6 +602,7 @@
+             "石巨人后" or "After Golem" => "golem",
+             "猪龙鱼公爵后" or "After Duke Fishron" => "duke_fishron",
+             "光之女皇后" or "After Empress of Light" => "empress",
++            "拜月教邪教徒后" or "After Lunatic Cultist" => "cultist",
+             "月亮领主后" or "After Moon Lord" => "moonlord",
+             _ => null
+         };
+@@ -641,6 +637,7 @@
+ 					case "golem": return "石巨人";
+ 					case "duke_fishron": return "猪龙鱼公爵";
+ 					case "empress": return "光之女皇";
++					case "cultist": return "拜月教邪教徒";
+ 					case "moonlord": return "月亮领主";
+ 					default: return id;
+ 				}
+@@ -663,6 +660,7 @@
+ 			new Checkpoint("golem", () => NPC.downedGolemBoss),
+ 			new Checkpoint("duke_fishron", () => NPC.downedFishron),
+ 			new Checkpoint("empress", () => NPC.downedEmpressOfLight),
++			new Checkpoint("cultist", () => NPC.downedAncientCultist),
+ 			new Checkpoint("moonlord", () => NPC.downedMoonlord),
+ 		};
+ 
+--- a/AE2ForTerraria/Progression/ProgressionGraph.cs
++++ b/AE2ForTerraria/Progression/ProgressionGraph.cs
+@@ -98,6 +98,7 @@
+ 			_inferredCache.Clear(); InvalidateTierCache();
+ 
+ 			AppendInferredBosses();
++            OrderStandaloneLunarChain(Tiers, ActiveProviderName, NpcIndex.GetName);
+             DefaultOrder = Tiers.ToArray();
+             var savedOrder = !Main.dedServ ? global::AE2ForTerraria.UI.BossOrderPreferences.Order : Array.Empty<string>();
+             if(savedOrder.Count > 0) ApplyOrder(savedOrder);
+@@ -139,22 +140,15 @@
+ 			ApplySummonDependencies(extras);
+ 			extras.Sort((a, b) => a.score.CompareTo(b.score));
+ 
+-			int added = 0;
+-
+-			foreach ((int npc, float score) in extras)
+-			{
+-				string name = NpcIndex.GetName(npc);
+-				if (string.IsNullOrWhiteSpace(name) || Tiers.Any(t => t.NpcIds.Contains(npc)) || MatchedByExistingTier(name))
+-				{
+-					continue;
+-				}
+-
++            // Keep the dependency-adjusted order and a single metadata-producing append.
++            // The existing name fallback remains for incomplete third-party providers.
++            int added = AppendOrderedInferredBosses(extras.Select(entry =>
++            {
++                int npc = entry.npc;
+                 var modNpc = NPCLoader.GetNPC(npc);
+                 string stableNpc = modNpc == null ? "Terraria/" + NPCID.Search.GetName(npc) : modNpc.Mod.Name + "/" + modNpc.Name;
+-                var inferred = new ProgressionTier(Tiers.Count,"inf_"+stableNpc,name,"inferred");
+-                inferred.NpcIds.Add(npc); Tiers.Add(inferred);
+-				added++;
+-			}
++                return (npc, stableNpc, NpcIndex.GetName(npc));
++            }), ActiveProviderName is "bosschecklist" or "builtin");
+ 
+ 			if (added > 0)
+ 			{
+@@ -171,7 +165,61 @@
+ 			}
+ 		}
+ 
+-		private bool MatchedByExistingTier(string npcName)
++        // The native Cultist yields the Ancient Manipulator; the four lunar
++        // pillars precede Moon Lord. In standalone fallback only, keep existing
++        // pillar identities and payloads, and move the same objects as one block.
++        // Pillars are unordered relative to each other in-game, so preserve the
++        // existing inferred order rather than claiming a mandated pillar sequence.
++        internal static void OrderStandaloneLunarChain(List<ProgressionTier> tiers, string provider, Func<int,string> localizedName)
++        {
++            if (provider is not ("inferred" or "vanilla")) return;
++            var cultist = tiers.FirstOrDefault(t => t.Id=="cultist" && t.NpcIds.Contains(NPCID.CultistBoss));
++            var moon = tiers.FirstOrDefault(t => t.Id=="moonlord" && t.NpcIds.Contains(NPCID.MoonLordCore));
++            if (cultist==null || moon==null || tiers.IndexOf(cultist)>=tiers.IndexOf(moon)) return;
++            int[] npcs={NPCID.LunarTowerSolar,NPCID.LunarTowerVortex,NPCID.LunarTowerNebula,NPCID.LunarTowerStardust};
++            var pillars=tiers.Where(t=>t.NpcIds.Count==1 && npcs.Contains(t.NpcIds[0])).ToList();
++            // A translated inference filter can omit a known vanilla pillar.
++            // Restore only those exact IDs, using the same stable inferred key.
++            foreach(int npc in npcs)
++            {
++                if(pillars.Any(t=>t.NpcIds.Contains(npc))) continue;
++                string id="inf_Terraria/"+NPCID.Search.GetName(npc);
++                if(tiers.Any(t=>t.Id==id)) continue; // do not silently overwrite conflicting metadata
++                string label=localizedName(npc);
++                if(string.IsNullOrWhiteSpace(label)) continue;
++                var pillar=new ProgressionTier(0,id,label,"inferred");
++                pillar.NpcIds.Add(npc);
++                pillars.Add(pillar);
++            }
++            foreach(var pillar in pillars) tiers.Remove(pillar);
++            tiers.InsertRange(tiers.IndexOf(moon),pillars);
++            for(int i=0;i<tiers.Count;i++) tiers[i].Index=i;
++        }
++
++        // The order is supplied by ApplySummonDependencies, not re-sorted here.
++        // Numeric identity is authoritative. Same-name distinct inferred NPCs must
++        // not be lost in standalone mode; legacy external providers still use their
++        // existing name fallback because they can omit IDs for boss variants.
++        internal int AppendOrderedInferredBosses(IEnumerable<(int npc, string stableNpc, string name)> ordered,
++            bool preserveProviderNameFallback)
++        {
++            int added = 0;
++            foreach (var (npc, stableNpc, name) in ordered)
++            {
++                string id = "inf_" + stableNpc;
++                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(stableNpc)
++                    || Tiers.Any(t => t.Id == id || t.NpcIds.Contains(npc))
++                    || MatchedByExistingTier(name, preserveProviderNameFallback))
++                    continue;
++                var tier = new ProgressionTier(Tiers.Count, id, name, "inferred");
++                tier.NpcIds.Add(npc);
++                Tiers.Add(tier);
++                added++;
++            }
++            return added;
++        }
++
++		private bool MatchedByExistingTier(string npcName, bool preserveProviderNameFallback)
+ 		{
+ 			string want = Normalize(npcName);
+ 			if (want.Length < 4)
+@@ -182,6 +230,7 @@
+ 
+ 			foreach (ProgressionTier tier in Tiers)
+ 			{
++                if (!preserveProviderNameFallback && tier.NpcIds.Count > 0) continue;
+ 				string have = Normalize(tier.DisplayName);
+ 				if (have.Length >= 4 && (have.Contains(want) || want.Contains(have)))
+ 				{
+--- a/AE2ForTerraria/Progression/ProgressionSources.cs
++++ b/AE2ForTerraria/Progression/ProgressionSources.cs
+@@ -29,8 +29,20 @@
+     }
+     private static int AllGates(params int[] gates) => gates.Any(g=>g<0) ? -1 : gates.Max();
+     private static int AnyGate(params int[] gates) => gates.Where(g=>g>=0).DefaultIfEmpty(-1).Min();
+-    internal static int EventTier(ProgressionGraph graph, string id) =>
+-        graph.Tiers.FirstOrDefault(t => t.Id == "bc_Terraria " + id)?.Index ?? -1;
++    internal static int EventTier(ProgressionGraph graph, string id) => EventTier(graph,id,graph.ActiveProviderName);
++    internal static int EventTier(ProgressionGraph graph, string id, string provider)
++    {
++        var declared=graph.Tiers.FirstOrDefault(t=>t.Id=="bc_Terraria "+id);
++        if(declared!=null) return declared.Index;
++        // Earliest *natural availability*, not whether an event is occurring.
++        // The installed native start-of-day rule requires hardMode AND
++        // downedMechBossAny before the random Solar Eclipse trigger.
++        // Do not guess tablet acquisition, synthesize an event checkpoint, or
++        // change Condition.Eclipse (which still reads the actual event flag).
++        if(id=="Eclipse" && provider is ("inferred" or "vanilla"))
++            return AllGates(Gate(graph,"Hardmode"),Gate(graph,"DownedMechBossAny"));
++        return -1;
++    }
+     internal static int EventNpcGate(ProgressionGraph graph,int npc)
+     {
+         if(npc is NPCID.Clown or NPCID.GoblinSummoner or NPCID.BloodNautilus or NPCID.BloodSquid
+@@ -44,6 +56,32 @@
+             if(name.EndsWith("T2",StringComparison.Ordinal)) return BossTier(graph,NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime);
+         }
+         return 0;
++    }
++    // Standalone does not contain the BossChecklist event checkpoints, so the
++    // NPC loop in AnchorItemsFromBosses cannot see these documented vanilla
++    // event-only actors. Reuse the existing exact spawn requirements instead of
++    // fabricating an event checkpoint or attaching them to an earlier invasion.
++    // An explicit event/NPC stage remains authoritative; unknown gates stay -1.
++    internal static Dictionary<int,int> StandaloneEventSpawnGates(ProgressionGraph graph, string provider)
++    {
++        var result=new Dictionary<int,int>();
++        if(provider is not ("inferred" or "vanilla")) return result;
++        var actors=new (int npc,string eventId)[]
++        {
++            (NPCID.GoblinSummoner,"GoblinArmy"),(NPCID.Clown,"BloodMoon"),
++            (NPCID.BloodNautilus,"BloodMoon"),(NPCID.BloodSquid,"BloodMoon"),(NPCID.GoblinShark,"BloodMoon"),
++            (NPCID.BloodEelHead,"BloodMoon"),(NPCID.BloodEelBody,"BloodMoon"),(NPCID.BloodEelTail,"BloodMoon"),
++            (NPCID.DD2Betsy,"OldOnesArmy")
++        };
++        foreach(var (npc,eventId) in actors)
++        {
++            if(EventTier(graph,eventId)>=0 || graph.Tiers.Any(t=>t.NpcIds.Contains(npc))) continue;
++            int gate=EventNpcGate(graph,npc);
++            if(npc==NPCID.DD2Betsy)
++                gate=AllGates(gate,Gate(graph,"Hardmode"),Gate(graph,"DownedEowOrBoc"));
++            result[npc]=gate;
++        }
++        return result;
+     }
+     private static int OldOnesArmyCompletionGate(ProgressionGraph graph, int minimumDifficulty)
+     {
+@@ -207,6 +245,18 @@
+                 int tier = gate < 0 || spawn.Value < 0 ? -1 : Math.Max(spawn.Value,gate);
+                 Add(drop.ItemType,tier,ModText.Get("WorldMob", "世界 / 小怪掉落：") + Lang.GetNPCNameValue(spawn.Key));
+             }
++        // Consume the real registered rules and their difficulty/world predicates,
++        // exactly as for ordinary enemies. Never evaluate CanDrop or fake rates.
++        foreach(var spawn in StandaloneEventSpawnGates(graph,graph.ActiveProviderName))
++        {
++            if(spawn.Value<0) continue;
++            foreach(var drop in GameDataIndex.GetNpcDropRecords(spawn.Key))
++            {
++                int gate=DropTier(graph,drop,spawn.Value);
++                Add(drop.ItemType,gate<0 ? -1 : Math.Max(spawn.Value,gate),
++                    ModText.Get("StageDrop", "Boss / 事件掉落：")+Lang.GetNPCNameValue(spawn.Key));
++            }
++        }
+         foreach(var shop in NPCShopDatabase.AllShops.OfType<NPCShop>())
+         {
+             int arrival=shop.NpcType switch
+@@ -385,9 +435,9 @@
+             "king_slime"=>new int[]{NPCID.KingSlime}, "eye"=>new int[]{NPCID.EyeofCthulhu},
+             "evil"=>new int[]{NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu},
+             "skeletron"=>new int[]{NPCID.SkeletronHead}, "queen_bee"=>new int[]{NPCID.QueenBee},
+-            "hardmode"=>new int[]{NPCID.WallofFlesh}, "mech"=>new int[]{NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime},
++            "hardmode"=>new int[]{NPCID.WallofFlesh}, "mech"=>new int[]{NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime,NPCID.Spazmatism},
+             "plantera"=>new int[]{NPCID.Plantera}, "golem"=>new int[]{NPCID.Golem},
+-            "duke_fishron"=>new int[]{NPCID.DukeFishron}, "empress"=>new int[]{NPCID.HallowBoss}, "moonlord"=>new int[]{NPCID.MoonLordCore},
++            "duke_fishron"=>new int[]{NPCID.DukeFishron}, "empress"=>new int[]{NPCID.HallowBoss}, "cultist"=>new int[]{NPCID.CultistBoss}, "moonlord"=>new int[]{NPCID.MoonLordCore},
+             _=>Array.Empty<int>()
+         };
+         tier.NpcIds.AddRange(ids);
+--- a/AE2ForTerraria/Systems/DiskCapacityRegression.cs
++++ b/AE2ForTerraria/Systems/DiskCapacityRegression.cs
+@@ -63,14 +63,17 @@
+         var units = new List<IMEStorage> { drive };
+         int beforeVersion = ledger.Version;
+         var preview = StorageOperations.PreviewDeposit(units, rejected);
+-        check(preview.Accepted == 0 && preview.Reason.Contains("类别") && preview.Reason.Contains("加盘")
++        check(preview.Accepted == 0 && preview.Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
++                ? "Item type slots are full; add a disk to the drive. Existing types can still be stored."
++                : "物品类别已满；请右键驱动器加盘，已有类别仍可存入")
+             && ledger.Version == beforeVersion && rejected.stack == 7
+             && MENetwork.Deposit(units, rejected) == 0 && rejected.stack == 7,
+             "full-type preflight gives an add-disk reason without consuming or changing the item");
+         check(StorageOperations.PreviewDeposit(units, new Item(1, 7)).Accepted == 7,
+             "full-type preflight still accepts an existing identity");
+         drive.Filter = new() { 1 }; drive.IsWhitelist = true; drive.MarkFilterDirty();
+-        check(StorageOperations.PreviewDeposit(units, rejected).Reason.Contains("过滤"),
++        check(StorageOperations.PreviewDeposit(units, rejected).Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
++            ? "Every storage device rejects this item through its filters" : "所有存储设备的过滤规则都拒绝此物品"),
+             "preflight distinguishes partition refusal from capacity refusal");
+         drive.Filter.Clear(); drive.MarkFilterDirty();
+         ledger.Restore(ItemKey.Crafted(33), 5);
+--- a/AE2ForTerraria/Systems/PlayerJourneyRegression.cs
++++ b/AE2ForTerraria/Systems/PlayerJourneyRegression.cs
+@@ -973,7 +973,9 @@
+             Main.LocalPlayer.inventory[25] = new Item(ItemID.LunarBar, 7);
+             Main.LocalPlayer.inventory[26] = new Item(ModContent.ItemType<MEDisk1K>());
+             var preview = StorageOperations.PreviewDeposit(UISystem.ActiveNetwork, Main.LocalPlayer.inventory[25]);
+-            Require(preview.Accepted == 0 && preview.Reason.Contains("加盘"), "full identity capacity is reported before attempting a deposit");
++            Require(preview.Accepted == 0 && preview.Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
++                ? "Item type slots are full; add a disk to the drive. Existing types can still be stored."
++                : "物品类别已满；请右键驱动器加盘，已有类别仍可存入"), "full identity capacity is reported before attempting a deposit");
+             NativePick(25); Click(Field<UIItemGrid>(UISystem.TerminalState, "_grid"));
+         });
+         Step("check full cursor rejection and prepare drive recovery", () =>
+@@ -981,7 +983,7 @@
+             Require(Main.mouseItem.type == ItemID.LunarBar && Main.mouseItem.stack == 7
+                 && _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.LunarBar)) == 0,
+                 "full identity deposit leaves all seven items on the cursor and creates no ledger entry");
+-            Require(UIStatus.Active().Any(line => line.Text.Contains("类别已满")), "the rejected deposit explicitly tells the player to add a disk");
++            Require(UIStatus.Active().Any(line => line.Text.Contains(Terraria.Localization.Language.ActiveCulture.Name == "en-US" ? "Item type slots are full" : "类别已满")), "the rejected deposit explicitly tells the player to add a disk");
+             bool left = Main.mouseLeft, release = Main.mouseLeftRelease;
+             using (AEUiSession.EnterOwnedInput())
+             {
+--- a/AE2ForTerraria/Systems/ProgressionRegression.cs
++++ b/AE2ForTerraria/Systems/ProgressionRegression.cs
+@@ -14,6 +14,10 @@
+     internal static void Run(Action<bool,string> check)
+     {
+         CheckOldOnesArmyGates(check);
++        CheckInferredCheckpointIdentity(check);
++        CheckLunarOrderFixture(check);
++        CheckStandaloneEventGateFixture(check);
++        CheckNaturalEclipseFixture(check);
+         if(Terraria.ModLoader.ModLoader.HasMod("BossChecklist"))
+         {
+             var stages=new List<ProgressionTier>();
+@@ -39,6 +43,29 @@
+                 "frog leg uses its direct pre-boss fishing source instead of a later Blood Moon drop or crafting route");
+             check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.TorchGod)) == 1,
+                 "Torch God has one canonical checkpoint rather than a translated duplicate inferred stage");
++            if (live.ActiveProviderName is "inferred" or "vanilla")
++            {
++                check(live.Tiers.Single(t=>t.NpcIds.Contains(NPCID.TorchGod)).Id == "inf_Terraria/TorchGod",
++                    "standalone Torch God preserves the stable checkpoint ID and a real NPC anchor");
++                check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.HallowBoss)) == 1
++                    && live.Tiers.Any(t=>t.Id=="empress" && t.NpcIds.Contains(NPCID.HallowBoss)),
++                    "standalone Empress of Light retains one canonical HallowBoss checkpoint");
++                check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.Spazmatism)) == 1
++                    && live.Tiers.Any(t=>t.Id=="mech" && t.NpcIds.Contains(NPCID.Retinazer) && t.NpcIds.Contains(NPCID.Spazmatism)),
++                    "standalone mechanical checkpoint owns both Twins NPCs");
++                var inferred=live.DefaultOrder.Where(t=>t.Source=="inferred").ToArray();
++                check(inferred.Length>0 && inferred.All(t=>t.NpcIds.Count==1)
++                    && inferred.Select(t=>t.NpcIds[0]).Distinct().Count()==inferred.Length
++                    && inferred.Select(t=>t.Id).Distinct().Count()==inferred.Length,
++                    "standalone inferred checkpoints have unique stable IDs and complete NPC identities");
++                var baseOrder=new List<ProgressionTier>();
++                new VanillaCheckpointProvider().TryBuild(baseOrder);
++                var baseIds=baseOrder.Select(t=>t.Id).ToHashSet();
++                check(live.DefaultOrder.Where(t=>baseIds.Contains(t.Id)).Select(t=>t.Id).SequenceEqual(baseOrder.Select(t=>t.Id))
++                    && live.DefaultOrder[0].NpcIds.Count==0,
++                    "standalone preserves existing vanilla baseline order and legitimate NPC-free start stage");
++                CheckStandaloneLunarChain(check,live);
++            }
+             foreach (int item in new[] { ItemID.Squirrel, ItemID.Bunny, ItemID.Bird, ItemID.Frog, ItemID.Worm, ItemID.GoldWorm, ItemID.FairyCritterPink, ItemID.TreeNymphButterfly, ItemID.PurpleEmperorButterfly })
+                 check(live.GetTierIndex(ItemKey.Crafted(item)) == 0, "capturable native critter has a pre-boss Bug Net route: " + item);
+             check(live.GetTierIndex(ItemKey.Crafted(ItemID.TruffleWorm)) == ProgressionSources.BossTier(live,NPCID.WallofFlesh),
+@@ -201,6 +228,196 @@
+         }
+         finally {Main.recipe=recipes;Recipe.numRecipes=count;}
+     }
++    private static void CheckInferredCheckpointIdentity(Action<bool,string> check)
++    {
++        // Independent EN / ZH display names, not one permissive mixed-language assertion.
++        foreach (var (language, torch, translatedTorch, queen, translatedQueen) in new[]
++        {
++            ("en-US","The Torch God","火把神","Empress of Light","光之女皇"),
++            ("zh-Hans","火把神","The Torch God","光之女皇","Empress of Light")
++        })
++        {
++            var graph=new ProgressionGraph(new RecipeIndex());
++            var start=new ProgressionTier(0,"start","Start","vanilla");
++            var empress=new ProgressionTier(1,"empress",queen,"vanilla");
++            empress.NpcIds.Add(NPCID.HallowBoss);
++            var eventWithoutNpc=new ProgressionTier(2,"event","Independent event","bosschecklist");
++            graph.Tiers.AddRange(new[]{start,empress,eventWithoutNpc});
++            int added=graph.AppendOrderedInferredBosses(new (int npc,string stableNpc,string name)[]
++            {
++                (NPCID.Deerclops,"Terraria/Deerclops","Independent rival"),
++                (NPCID.TorchGod,"Terraria/TorchGod",torch),
++                (NPCID.TorchGod,"Terraria/TorchGod",translatedTorch),
++                (NPCID.HallowBoss,"Terraria/HallowBoss",translatedQueen),
++                (NPCID.QueenSlimeBoss,"Terraria/QueenSlimeBoss","Independent rival"),
++                (NPCID.MartianSaucerCore,"Terraria/MartianSaucerCore","Independent event")
++            },false);
++            check(added==3 && graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.TorchGod))==1
++                && graph.Tiers.Any(t=>t.Id=="inf_Terraria/TorchGod" && t.DisplayName==torch && t.NpcIds.SequenceEqual(new[]{(int)NPCID.TorchGod})),
++                language+" inferred Torch God retains its exact display label and one stable NPC identity");
++            check(graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.HallowBoss))==1
++                && graph.Tiers.Single(t=>t.NpcIds.Contains(NPCID.HallowBoss))==empress,
++                language+" translated HallowBoss cannot duplicate its canonical checkpoint");
++            check(graph.Tiers.Select(t=>t.Id).SequenceEqual(new[]{"start","empress","event","inf_Terraria/Deerclops","inf_Terraria/TorchGod","inf_Terraria/QueenSlimeBoss"})
++                && graph.Tiers.Select(t=>t.Index).SequenceEqual(Enumerable.Range(0,6))
++                && start.NpcIds.Count==0 && eventWithoutNpc.NpcIds.Count==0,
++                language+" append keeps caller dependency order, distinct same-name NPCs, and legitimate NPC-free event");
++            var external=new ProgressionGraph(new RecipeIndex());
++            var existing=new ProgressionTier(0,"bc_Terraria_TorchGod",torch,"bosschecklist");
++            existing.NpcIds.Add(NPCID.TorchGod);
++            existing.SpawnItems.Add(ItemID.Torch);
++            var unknown=new ProgressionTier(1,"bc_unknown","Independent event","bosschecklist");
++            external.Tiers.AddRange(new[]{existing,unknown});
++            check(external.AppendOrderedInferredBosses(new (int npc,string stableNpc,string name)[]
++            {
++                (NPCID.TorchGod,"Terraria/TorchGod",translatedTorch),
++                (NPCID.MartianSaucerCore,"Terraria/MartianSaucerCore","Independent event")
++            },true)==0 && external.Tiers.Count==2 && external.Tiers[0]==existing
++                && existing.SpawnItems.SequenceEqual(new[]{(int)ItemID.Torch}) && unknown.NpcIds.Count==0,
++                language+" BossChecklist keeps canonical identity, payload and existing incomplete-provider fallback");
++        }
++    }
++    private static void CheckLunarOrderFixture(Action<bool,string> check)
++    {
++        foreach(var (language,cultistName,moonName,solarName,vortexName,nebulaName,stardustName) in new[]
++        {
++            ("en-US","Lunatic Cultist","Moon Lord","Solar Pillar","Vortex Pillar","Nebula Pillar","Stardust Pillar"),
++            ("zh-Hans","拜月教邪教徒","月亮领主","日耀柱","星璇柱","星云柱","星尘柱")
++        })
++        {
++            string Label(int npc)=>npc switch
++            {
++                NPCID.LunarTowerSolar=>solarName,NPCID.LunarTowerVortex=>vortexName,
++                NPCID.LunarTowerNebula=>nebulaName,NPCID.LunarTowerStardust=>stardustName,
++                _=>string.Empty
++            };
++            ProgressionTier Make(string id,string name,int npc=0,string source="vanilla")
++            {
++                var t=new ProgressionTier(0,id,name,source);
++                if(npc>0)t.NpcIds.Add(npc);
++                return t;
++            }
++            var start=Make("start","Start");
++            var cultist=Make("cultist",cultistName,NPCID.CultistBoss);
++            var moon=Make("moonlord",moonName,NPCID.MoonLordCore);
++            var independent=Make("independent","Independent event");
++            var vortex=Make("inf_Terraria/LunarTowerVortex",vortexName,NPCID.LunarTowerVortex,"inferred");
++            var solar=Make("inf_Terraria/LunarTowerSolar",solarName,NPCID.LunarTowerSolar,"inferred");
++            var final=Make("final","Another independent event");
++            solar.LootItems.Add(ItemID.FragmentSolar);
++            var tiers=new List<ProgressionTier>{start,cultist,moon,independent,vortex,final,solar};
++            var legacy=new ProgressionGraph(new RecipeIndex());
++            new VanillaCheckpointProvider().TryBuild(legacy.Tiers);
++            check(legacy.ResolveOrderEntry("cultist")=="cultist"
++                && legacy.ResolveOrderEntry("After Lunatic Cultist")=="cultist"
++                && legacy.ResolveOrderEntry("拜月教邪教徒后")=="cultist",
++                language+" stable Cultist checkpoint resolves both legacy interval aliases");
++            var snapshot=tiers.ToArray();
++            ProgressionGraph.OrderStandaloneLunarChain(tiers,"bosschecklist",Label);
++            ProgressionGraph.OrderStandaloneLunarChain(tiers,"builtin",Label);
++            check(tiers.SequenceEqual(snapshot) && solar.LootItems.SequenceEqual(new[]{(int)ItemID.FragmentSolar}),
++                language+" native lunar ordering does not change third-party provider order or metadata");
++            ProgressionGraph.OrderStandaloneLunarChain(tiers,"inferred",Label);
++            check(tiers.Select(t=>t.Id).SequenceEqual(new[]{"start","cultist","inf_Terraria/LunarTowerVortex","inf_Terraria/LunarTowerSolar",
++                    "inf_Terraria/LunarTowerNebula","inf_Terraria/LunarTowerStardust","moonlord","independent","final"})
++                && tiers.Select(t=>t.Index).SequenceEqual(Enumerable.Range(0,9))
++                && tiers[2]==vortex && tiers[3]==solar && solar.Source=="inferred"
++                && solar.LootItems.SequenceEqual(new[]{(int)ItemID.FragmentSolar})
++                && tiers[4].DisplayName==nebulaName && tiers[5].DisplayName==stardustName
++                && independent.NpcIds.Count==0 && final.NpcIds.Count==0,
++                language+" standalone lunar chain keeps exact existing pillar IDs, relative order, payload, labels and unrelated stages");
++            var ordered=tiers.ToArray();
++            ProgressionGraph.OrderStandaloneLunarChain(tiers,"vanilla",Label);
++            check(tiers.SequenceEqual(ordered) && tiers[2].NpcIds.SequenceEqual(new[]{(int)NPCID.LunarTowerVortex}),
++                language+" repeated native lunar ordering is idempotent");
++        }
++    }
++    private static void CheckStandaloneLunarChain(Action<bool,string> check, ProgressionGraph graph)
++    {
++        int Tier(int item)=>graph.GetTierIndex(ItemKey.Crafted(item));
++        int Boss(int npc)=>ProgressionSources.BossTier(graph,npc);
++        var pairs=new (int tower,int fragment)[]
++        {
++            (NPCID.LunarTowerSolar,ItemID.FragmentSolar),(NPCID.LunarTowerVortex,ItemID.FragmentVortex),
++            (NPCID.LunarTowerNebula,ItemID.FragmentNebula),(NPCID.LunarTowerStardust,ItemID.FragmentStardust)
++        };
++        int cultist=Boss(NPCID.CultistBoss), moon=Boss(NPCID.MoonLordCore);
++        check(cultist>=0 && graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.CultistBoss))==1
++            && graph.Tiers.Any(t=>t.Id=="cultist" && t.NpcIds.Contains(NPCID.CultistBoss))
++            && pairs.All(p=>Boss(p.tower)>cultist && Boss(p.tower)<moon
++                && graph.Tiers.Count(t=>t.NpcIds.Contains(p.tower))==1
++                && graph.Tiers.Any(t=>t.Id=="inf_Terraria/"+NPCID.Search.GetName(p.tower) && t.NpcIds.Contains(p.tower))),
++            "standalone has the real Cultist, four stable pillar identities and Moon Lord in proven native order");
++        check(GameDataIndex.GetNpcDropRecords(NPCID.CultistBoss).Any(d=>d.ItemType==ItemID.LunarCraftingStation && d.Conditions.Count==0)
++            && Tier(ItemID.LunarCraftingStation)==cultist,
++            "standalone Ancient Manipulator uses its actual unconditional Cultist drop, not an invented recipe");
++        foreach(var p in pairs)
++        {
++            // The real three-other-fragments recipe can supply the fourth
++            // fragment before defeating its own pillar, if all inputs are known.
++            int direct=Boss(p.tower);
++            int alternate=pairs.Where(x=>x.tower!=p.tower).Select(x=>Boss(x.tower)).Append(cultist).Max();
++            check(GameDataIndex.GetNpcDropRecords(p.tower).Any(d=>d.ItemType==p.fragment)
++                && Tier(p.fragment)==Math.Min(direct,alternate),
++                "standalone lunar fragment uses the earliest proven direct or conversion route: "+ItemID.Search.GetName(p.fragment));
++        }
++        check(Tier(ItemID.LunarOre)==moon && Tier(ItemID.LunarBar)==moon,
++            "standalone Luminite ore drop and Ancient Manipulator bar recipe retain Moon Lord gate");
++        foreach(int wing in new[]{ItemID.WingsSolar,ItemID.WingsVortex,ItemID.WingsNebula,ItemID.WingsStardust})
++            check(Tier(wing)==moon,"standalone lunar wings preserve Moon Lord gate from actual materials: "+ItemID.Search.GetName(wing));
++    }
++    private static void CheckNaturalEclipseFixture(Action<bool,string> check)
++    {
++        var graph=new ProgressionGraph(new RecipeIndex());
++        ProgressionTier Add(string id,int index,int npc=0)
++        {
++            var t=new ProgressionTier(index,id,id,"fixture");
++            if(npc>0)t.NpcIds.Add(npc);
++            graph.Tiers.Add(t);
++            return t;
++        }
++        Add("start",0);
++        var wall=Add("hardmode",6,NPCID.WallofFlesh);
++        var destroyer=Add("destroyer",9,NPCID.TheDestroyer);
++        var twins=Add("twins",11,NPCID.Retinazer);
++        var prime=Add("prime",12,NPCID.SkeletronPrime);
++        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==9
++            && ProgressionSources.EventTier(graph,"Eclipse","inferred")==9,
++            "native natural eclipse availability requires Hardmode and the earliest known mechanical boss");
++        wall.Index=13;
++        check(ProgressionSources.EventTier(graph,"Eclipse","inferred")==13,
++            "reordered native eclipse cannot bypass Hardmode even with earlier mechanical checkpoints");
++        wall.Index=6; graph.Tiers.Remove(destroyer);
++        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==11,
++            "native eclipse ANY gate accepts another proven mechanical boss instead of requiring all three");
++        graph.Tiers.Remove(twins);graph.Tiers.Remove(prime);
++        check(ProgressionSources.EventTier(graph,"Eclipse","inferred")==-1,
++            "native eclipse stays unknown without any known mechanical boss");
++        graph.Tiers.Add(destroyer);graph.Tiers.Remove(wall);
++        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==-1,
++            "native eclipse stays unknown without the Hardmode checkpoint");
++        graph.Tiers.Add(wall);
++        check(ProgressionSources.EventTier(graph,"Eclipse","bosschecklist")==-1
++            && ProgressionSources.EventTier(graph,"Eclipse","builtin")==-1
++            && ProgressionSources.EventTier(graph,"BloodMoon","vanilla")==-1
++            && ProgressionSources.ConditionTier(graph,Condition.NightOrEclipse)==0,
++            "native eclipse fallback is not used in third-party providers or other events and ordinary night remains an alternative");
++        var own=Add("bc_Terraria Eclipse",4);
++        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==4
++            && ProgressionSources.EventTier(graph,"Eclipse","bosschecklist")==4
++            && ProgressionSources.ConditionTier(graph,Condition.Eclipse)==6,
++            "explicit Eclipse checkpoint keeps its own order but explicit Eclipse condition still requires Hardmode");
++        own.Index=14;
++        check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==14,
++            "explicit Eclipse checkpoint later than Hardmode is retained");
++        graph.Tiers.Remove(wall);
++        check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==-1,
++            "explicit Eclipse cannot discard an absent Hardmode gate");
++        bool eventBefore=Main.eclipse;
++        ProgressionSources.EventTier(graph,"Eclipse","vanilla");
++        check(Main.eclipse==eventBefore && Condition.Eclipse.IsMet()==eventBefore,
++            "planning Eclipse availability neither starts the event nor makes the actual condition true");
++    }
+     private static void CheckContinuedAudit(Action<bool,string> check, ProgressionGraph graph)
+     {
+         int Tier(int type) => graph.GetTierIndex(ItemKey.Crafted(type));
+@@ -285,6 +502,21 @@
+                 "a boss-specific checkpoint takes priority over an earlier multi-wave event containing the same NPC");
+         check(ProgressionSources.ConditionTier(graph,Condition.NightOrEclipse)==0,
+             "an ordinary night alternative does not inherit the Solar Eclipse stage");
++        if(graph.ActiveProviderName is ("inferred" or "vanilla")
++            && !graph.Tiers.Any(t=>t.Id=="bc_Terraria Eclipse"))
++        {
++            int anyMech=ProgressionSources.Gate(graph,"DownedMechBossAny");
++            int expected=Math.Max(hardmode,anyMech);
++            bool eventBefore=Main.eclipse;
++            check(hardmode>=0 && anyMech>=0 && ProgressionSources.EventTier(graph,"Eclipse")==expected
++                && ProgressionSources.ConditionTier(graph,Condition.Eclipse)==expected,
++                "standalone actual native eclipse availability inherits both real natural unlock gates");
++            check(Main.eclipse==eventBefore && Condition.Eclipse.IsMet()==eventBefore,
++                "standalone planning never activates Eclipse or bypasses its actual active-event condition");
++            if(Main.dedServ && !eventBefore)
++                check(!Condition.Eclipse.IsMet(),
++                    "standalone no-world inactive Eclipse remains unavailable to actual gameplay");
++        }
+         check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==Math.Max(hardmode,ProgressionSources.EventTier(graph,"Eclipse")),
+             "an explicit eclipse requirement retains both event and Hardmode gates");
+         var incomplete=new ProgressionGraph(new RecipeIndex());
+@@ -350,6 +582,75 @@
+         public bool CanShowItemDropInUI()=>true;
+         public string GetConditionDescription()=>"Unknown regression predicate";
+     }
++    private static void CheckStandaloneEventGateFixture(Action<bool,string> check)
++    {
++        var graph=new ProgressionGraph(new RecipeIndex());
++        ProgressionTier Add(string id,int index,int npc)
++        {
++            var tier=new ProgressionTier(index,id,id,"vanilla");
++            if(npc>0)tier.NpcIds.Add(npc);
++            graph.Tiers.Add(tier);
++            return tier;
++        }
++        Add("start",0,0);
++        var evil=Add("evil",2,NPCID.EaterofWorldsHead);
++        var wall=Add("hardmode",4,NPCID.WallofFlesh);
++        var golem=Add("golem",8,NPCID.Golem);
++        var known=ProgressionSources.StandaloneEventSpawnGates(graph,"vanilla");
++        int[] hardActors={NPCID.GoblinSummoner,NPCID.Clown,NPCID.BloodNautilus,NPCID.BloodSquid,NPCID.GoblinShark,
++            NPCID.BloodEelHead,NPCID.BloodEelBody,NPCID.BloodEelTail};
++        check(known.Count==9 && hardActors.All(n=>known.GetValueOrDefault(n,-1)==4)
++            && known.GetValueOrDefault(NPCID.DD2Betsy,-1)==8,
++            "standalone event actors retain exact eight Hardmode spawn gates and Betsy Golem plus earlier dependencies");
++        var good=new DropRecord(ItemID.ShadowFlameKnife,NPCID.GoblinSummoner,0,1,1,1,Array.Empty<Terraria.GameContent.ItemDropRules.IItemDropRuleCondition>());
++        var opaque=good with {Conditions=new Terraria.GameContent.ItemDropRules.IItemDropRuleCondition[]{new OpaqueDropCondition()}};
++        check(ProgressionSources.DropTier(graph,good,known[NPCID.GoblinSummoner])==4
++            && ProgressionSources.DropTier(graph,opaque,known[NPCID.GoblinSummoner])==-1,
++            "standalone event minimum gate survives actual drop analysis while opaque predicates remain unknown");
++        wall.Index=10;
++        var reordered=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
++        check(hardActors.All(n=>reordered.GetValueOrDefault(n,-1)==10)
++            && reordered.GetValueOrDefault(NPCID.DD2Betsy,-1)==10,
++            "standalone event gates recompute when Hardmode is moved after Golem; no pre-Hardmode route");
++        evil.Index=12;
++        check(ProgressionSources.StandaloneEventSpawnGates(graph,"inferred").GetValueOrDefault(NPCID.DD2Betsy,-1)==12,
++            "standalone Betsy cannot bypass the edited evil-boss Tavernkeep prerequisite");
++        graph.Tiers.Remove(evil);
++        check(ProgressionSources.StandaloneEventSpawnGates(graph,"inferred").GetValueOrDefault(NPCID.DD2Betsy,-1)==-1,
++            "standalone Betsy does not invent a tier when the evil-boss prerequisite is absent");
++        graph.Tiers.Remove(wall);
++        var missing=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
++        check(missing.Values.All(x=>x<0) && ProgressionSources.DropTier(graph,good,missing[NPCID.GoblinSummoner])==-1,
++            "standalone Hardmode event drops remain unknown when the Hardmode gate is absent");
++        graph.Tiers.Add(evil);graph.Tiers.Add(wall);
++        var declared=Add("bc_Terraria GoblinArmy",1,0);
++        var explicitNpc=Add("declared_blood",3,NPCID.BloodNautilus);
++        var declaredMap=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
++        check(!declaredMap.ContainsKey(NPCID.GoblinSummoner) && !declaredMap.ContainsKey(NPCID.BloodNautilus)
++            && ProgressionSources.StandaloneEventSpawnGates(graph,"bosschecklist").Count==0
++            && ProgressionSources.StandaloneEventSpawnGates(graph,"builtin").Count==0
++            && declared.NpcIds.Count==0 && explicitNpc.NpcIds.SequenceEqual(new[]{(int)NPCID.BloodNautilus}),
++            "standalone fallback never bypasses a declared event, explicit NPC stage or third-party provider");
++    }
++    private static void CheckStandaloneEventDrops(Action<bool,string> check,ProgressionGraph graph)
++    {
++        if(graph.ActiveProviderName is not ("vanilla" or "inferred")) return;
++        var gates=ProgressionSources.StandaloneEventSpawnGates(graph,graph.ActiveProviderName);
++        var actual=new (int npc,int item)[]
++        {
++            (NPCID.GoblinSummoner,ItemID.ShadowFlameKnife),(NPCID.GoblinSummoner,ItemID.ShadowFlameBow),
++            (NPCID.GoblinSummoner,ItemID.ShadowFlameHexDoll),(NPCID.BloodNautilus,ItemID.SanguineStaff),
++            (NPCID.Clown,ItemID.Bananarang),(NPCID.BloodEelHead,ItemID.DripplerFlail),(NPCID.DD2Betsy,ItemID.DD2BetsyBow)
++        };
++        foreach(var p in actual)
++        {
++            if(!gates.TryGetValue(p.npc,out int gate)) continue; // an actual declared stage keeps its authority
++            check(gate>=0 && GameDataIndex.GetNpcDropRecords(p.npc).Any(d=>d.ItemType==p.item
++                    && ProgressionSources.DropTier(graph,d,gate)==gate)
++                && graph.GetTierIndex(ItemKey.Crafted(p.item))==gate,
++                "standalone event registered drop preserves its exact spawn and difficulty gate: "+ItemID.Search.GetName(p.item));
++        }
++    }
+     private static void CheckOtherSources(Action<bool,string> check,ProgressionGraph graph)
+     {
+         int Tier(int type)=>graph.GetTierIndex(ItemKey.Crafted(type));
+@@ -370,6 +671,7 @@
+             "Goblin Tinkerer stock follows the editable Goblin Army event checkpoint");
+         check(ProgressionSources.MiningRoutes(graph).Exists(r=>r.Item==ItemID.Meteorite && r.Gate==ProgressionSources.BossTier(graph,NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu)),
+             "meteorite falling retains its evil-boss gate even when chest bars provide a separate early route");
++        CheckStandaloneEventDrops(check,graph);
+         check(Tier(ItemID.ShadowFlameKnife)>=hardmode,
+             "Hardmode Goblin Summoner drops cannot inherit the pre-Hardmode invasion checkpoint");
+         check(Tier(ItemID.SanguineStaff)>=hardmode && Tier(ItemID.DD2BetsyBow)>=ProgressionSources.BossTier(graph,NPCID.Golem),
+--- a/AE2ForTerraria/Systems/StorageOperations.cs
++++ b/AE2ForTerraria/Systems/StorageOperations.cs
+@@ -15,17 +15,17 @@
+ {
+     public readonly record struct DepositPreview(long Requested, long Accepted, string Reason)
+     {
+-        public string Message => Accepted <= 0 ? "无法存入：" + Reason
+-            : Accepted < Requested ? "可存入 " + Accepted + " 件；其余保留。" + Reason
+-            : "可存入全部 " + Accepted + " 件";
++        public string Message => Accepted <= 0 ? ModText.Format("StoragePreviewRefused", "无法存入：{0}", Reason)
++            : Accepted < Requested ? ModText.Format("StoragePreviewPartial", "可存入 {0} 件；其余保留。{1}", Accepted, Reason)
++            : ModText.Format("StoragePreviewAll", "可存入全部 {0} 件", Accepted);
+     }
+ 
+     /// <summary>Read-only prediction using the same identity, partitions and ledger rules as Deposit.</summary>
+     public static DepositPreview PreviewDeposit(List<IMEStorage> storage, Item item)
+     {
+         long requested = item == null || item.IsAir ? 0 : item.stack;
+-        if (requested <= 0) return new(0, 0, "请先选择物品");
+-        if (storage == null || storage.Count == 0) return new(requested, 0, "没有连接的存储设备");
++        if (requested <= 0) return new(0, 0, ModText.Get("StoragePreviewPick", "请先选择物品"));
++        if (storage == null || storage.Count == 0) return new(requested, 0, ModText.Get("StoragePreviewNoDevice", "没有连接的存储设备"));
+         ItemKey key = ItemKey.FromItem(item);
+         long remaining = requested;
+         bool allowed = false, types = false, excess = false, quantity = false;
+@@ -40,11 +40,11 @@
+             types |= !ledger.ContainsType(key.Type) && ledger.StoredTypeCount >= ledger.MaxTypes;
+             quantity |= ledger.GetTypeAmount(key.Type) >= ledger.MaxAmountPerType || ledger.StoredTotalAmount == long.MaxValue;
+         }
+-        string reason = !allowed ? "所有存储设备的过滤规则都拒绝此物品"
+-            : excess ? "已有类别超过容量；可右键驱动器继续加盘，或先取出物品"
+-            : types ? "物品类别已满；请右键驱动器加盘，已有类别仍可存入"
+-            : quantity ? "该物品数量已达上限；请增加驱动器或使用数字奇点"
+-            : "可用容量不足；请右键驱动器加盘";
++        string reason = !allowed ? ModText.Get("StoragePreviewFiltered", "所有存储设备的过滤规则都拒绝此物品")
++            : excess ? ModText.Get("StoragePreviewExcessTypes", "已有类别超过容量；可右键驱动器继续加盘，或先取出物品")
++            : types ? ModText.Get("StoragePreviewFullTypes", "物品类别已满；请右键驱动器加盘，已有类别仍可存入")
++            : quantity ? ModText.Get("StoragePreviewFullAmount", "该物品数量已达上限；请增加驱动器或使用数字奇点")
++            : ModText.Get("StoragePreviewFullCapacity", "可用容量不足；请右键驱动器加盘");
+         return new(requested, requested - remaining, reason);
+     }
+ 
+@@ -59,7 +59,7 @@
+             var preview = PreviewDeposit(storage, item);
+             if (preview.Accepted < preview.Requested) return preview.Reason;
+         }
+-        return "没有可存入的物品，或背包物品已变化；收藏物品会保留";
++        return ModText.Get("StoragePreviewNoInventory", "没有可存入的物品，或背包物品已变化；收藏物品会保留");
+     }
+ 
+     /// <summary>Called after authority/permission checks; client UI only sends an upgrade intent.</summary>
+--- a/AE2ForTerraria/Systems/UiRegressionSystem.cs
++++ b/AE2ForTerraria/Systems/UiRegressionSystem.cs
+@@ -587,13 +587,51 @@
+     {
+         state.Layout.X=60; state.Layout.Y=50; state.Layout.W=state.Layout.DefaultW; state.Layout.H=state.Layout.DefaultH;
+         state.OnActivate(); state.Recalculate();
++        string culture = Terraria.Localization.Language.ActiveCulture.Name;
++        // Fixed, independent expectations for both explicitly covered locales.
++        // Comparing to ModText itself would let an English fallback to Chinese pass.
++        string[] expectedRange = culture == "en-US" ? new[] { "Stored", "Craftable", "Stored / craftable" }
++            : culture == "zh-Hans" ? new[] { "已储存", "可合成", "已储存/可合成" }
++            : new[] { ModText.Get("TerminalRangeStored", "已储存"), ModText.Get("TerminalRangeCraftable", "可合成"), ModText.Get("TerminalRangeCombined", "已储存/可合成") };
++        string[] expectedSort = culture == "en-US" ? new[] { "Default", "Name", "Amount", "Stage", "Edit boss order" }
++            : culture == "zh-Hans" ? new[] { "默认", "名称", "数量", "获取阶段", "调整 Boss 顺序" }
++            : new[] { ModText.Get("BrowseDefault", "默认"), ModText.Get("BrowseName", "名称"), ModText.Get("LabelQuantity", "数量"), ModText.Get("BrowseTier", "获取阶段"), ModText.Get("BrowseOrder", "调整 Boss 顺序") };
++        string expectedSortPrefix = culture == "en-US" ? "Sort · " : culture == "zh-Hans" ? "排序：" : ModText.Get("BrowseSort", "排序：");
++        if (culture is "en-US" or "zh-Hans")
++        {
++            bool english = culture == "en-US";
++            string[] names = { "_catalogueButton", "_recipesButton", "_tasksButton", "_stationsButton", "_inventoryButton", "_filterButton", "_modButton" };
++            string[] labels = english
++                ? new[] { "Terminal", "Recipes", "Tasks", "Stations", "Inventory", "Filter", "All mods" }
++                : new[] { "终端", "配方", "任务", "工作站", "背包", "筛选", "全部模组" };
++            for (int i = 0; i < names.Length; i++)
++                Assert(Field<UIButton>(state, names[i]).Text == labels[i], "terminal heading/filter reflects actual culture: " + names[i]);
++            Assert(Field<UIText>(state, "_selectionLabel").Text ==
++                (english ? "Select an item to set its amount" : "点击物品选择数量"), "selection hint reflects actual culture");
++            Assert(Field<UIText>(state, "_quantityText").Text ==
++                (english ? "Amount" : "输入数量"), "quantity entry hint reflects actual culture");
++            Assert(Field<UIIconButton>(state, "_directionButton").Hint ==
++                (english ? "Ascending · Click to reverse" : "正序，点击切换倒序"), "direction hint reflects actual culture");
++            Click(state, "_filterButton");
++            Assert(Field<string[]>(ActiveChoice(), "_choices").SequenceEqual(english
++                ? new[] { "All items", "Favorites" } : new[] { "全部物品", "已收藏" }), "terminal filter menu reflects actual culture");
++            UIChoiceMenu.Close();
++            Click(state, "_modButton");
++            Assert(Field<string[]>(ActiveChoice(), "_choices").First() ==
++                (english ? "All mods" : "全部模组"), "all-mods label changes with actual culture");
++            UIChoiceMenu.Close();
++        }
++        Assert(Field<UIButton>(state,"_craftableButton").Text == expectedRange[2],
++            "range button initially reflects the active culture (" + culture + ")");
++        Assert(Field<UIButton>(state,"_sortButton").Text == expectedSortPrefix + expectedSort[0],
++            "sort button initially reflects the active culture (" + culture + ")");
+         var grid=Field<UIItemGrid>(state,"_grid");
+         int revision=grid.Revision;
+         var original=Field<List<ItemKey>>(state,"_filtered").ToArray();
+         Click(state,"_craftableButton"); var menu=ActiveChoice();
+         Assert(UIChoiceMenu.IsOpen && Field<int>(state,"_range")==2 && grid.Revision==revision,
+             "range click opens a dropdown without cycling or rebuilding the catalogue");
+-        Assert(Field<string[]>(menu,"_choices").SequenceEqual(new[]{"已储存","可合成","已储存/可合成"})
++        Assert(Field<string[]>(menu,"_choices").SequenceEqual(expectedRange)
+             && Field<int>(menu,"_selectedIndex")==2 && Field<UIButton>(state,"_craftableButton").Dropdown,
+             "range dropdown has exactly three requested choices and marks the current scope");
+         RenderProbe(state,"Terminal-range-dropdown");
+@@ -601,30 +639,32 @@
+         Assert(!UIChoiceMenu.IsOpen && grid.Revision==revision,
+             "closing the range dropdown leaves the item list and its revision unchanged");
+         Click(state,"_craftableButton"); Choose(0);
+-        Assert(Field<int>(state,"_range")==0 && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Prefix!=0)
++        Assert(Field<int>(state,"_range")==0 && Field<UIButton>(state,"_craftableButton").Text==expectedRange[0]
++            && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Prefix!=0)
+             && Field<List<ItemKey>>(state,"_filtered").All(k=>UISystem.GetStoredAmount(k)>0),
+             "stored dropdown choice retains real prefixed stock and excludes unowned recipe outputs");
+         var availability=Field<TerminalCraftingAvailability>(state,"_availability");
+         availability.Catalogue.Prioritize(new[]{(int)ItemID.Torch}); availability.Catalogue.Advance(128,100);
+         Click(state,"_craftableButton"); Choose(1);
+-        Assert(Field<int>(state,"_range")==1 && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Type==ItemID.Torch)
++        Assert(Field<int>(state,"_range")==1 && Field<UIButton>(state,"_craftableButton").Text==expectedRange[1]
++            && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Type==ItemID.Torch)
+             && Field<List<ItemKey>>(state,"_filtered").All(k=>k.Prefix==0 && availability.Catalogue.IsCraftable(k.Type)),
+             "craftable dropdown choice includes a checked real recipe and only complete crafting trees");
+         Click(state,"_craftableButton"); Choose(2);
+-        Assert(Field<UIButton>(state,"_craftableButton").Text=="已储存/可合成"
++        Assert(Field<UIButton>(state,"_craftableButton").Text==expectedRange[2]
+             && original.All(key=>Field<List<ItemKey>>(state,"_filtered").Contains(key)),
+             "combined dropdown choice uses the requested name and restores all stored identities");
+         revision=grid.Revision;
+         Click(state,"_craftableButton"); Click(state,"_sortButton"); menu=ActiveChoice();
+         Assert(Field<UIElement>(menu,"_anchor")==Field<UIElement>(state,"_sortButton")
+-            && Field<string[]>(menu,"_choices").SequenceEqual(new[]{"默认","名称","数量","获取阶段","调整 Boss 顺序"})
++            && Field<string[]>(menu,"_choices").SequenceEqual(expectedSort)
+             && Field<int>(state,"_sortMode")==0 && grid.Revision==revision,
+             "sort click replaces the range popup without sorting until an option is selected");
+         RenderProbe(state,"Terminal-sort-dropdown"); Choose(2);
+-        Assert(Field<int>(state,"_sortMode")==2 && Field<UIButton>(state,"_sortButton").Text.Contains("数量") && !UIChoiceMenu.IsOpen,
++        Assert(Field<int>(state,"_sortMode")==2 && Field<UIButton>(state,"_sortButton").Text==expectedSortPrefix+expectedSort[2] && !UIChoiceMenu.IsOpen,
+             "quantity sort is chosen directly from the dropdown and closes it");
+         Click(state,"_sortButton"); Choose(1);
+-        Assert(Field<int>(state,"_sortMode")==1 && Field<UIButton>(state,"_sortButton").Text.Contains("名称"),
++        Assert(Field<int>(state,"_sortMode")==1 && Field<UIButton>(state,"_sortButton").Text==expectedSortPrefix+expectedSort[1],
+             "name sort can be selected directly without cycling through other modes");
+         Click(state,"_sortButton"); Choose(0);
+         Assert(WindowField<UIWindowPanel>(state,"<Window>k__BackingField").BackgroundColor==UITheme.WindowBg
+@@ -799,7 +839,7 @@
+             player.inventory[45] = new Item(ItemID.Wood, 7); UIStatus.Clear();
+             Assert(player.GetModPlayer<MEPlayer>().ShiftClickSlot(player.inventory,0,45)
+                 && player.inventory[45].stack == 7 && drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood)) == before+20
+-                && UIStatus.Active().Any(line => line.Text.Contains("数量已达上限")),
++                && UIStatus.Active().Any(line => line.Text.Contains(Terraria.Localization.Language.ActiveCulture.Name == "en-US" ? "quantity limit has been reached" : "数量已达上限")),
+                 "full storage shift deposit preserves the item and tells the player why nothing moved");
+             long inventoryBefore=player.inventory.Take(50).Where(item=>item?.type==ItemID.Wood).Sum(item=>(long)item.stack);
+             long dropsBefore=Main.item.Where(item=>item?.active==true && item.type==ItemID.Wood).Sum(item=>(long)item.stack);
+--- a/AE2ForTerraria/UI/TerminalUIState.cs
++++ b/AE2ForTerraria/UI/TerminalUIState.cs
+@@ -57,7 +57,12 @@
+         private MECraftingCpuEntity _keepEditHost;
+         private bool _inventoryVisible, _favoritesOnly;
+         private string _modFilter;
+-        private static readonly string[] RangeChoices = { "已储存", "可合成", "已储存/可合成" };
++        private static string[] RangeChoices() => new[]
++        {
++            ModText.Get("TerminalRangeStored", "已储存"),
++            ModText.Get("TerminalRangeCraftable", "可合成"),
++            ModText.Get("TerminalRangeCombined", "已储存/可合成")
++        };
+         private int _range = 2; // Stored, verified craftable, or their union.
+         private UIGridScrollBar _scrollBar;
+ 		private UIButton _orderButton;
+@@ -106,35 +111,35 @@
+ 			Geometry.Key = "TerminalUIState.v3";
+             InitWindow(Geometry, "", frameless: true);
+             Window.BackgroundColor = UITheme.WindowBg;
+-            _catalogueButton=new UIButton("终端", .75f);
++            _catalogueButton=new UIButton(ModText.Get("TerminalTabCatalogue", "终端"), .75f);
+             _catalogueButton.OnLeftClick+=(_,_)=>{_managementPage=0;_info?.Close();_categories.SetMode(false);RebuildList();RequestLayout();};
+-            _recipesButton=new UIButton("配方", .75f);
++            _recipesButton=new UIButton(ModText.Get("BrowseRecipes", "配方"), .75f);
+             _recipesButton.OnLeftClick+=(_,_)=>
+             {
+                 _managementPage=0;
+                 if (!_selected.IsAir) Select(_selected);
+                 else if (_filtered.Count>0) Select(_filtered[0]);
+-                else UIStatus.Toast("先选择一个物品");
++                else UIStatus.Toast(ModText.Get("TerminalSelectItem", "先选择一个物品"));
+                 RequestLayout();
+             };
+-            _tasksButton=new UIButton("任务", .75f);
++            _tasksButton=new UIButton(ModText.Get("TerminalTabTasks", "任务"), .75f);
+             _tasksButton.OnLeftClick+=(_,_)=>ShowManagement(false);
+-            _stationsButton=new UIButton("工作站", .75f);
++            _stationsButton=new UIButton(ModText.Get("TerminalTabStations", "工作站"), .75f);
+             _stationsButton.OnLeftClick+=(_,_)=>ShowManagement(true);
+             foreach(var button in new[]{_catalogueButton,_recipesButton,_tasksButton,_stationsButton}) Window.Append(button);
+             _categories = new UIBrowserCategoryBar();
+             _categories.Changed = () => { RequestLayout(); RebuildList(); };
+             Window.Append(_categories);
+-            _inventoryButton = new UIButton("背包");
++            _inventoryButton = new UIButton(ModText.Get("LabelInventory", "背包"));
+             _inventoryButton.OnLeftClick += (_, _) => { _inventoryVisible = !_inventoryVisible; _inventoryButton.Selected = _inventoryVisible; RequestLayout(); };
+             Window.Append(_inventoryButton);
+-            _filterButton = new UIButton("筛选", .72f);
+-            _filterButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _filterButton, new[] { "全部物品", "已收藏" },
++            _filterButton = new UIButton(ModText.Get("BrowseFilter", "筛选"), .72f);
++            _filterButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _filterButton, new[] { ModText.Get("OnlyPrefixedOff", "全部物品"), ModText.Get("BrowseFavorites", "已收藏") },
+                 (index, _) => { _favoritesOnly = index == 1; _filterButton.Selected = _favoritesOnly; RebuildList(); });
+             Window.Append(_filterButton);
+-            _modButton = new UIButton("全部模组");
++            _modButton = new UIButton(ModText.Get("SearchAllMods", "全部模组"));
+             _modButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _modButton,
+-                new[] { "全部模组", "Terraria" }.Concat(ModLoader.Mods.Where(m => m.Name != "ModLoader").Select(m => m.Name)).ToArray(),
++                new[] { ModText.Get("SearchAllMods", "全部模组"), "Terraria" }.Concat(ModLoader.Mods.Where(m => m.Name != "ModLoader").Select(m => m.Name)).ToArray(),
+                 (index, label) => { _modFilter = index == 0 ? null : label; _modButton.SetText(label); RebuildList(); });
+             Window.Append(_modButton);
+ 
+@@ -252,12 +257,12 @@
+ 			_sortButton = new UIButton(SortLabel(), 0.78f, false) { Dropdown = true };
+ 			_sortButton.OnLeftClick += (_, _) => ShowSortMenu();
+ 			Window.Append(_sortButton);
+-            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = "正序，点击切换倒序" };
++            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = ModText.Get("BrowseAsc", "正序，点击切换倒序") };
+             _directionButton.OnLeftClick += (_,_) =>
+             {
+                 UIChoiceMenu.Close(); _sortDescending = !_sortDescending;
+                 _directionButton.Icon = _sortDescending ? UIIconButton.IconKind.Down : UIIconButton.IconKind.Up;
+-                _directionButton.Hint = _sortDescending ? "倒序，点击切换正序" : "正序，点击切换倒序";
++                _directionButton.Hint = _sortDescending ? ModText.Get("BrowseDesc", "倒序，点击切换正序") : ModText.Get("BrowseAsc", "正序，点击切换倒序");
+                 RebuildList();
+             };
+             Window.Append(_directionButton);
+@@ -275,7 +280,7 @@
+ 
+             _playerInventory = new UIPlayerInventoryPanel();
+             _playerInventory.SetTransferHandlers(DepositSlot, DepositAllOfType);
+-            _selectionLabel = new UIText("点击物品选择数量", .72f) { DynamicallyScaleDownToWidth = true };
++            _selectionLabel = new UIText(ModText.Get("TerminalSelectQuantity", "点击物品选择数量"), .72f) { DynamicallyScaleDownToWidth = true };
+ 
+ 			_info = new UIBrowserDetails(Window, terminal: true);
+             _craftReadiness = new UIText("", .72f) { DynamicallyScaleDownToWidth = true };
+@@ -342,12 +347,12 @@
+ 			};
+ 			Window.Append(_quantityInput);
+ 
+-			_quantityText = new UIText("输入数量", 0.78f, false);
++			_quantityText = new UIText(ModText.Get("LabelQuantityTyping", "输入数量"), 0.78f, false);
+ 			_quantityInput.Append(_quantityText);
+ 			_quantityText.Left.Set(6f, 0f);
+ 			_quantityText.Top.Set(4f, 0f);
+ 
+-			_craftableButton = new UIButton("已储存", 0.82f, false) { Dropdown = true };
++			_craftableButton = new UIButton(RangeLabel(), 0.82f, false) { Dropdown = true };
+ 			_craftableButton.OnLeftClick += (_, _) => ShowRangeMenu();
+ 			Window.Append(_craftableButton);
+ 
+@@ -391,7 +396,7 @@
+             var anchor=MENetwork.CanonicalAnchor(MENetwork.Collect(p.X,p.Y));
+             if(NetworkRegistry.GetOwner(anchor)==null) NetworkRegistry.TryClaim(anchor,Main.LocalPlayer?.name);
+             if(NetworkRegistry.GetLevel(anchor,Main.LocalPlayer?.name)>=level) return true;
+-            UIStatus.Toast("当前网络权限不足");return false;
++            UIStatus.Toast(ModText.Get("TerminalInsufficientAccess", "当前网络权限不足"));return false;
+         }
+         private void Visible(UIElement element,bool visible)
+         {
+@@ -404,7 +409,7 @@
+             if (_info == null || _keepButton == null) return;
+             float w = Geo.W, h = Geo.H, inner = w - Pad * 2;
+             bool catalogue = _managementPage == 0 && !_info.IsOpen;
+-            _catalogueButton.SetText("终端");
++            _catalogueButton.SetText(ModText.Get("TerminalTabCatalogue", "终端"));
+             Place(_catalogueButton, Pad, Pad, 80, 22);
+             Visible(_recipesButton, false); Visible(_stationsButton, false);
+             Visible(_tasksButton, !IsAccess);
+@@ -501,8 +506,18 @@
+             _viewMode = UISystem.ActiveTerminalViewMode;
+             _inventoryVisible = false; _searchFocused = _quantityTyping = false;
+             _selection.Clear(); _selected = ItemKey.None; _selectedPlan = null;
+-            UITextCache.Set(_selectionLabel, "点击物品选择数量");
++            UITextCache.Set(_selectionLabel, ModText.Get("TerminalSelectQuantity", "点击物品选择数量"));
+             _range = IsAccess ? 0 : 2; _craftableButton.SetText(RangeLabel());
++            _sortButton.SetText(SortLabel());
++            _catalogueButton.SetText(ModText.Get("TerminalTabCatalogue", "终端"));
++            _recipesButton.SetText(ModText.Get("BrowseRecipes", "配方"));
++            _tasksButton.SetText(ModText.Get("TerminalTabTasks", "任务"));
++            _stationsButton.SetText(ModText.Get("TerminalTabStations", "工作站"));
++            _inventoryButton.SetText(ModText.Get("LabelInventory", "背包"));
++            _filterButton.SetText(ModText.Get("BrowseFilter", "筛选"));
++            _modButton.SetText(_modFilter ?? ModText.Get("SearchAllMods", "全部模组"));
++            _directionButton.Hint = _sortDescending ? ModText.Get("BrowseDesc", "倒序，点击切换正序") : ModText.Get("BrowseAsc", "正序，点击切换倒序");
++            UpdateQuantityText();
+             _availability = TerminalCraftingCacheSystem.Current; _availability.Refresh();
+             _lastAvailabilityRefresh = Main.GameUpdateCount;
+             _availabilityRevision = _availability.Revision;
+@@ -609,7 +624,7 @@
+ 			_capacity.Used = used;
+ 			_capacity.Max = unlimited ? 0 : max;
+ 			_capacity.Label = ModText.Get("LabelNetworkCapacity", "网络容量");
+-            if(unlimited) UITextCache.Set(_capacityCount,"已储存 "+totalItems.ToString("N0")+" 件");
++            if(unlimited) UITextCache.Set(_capacityCount,ModText.Format("TerminalStoredCount", "已储存 {0} 件", totalItems.ToString("N0")));
+             if(_itemCapacity!=unlimited) {_itemCapacity=unlimited;RequestLayout();}
+ 		}
+ 
+@@ -785,7 +800,13 @@
+ 
+         private static int DisplayStageOf(int type) => StorageSystem.Progression?.GetDisplayTierIndex(StageOf(type)) ?? -1;
+         private static int StageOf(int type) => StorageSystem.Progression?.GetTierIndex(ItemKey.Crafted(type)) ?? -1;
+-        private string SortLabel() => "排序：" + (_sortMode switch { 1 => "名称", 2 => "数量", 3 => "获取阶段", _ => "默认" });
++        private static string[] SortChoices() => new[]
++        {
++            ModText.Get("BrowseDefault", "默认"), ModText.Get("BrowseName", "名称"),
++            ModText.Get("LabelQuantity", "数量"), ModText.Get("BrowseTier", "获取阶段"),
++            ModText.Get("BrowseOrder", "调整 Boss 顺序")
++        };
++        private string SortLabel() => ModText.Get("BrowseSort", "排序：") + SortChoices()[_sortMode];
+ 
+ 		private string QuantityLabel()
+ 		{
+@@ -848,7 +869,7 @@
+ 			}
+ 			else if (!cpu.SetKeep(key, newTarget))
+ 			{
+-				UIStatus.Toast("物品或数量无效", new Color(255, 200, 150));
++				UIStatus.Toast(ModText.Get("TerminalInvalidItemOrAmount", "物品或数量无效"), new Color(255, 200, 150));
+ 				return;
+ 			}
+ 
+@@ -874,12 +895,12 @@
+         {
+             if (IsAccess || _selected.IsAir || !_info.IsOpen) { _selectedPlan = null; return; }
+             _selectedPlan = _availability.Plan(_selected, _orderQuantity);
+-            string reason = _selectedPlan.FullySatisfied ? "合成树材料与配方条件已满足"
++            string reason = _selectedPlan.FullySatisfied ? ModText.Get("TerminalPlanReady", "合成树材料与配方条件已满足")
+                 : _selectedPlan.BlockedReasons.Count > 0 ? _selectedPlan.BlockedReasons[0]
+-                : _selectedPlan.Limited ? "规划尚未完成，暂不计为可合成"
+-                : _selectedPlan.Missing.Count > 0 ? "缺少：" + _selectedPlan.Missing[0].ItemName + " ×" + _selectedPlan.Missing[0].Amount
+-                : "暂无可用合成路线";
+-            UITextCache.Set(_craftReadiness, "点击排查：" + reason);
++                : _selectedPlan.Limited ? ModText.Get("TerminalPlanPending", "规划尚未完成，暂不计为可合成")
++                : _selectedPlan.Missing.Count > 0 ? ModText.Format("TerminalMissingAmount", "缺少：{0} ×{1}", _selectedPlan.Missing[0].ItemName, _selectedPlan.Missing[0].Amount)
++                : ModText.Get("TerminalNoPlan", "暂无可用合成路线");
++            UITextCache.Set(_craftReadiness, ModText.Format("TerminalInspectReason", "点击排查：{0}", reason));
+             _craftReadiness.TextColor = _selectedPlan.FullySatisfied ? UITheme.Ok : UITheme.Warn;
+         }
+ 
+@@ -898,8 +919,8 @@
+             if (_selectedPlan?.FullySatisfied != true)
+             {
+                 UIStatus.Toast(_selectedPlan?.BlockedReasons.Count > 0 ? _selectedPlan.BlockedReasons[0]
+-                    : _selectedPlan?.Missing.Count > 0 ? "缺少：" + _selectedPlan.Missing[0].ItemName
+-                    : "合成树尚未满足，请查看缺料和工作站条件");
++                    : _selectedPlan?.Missing.Count > 0 ? ModText.Format("TerminalMissingItem", "缺少：{0}", _selectedPlan.Missing[0].ItemName)
++                    : ModText.Get("TerminalPlanNotReady", "合成树尚未满足，请查看缺料和工作站条件"));
+                 UISystem.OpenGuide(GuidePage.Recipe, _selected.Type, quantity: _orderQuantity);
+                 return;
+             }
+@@ -1026,7 +1047,7 @@
+ 				// 上限给个合理值,免得一次规划太大卡住
+ 				_orderQuantity = parsed;
+ 			}
+-            else UIStatus.Toast("请输入有效的正整数数量");
++            else UIStatus.Toast(ModText.Get("TerminalPositiveAmount", "请输入有效的正整数数量"));
+ 
+ 			_quantityButton.SetText(QuantityLabel());
+             if (!IsAccess && !_selected.IsAir) _info.Show(_selected, _orderQuantity, remember: false, preserveTab: true);
+@@ -1044,7 +1065,7 @@
+ 				? (_quantityBuffer.Length == 0
+ 					? ModText.Get("LabelQuantityTyping", "输入数量") + "|"
+ 					: _quantityBuffer + "|")
+-				: "输入数量");
++				: ModText.Get("LabelQuantityTyping", "输入数量"));
+ 		}
+ 
+         private bool MatchesCatalogue(int type) => _categories.Matches(type) && (!_favoritesOnly || BrowserFavorites.Contains(type))
+@@ -1052,18 +1073,18 @@
+         private void ShowRangeMenu()
+         {
+             if (IsAccess) return;
+-            UIChoiceMenu.Show(Window, _craftableButton, RangeChoices, (index, _) =>
++            UIChoiceMenu.Show(Window, _craftableButton, RangeChoices(), (index, _) =>
+             {
+                 if (_range == index) return;
+                 _range = index; _craftableButton.SetText(RangeLabel()); RebuildList();
+             }, selectedIndex: _range);
+         }
+ 
+-        private string RangeLabel() => RangeChoices[_range];
++        private string RangeLabel() => RangeChoices()[_range];
+ 
+         private void ShowSortMenu()
+         {
+-            UIChoiceMenu.Show(Window, _sortButton, new[] { "默认", "名称", "数量", "获取阶段", "调整 Boss 顺序" }, (index, _) =>
++            UIChoiceMenu.Show(Window, _sortButton, SortChoices(), (index, _) =>
+             {
+                 if(index == 4) { _searchFocused = _quantityTyping = false; ImeInput.Blur(); UIBossOrderPanel.Show(this,Window,() => RebuildList()); return; }
+                 _sortMode = index;
+@@ -1082,7 +1103,7 @@
+             if (Main.netMode == NetmodeID.MultiplayerClient) { MENet.Withdraw(UISystem.ActiveTerminalPos,_selected,wanted); return; }
+             long taken = StorageOperations.Withdraw(UISystem.ActiveNetwork,_selected,wanted,Main.LocalPlayer);
+             AfterNetworkChange();
+-            UIStatus.Toast("已取出 " + taken + " 件；未取出的余量仍在网络中");
++            UIStatus.Toast(ModText.Format("TerminalWithdrawCount", "已取出 {0} 件；未取出的余量仍在网络中", taken));
+         }
+ 
+         internal bool RecipeShortcutHovered => !_searchFocused && !_quantityTyping && _grid != null
+@@ -1170,7 +1191,7 @@
+                 else total += StorageOperations.Withdraw(UISystem.ActiveNetwork,key,wanted,Main.LocalPlayer);
+             }
+             AfterNetworkChange();
+-            UIStatus.Toast(Main.netMode == NetmodeID.MultiplayerClient ? "批量取出请求已发送" : "已按所选词缀取出 " + total + " 件");
++            UIStatus.Toast(Main.netMode == NetmodeID.MultiplayerClient ? ModText.Get("TerminalBatchWithdrawSent", "批量取出请求已发送") : ModText.Format("TerminalWithdrawPrefixed", "已按所选词缀取出 {0} 件", total));
+         }
+ 
+         private void UpdateSelectionButtons()
+@@ -1239,8 +1260,8 @@
+ 					+ ModText.Get("MsgStoredTail", "件物品"));
+ 			}
+ 
+-            else UIStatus.Toast("未存入：" + StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, player,
+-                _depositAmmoAndCoins, onlyType: type));
++            else UIStatus.Toast(ModText.Format("TerminalDepositReason", "未存入：{0}", StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, player,
++                _depositAmmoAndCoins, onlyType: type)));
+ 
+ 			return true;
+ 		}
+@@ -1254,8 +1275,8 @@
+             if (preview.Accepted <= 0) { UIStatus.Toast(preview.Message); return; }
+             long moved=MENetwork.Deposit(UISystem.ActiveNetwork,Main.mouseItem);
+             Main.LocalPlayer.inventory[58]=Main.mouseItem.Clone();
+-            if (moved>0) { AfterNetworkChange(); UIStatus.Toast("已存入 "+moved+" 件" + (moved < preview.Requested ? "；其余留在手中。" + preview.Reason : "")); }
+-            else UIStatus.Toast("存储空间不足或过滤规则拒绝此物品");
++            if (moved>0) { AfterNetworkChange(); UIStatus.Toast(moved < preview.Requested ? ModText.Format("TerminalDepositPartial", "已存入 {0} 件；其余留在手中。{1}", moved, preview.Reason) : ModText.Format("TerminalDepositCount", "已存入 {0} 件", moved)); }
++            else UIStatus.Toast(ModText.Get("TerminalDepositRejected", "存储空间不足或过滤规则拒绝此物品"));
+         }
+         private bool DepositSlot(Item item, int slotIndex)
+ 		{
+@@ -1299,7 +1320,7 @@
+ 				AfterNetworkChange();
+ 			}
+ 
+-            else UIStatus.Toast("未存入：请检查存储容量或过滤规则，物品保留在背包");
++            else UIStatus.Toast(ModText.Get("TerminalDepositInventoryRejected", "未存入：请检查存储容量或过滤规则，物品保留在背包"));
+ 
+ 			return true;
+ 		}
+@@ -1332,8 +1353,8 @@
+             if (Main.netMode == NetmodeID.MultiplayerClient) { MENet.DepositAll(UISystem.ActiveTerminalPos,_depositAmmoAndCoins); return; }
+             long moved = StorageOperations.DepositInventory(UISystem.ActiveNetwork,Main.LocalPlayer,_depositAmmoAndCoins);
+             AfterNetworkChange();
+-            UIStatus.Toast(moved > 0 ? "已存入 " + moved + " 件；收藏与未存入的物品保留在背包"
+-                : "未存入：" + StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, Main.LocalPlayer, _depositAmmoAndCoins));
++            UIStatus.Toast(moved > 0 ? ModText.Format("TerminalDepositInventory", "已存入 {0} 件；收藏与未存入的物品保留在背包", moved)
++                : ModText.Format("TerminalDepositReason", "未存入：{0}", StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, Main.LocalPlayer, _depositAmmoAndCoins)));
+         }
+ 
+         private void AfterNetworkChange()
+@@ -1368,14 +1389,14 @@
+ 		{
+             if (_status?.Parent != null && _status.ContainsPoint(Main.MouseScreen))
+             {
+-                UITooltip.Draw(spriteBatch, "点击排查存取", "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明"); return;
++                UITooltip.Draw(spriteBatch, ModText.Get("TerminalInspectStorage", "点击排查存取"), ModText.Get("TerminalInspectStorageHint", "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明")); return;
+             }
+             if (!Main.mouseItem.IsAir && _grid.Parent != null && _grid.ContainsPoint(Main.MouseScreen))
+             {
+                 string message = Main.netMode == NetmodeID.MultiplayerClient
+-                    ? "存入时由服务器核验容量；未能存入的物品保留在手中"
++                    ? ModText.Get("TerminalServerDepositHint", "存入时由服务器核验容量；未能存入的物品保留在手中")
+                     : StorageOperations.PreviewDeposit(UISystem.ActiveNetwork, Main.mouseItem).Message;
+-                UITooltip.Draw(spriteBatch, "存入网络", message); return;
++                UITooltip.Draw(spriteBatch, ModText.Get("TerminalDepositTitle", "存入网络"), message); return;
+             }
+ 			_info?.DrawTooltip(spriteBatch);
+             _searchBox?.DrawCandidates();
+@@ -1388,7 +1409,7 @@
+ 
+ 				int recipes = StorageSystem.Recipes.GetRecipesFor(ItemKey.Crafted(key.Type)).Count;
+                 if (!IsAccess) return _availability.Catalogue.IsCraftable(key.Type)
+-                    ? "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出" : "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出";
++                    ? ModText.Get("TerminalReadyItemHint", "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出") : ModText.Get("TerminalStoredItemHint", "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出");
+ 				return recipes > 0
+ 					? ModText.Get("LblRecipeCount", "配方数量") + ": " + recipes
+ 					: ModText.Get("LblNoRecipeShort", "无配方(只能靠掉落/商店)");

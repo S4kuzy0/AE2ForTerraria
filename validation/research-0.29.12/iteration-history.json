@@ -1,0 +1,83 @@
+[
+  {
+    "version": "0.29.7",
+    "baseline_commit": "3df5e05323abe493052be0818e74c2c47086aac2",
+    "historical_en": 1221,
+    "historical_zh": 1221,
+    "historical_enabled": 39,
+    "historical_loaded": 32,
+    "scope": "历史报告，不是本轮AE2-only重现；GUI/双客户端未验。"
+  },
+  {
+    "version": "0.29.8",
+    "change": "中英终端排序、范围弹窗和存储提示；45对键，7个源文件。",
+    "cumulative_against_0.29.7_sha256": "abda45714ddd627f4dcc5d6adaf297489607d8020fb0841c3368963603452067",
+    "runtime": "1.4.4.9 / 2026.10.3.1",
+    "scope": "AE2-only no-world headless",
+    "en_pass_markers": 986,
+    "en_complete": null,
+    "en_gate_pass": false,
+    "failed_suites": [
+      "progression routes"
+    ],
+    "first_failure_summary": "Torch God canonical NPC identity"
+  },
+  {
+    "version": "0.29.9",
+    "change": "独立fallback推断只追加一次，真实NPC身份、火把神唯一、光女/双子去重，4个增量文件。",
+    "cumulative_against_0.29.7_sha256": "ba0dcb41270e65f8018e36dc49562cb4bfb31e200c3cc4fbd7440324bd9e726e",
+    "delta_from_previous_sha256": "e69577bb683cd48736c0874a60a6c8f00522dea8636d94b0ec12a61a0c10600a",
+    "runtime": "1.4.4.9 / 2026.10.3.1",
+    "scope": "AE2-only no-world headless",
+    "en_pass_markers": 1044,
+    "en_complete": null,
+    "en_gate_pass": false,
+    "failed_suites": [
+      "progression routes"
+    ],
+    "first_failure_summary": "WingsSolar native material path"
+  },
+  {
+    "version": "0.29.10",
+    "change": "真实邪教徒/四柱/月总顺序；实际操纵机、碎片、夜明锭、四翅膀，6个增量文件。",
+    "cumulative_against_0.29.7_sha256": "92f247fed074039ce5fc2e96e3879ae1c9513b586938aff4545beffdaff5a077",
+    "delta_from_previous_sha256": "972dd190c46a5da1f57970223c06f671d4719b2cf40160b18dce19f88307afcc",
+    "runtime": "1.4.4.9 / 2026.10.3.1",
+    "scope": "AE2-only no-world headless",
+    "en_pass_markers": 1088,
+    "en_complete": null,
+    "en_gate_pass": false,
+    "failed_suites": [
+      "progression routes"
+    ],
+    "first_failure_summary": "Hardmode Goblin Summoner drop"
+  },
+  {
+    "version": "0.29.11",
+    "change": "精确8种困难事件NPC与Betsy真实掉落，声明过的事件NPC不补，2个增量文件。",
+    "cumulative_against_0.29.7_sha256": "cc32a0d6ed5bc33dc3b6fc805fc85f64362e0dfa680fa794f8d233e9d6b47bd0",
+    "delta_from_previous_sha256": "cab577a879cccdac0ef809ef3256d2cd36d656c7b452c7eb6bdc838742c776fa",
+    "runtime": "1.4.4.9 / 2026.10.3.1",
+    "scope": "AE2-only no-world headless",
+    "en_pass_markers": 1150,
+    "en_complete": null,
+    "en_gate_pass": false,
+    "failed_suites": [
+      "progression routes"
+    ],
+    "first_failure_summary": "explicit Eclipse + Hardmode gate"
+  },
+  {
+    "version": "0.29.12",
+    "change": "已证自然日食Hardmode+任一机械Boss，仅独立fallback；实际条件仍要求事件激活，2个增量文件。",
+    "cumulative_against_0.29.7_sha256": "9a87056804571c78e3c188586a1bbb493f714716951bd6e620f4d4251c6edb03",
+    "delta_from_previous_sha256": "43f38c24809309c35530c4d2f087f284a12d012afcc0f11384ecac1f0378d209",
+    "runtime": "1.4.4.9 / 2026.10.3.1",
+    "scope": "AE2-only no-world headless",
+    "en_pass_markers": 1199,
+    "en_complete": 1199,
+    "en_gate_pass": true,
+    "failed_suites": [],
+    "first_failure_summary": null
+  }
+]

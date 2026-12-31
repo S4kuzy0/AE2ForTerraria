@@ -1,0 +1,18 @@
+{
+  "tmod_header_version": "2026.10.3.1",
+  "mod_name": "AE2ForTerraria",
+  "internal_mod_version": "0.29.12",
+  "internal_data_sha1_verified": "b3efdd03a5689fb407fa32da7265d2bd2fe5651c",
+  "package_sha256": "6bad349361d5924426349bc524448d833fbf3a8051a07a02c1ba2252db4afdb8",
+  "entries_and_lengths_verified": 53,
+  "assembly_pe_magic": true,
+  "info_present": true,
+  "icon_present": true,
+  "localization_exact_byte_hashes": {
+    "en-US": "2fab43d6f28a79b8445064ad6d7d4c260423b6126d510f57740ac7dd415249b3",
+    "zh-Hans": "2578834a2ea61aa4a4ba3fd6fa248f99460fb611bbbdd235a70a726b3e359612"
+  },
+  "all_pinned_source_files_unchanged_since_build": true,
+  "signature_is_zero": true,
+  "actual_game_loaded": false
+}
