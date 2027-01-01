@@ -34,9 +34,9 @@ internal sealed record BrowserVisit(string Content, int Prefix, string ItemData,
     {
         get
         {
-            if (!BrowserContent.Resolve(Content, out int type, out bool npc)) return "未加载：" + Content;
+            if (!BrowserContent.Resolve(Content, out int type, out bool npc)) return global::AE2ForTerraria.Systems.ModText.Get("PinnedUnavailable","未加载：") + Content;
             return (npc ? Systems.NpcIndex.GetName(type) : Lang.GetItemNameValue(type)) + " · "
-                + (npc ? "怪物 / NPC" : new[] { "配方", "来源", "用途", "合成树" }[Math.Clamp(Tab, 0, 3)]);
+                + (npc ? global::AE2ForTerraria.Systems.ModText.Get("BookTab","怪物 / NPC") : new[] { global::AE2ForTerraria.Systems.ModText.Get("BrowseRecipes","配方"), global::AE2ForTerraria.Systems.ModText.Get("BrowseSources","来源"), global::AE2ForTerraria.Systems.ModText.Get("BrowseUses","用途"), global::AE2ForTerraria.Systems.ModText.Get("BrowseTree","合成树") }[Math.Clamp(Tab, 0, 3)]);
         }
     }
 }

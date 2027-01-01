@@ -81,7 +81,7 @@ internal static class ArmorSetIndex
             // IsArmorSet is the engine's read-only matching query. UpdateArmorSet is not called.
             if (!owner.IsArmorSet(head, body, legs)) return;
             string text = ArmorSetText.Read(head, body, legs, owner);
-            Add(head, body, legs, text ?? "该套装没有可安全读取的基础说明；穿戴后可查看实时效果");
+            Add(head, body, legs, text ?? global::AE2ForTerraria.Systems.ModText.Get("ArmorSetNoSafeInfo","该套装没有可安全读取的基础说明；穿戴后可查看实时效果"));
         }
         catch (Exception ex)
         { Failed.Add(owner.GetType()); AE2ForTerraria.Instance?.Logger.Warn("Armor set query failed for " + owner.FullName + ": " + ex); }

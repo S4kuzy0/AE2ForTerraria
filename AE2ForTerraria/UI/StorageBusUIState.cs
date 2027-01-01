@@ -208,7 +208,7 @@ namespace AE2ForTerraria.UI
 
             if (!ItemPersistence.TryToggleFilterType(_bus.Filter, type))
             {
-                UIStatus.Toast("该物品的模组未加载，无法按占位物品添加；已有名单会保留，重新启用模组后可编辑");
+                UIStatus.Toast(ModText.Get("FilterMissingMod","该物品的模组未加载，无法按占位物品添加；已有名单会保留，重新启用模组后可编辑"));
                 return;
             }
 

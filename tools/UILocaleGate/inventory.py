@@ -31,6 +31,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('--ref',help='Optional local git reference to compare; archive is written only to a temporary directory')
     p.add_argument('--json',action='store_true')
+    p.add_argument('--strict',action='store_true', help='Exit 1 on visible findings or unreviewed sites')
     args=p.parse_args()
     if args.ref:
         ls=subprocess.check_output(['git','-C',str(root),'ls-tree','-r','--name-only',args.ref,'AE2ForTerraria/UI']).decode().splitlines()
@@ -52,4 +53,5 @@ def main():
         print(f"{data['files']} files; {len(data['findings'])} findings")
         for key,num in sorted(data['counts'].items()): print(f"{key}: {num}")
         for name,n in collections.Counter(r['file'] for r in data['findings'] if r['class']=='user_visible').most_common(): print(f"  {name}: {n} visible pieces")
-if __name__=='__main__': main()
+    return 1 if args.strict and any(data['counts'].get(k,0) for k in ('user_visible','needs_review')) else 0
+if __name__=='__main__': raise SystemExit(main())

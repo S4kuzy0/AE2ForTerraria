@@ -17,7 +17,10 @@ internal static class Program
             list.Parent is not InvocationExpressionSyntax call ||
             call.Expression is not MemberAccessExpressionSyntax method ||
             method.Name.Identifier.ValueText is not ("Get" or "Safe" or "Format")) return false;
-        if (method.Expression.ToString() is not ("ModText" or "AE2ForTerraria.Systems.ModText" or "global::AE2ForTerraria.Systems.ModText")) return false;
+        string owner=method.Expression.ToString();
+        bool relative=owner=="Systems.ModText" && node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>()
+            .Any(n=>n.Name.ToString()=="AE2ForTerraria.UI");
+        if (!relative && owner is not ("ModText" or "AE2ForTerraria.Systems.ModText" or "global::AE2ForTerraria.Systems.ModText")) return false;
         return a.NameColon != null ? a.NameColon.Name.Identifier.ValueText=="fallback" : list.Arguments.IndexOf(a)==1;
     }
     private static List<Finding> Audit(string file, string text)
@@ -43,16 +46,18 @@ internal static class Program
             ("Show(\"硬编码\");",1,0), ("Show(\"\\u4E2D\");",1,0), ("// 注释\nShow(\"OK\");",0,0),
             ("Show(ModText.Get(\"Key\",\"中\"));",0,0), ("Show(ModText.Get(fallback: \"中\", key: \"Key\"));",0,0),
             ("Show(ModText.Format(\"Key\",\"值 {0}\", \"错\"));",1,0),
-            ("Show(ModText.Format(\"Key\", Other(\"错\")));",1,0), ("Show(Other.Get(\"Key\",\"错\"));",1,0),
+            ("Show(ModText.Format(\"Key\", Other(\"错\")));",1,0), ("Show(Other.Get(\"Key\",\"错\"));",1,0), ("Show(Systems.ModText.Get(\"Key\",\"中\"));",0,0),
             ("Show(global::AE2ForTerraria.Systems.ModText.Safe(\"X\",\"回退\"));",0,0), ("Show(@\"有\"\"引号\");",1,0), ("Show(\"\"\"古文\"\"\");",1,0), ("Show($\"数量：{n}\");",1,0),
             ("Show(\"x\";",0,1)];
         foreach(var (code,raw,parse) in cases) {
-            var findings=Audit("fixture.cs", "class C { void F() { "+code+" } }");
+            var findings=Audit("fixture.cs", "namespace AE2ForTerraria.UI; class C { void F() { "+code+" } }");
             if(findings.Count(f=>f.rule=="unlocalized-han")!=raw || (findings.Any(f=>f.rule=="parse-error")?1:0)!=parse) {
                 Console.Error.WriteLine($"FAIL {code}: "+JsonSerializer.Serialize(findings));return 1;
             }
         }
-        Console.WriteLine($"{cases.Length} source fixtures passed.");return 0;
+        if (Audit("outside.cs", "namespace Other; class C { void F() { Show(Systems.ModText.Get(\"K\",\"中\")); } }")
+            .Count(f=>f.rule=="unlocalized-han")!=1) return 1;
+        Console.WriteLine($"{cases.Length+1} source fixtures passed.");return 0;
     }
     public static int Main(string[] args) {
         Console.OutputEncoding=new UTF8Encoding(false);
