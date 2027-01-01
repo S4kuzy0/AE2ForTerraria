@@ -155,7 +155,7 @@ namespace AE2ForTerraria.UI
 			_sortButton = new UIButton(SortLabel(), 0.72f, false);
 			_sortButton.OnLeftClick += (evt, element) =>
 			{
-                UIChoiceMenu.Show(this,_sortButton,new[]{"默认","名称","数量","词缀优先"},(index,_) =>
+                UIChoiceMenu.Show(this,_sortButton,new[]{ModText.Get("BrowseDefault","默认"),ModText.Get("BrowseName","名称"),ModText.Get("LabelQuantity","数量"),ModText.Get("SortChoicePrefixed","词缀优先")},(index,_) =>
                 {
                     SharedSortMode = index;
                     _sortButton.SetText(SortLabel()); Refresh();
@@ -255,7 +255,7 @@ namespace AE2ForTerraria.UI
 			}
 
             _directionButton.Icon = SharedDescending ? UIIconButton.IconKind.Down : UIIconButton.IconKind.Up;
-            _directionButton.Hint = SharedDescending ? "倒序，点击切换正序" : "正序，点击切换倒序";
+            _directionButton.Hint = SharedDescending ? ModText.Get("BrowseDesc","倒序，点击切换正序") : ModText.Get("BrowseAsc","正序，点击切换倒序");
             _sortButton.SetText(SortLabel());
 			string query = _search?.Text?.Trim() ?? string.Empty;
 			_lastQuery = query;
@@ -302,7 +302,7 @@ namespace AE2ForTerraria.UI
 
 			_header.SetText(ModText.Format("DriveContentsHeader",
 					"内容 {0}/{1}  共 {2} 种", _grid.Page + 1, _grid.PageCount, _items.Count)
-				+ "   ·   左键一叠 / 右键全部");
+				+ ModText.Get("StorageClickHint","   ·   左键一叠 / 右键全部"));
 		}
 
 		private string SortLabel()
@@ -484,7 +484,7 @@ namespace AE2ForTerraria.UI
 
 			if (NetworkRegistry.IsLocked(_anchor,key.Type)
                 && NetworkRegistry.GetLevel(_anchor,Main.LocalPlayer?.name)<NetworkRegistry.LevelManage)
-            { UIStatus.Toast("物品已锁定，需要管理权限才能取出"); return 0; }
+            { UIStatus.Toast(ModText.Get("StorageLockedWithdraw","物品已锁定，需要管理权限才能取出")); return 0; }
             long taken = StorageOperations.Withdraw(new List<IMEStorage> { _storage }, key, want, Main.LocalPlayer, dropOnGround);
 
 			UIStatus.Toast(ModText.Get("MsgTookPrefix", "已取出") + " " + taken + " "

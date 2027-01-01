@@ -33,12 +33,12 @@ internal sealed class UIBrowserCategoryBar : UIElement
     public void SetMode(bool npc)
     {
         NpcMode = npc; Category = Child = 0; RemoveAllChildren(); _main.Clear(); _children.Clear();
-        string[] labels = npc ? BrowserCategories.NpcKinds : BrowserCategories.Items.Select(c => c.Name).ToArray();
+        int categoryCount = npc ? BrowserCategories.NpcKinds.Length : BrowserCategories.Items.Length;
         int[] portraits = { NPCID.Guide, NPCID.BlueSlime, NPCID.EyeofCthulhu, NPCID.Guide, NPCID.Bunny, NPCID.OldMan };
-        for (int i = 0; i < labels.Length; i++)
+        for (int i = 0; i < categoryCount; i++)
         {
             int index = i;
-            var button = new CategoryIcon(labels[i], i == 0 ? ItemID.CopperShortsword : npc ? 0 : BrowserCategories.Icon(BrowserCategories.Items[i]), npc && i > 0 ? portraits[i] : 0) { Selected = i == 0 };
+            var button = new CategoryIcon(npc ? () => BrowserCategories.NpcKinds[index] : () => BrowserCategories.Items[index].Name, i == 0 ? ItemID.CopperShortsword : npc ? 0 : BrowserCategories.Icon(BrowserCategories.Items[i]), npc && i > 0 ? portraits[i] : 0) { Selected = i == 0 };
             button.OnLeftClick += (_, _) => SelectCategory(index);
             _main.Add(button); Append(button);
         }
@@ -53,7 +53,7 @@ internal sealed class UIBrowserCategoryBar : UIElement
         {
             int index = i + 1;
             var child = children[i];
-            var button = new CategoryIcon(child.Name, BrowserCategories.Icon(child), 0);
+            var button = new CategoryIcon(() => child.Name, BrowserCategories.Icon(child), 0);
             button.OnLeftClick += (_, _) => SelectChild(index);
             _children.Add(button); Append(button);
         }
@@ -83,11 +83,11 @@ internal sealed class UIBrowserCategoryBar : UIElement
         internal int ItemType { get; }
         internal int NpcType { get; }
         internal bool Selected;
-        internal string Text { get; }
+        private readonly Func<string> _label;
         private static readonly Item EmptyHover = new();
-        internal CategoryIcon(string label, int item, int npc)
+        internal CategoryIcon(Func<string> label, int item, int npc)
         {
-            Text = label; ItemType = item; NpcType = npc;
+            _label = label; ItemType = item; NpcType = npc;
         }
         protected override void DrawSelf(SpriteBatch batch)
         {
@@ -98,7 +98,7 @@ internal sealed class UIBrowserCategoryBar : UIElement
             if (Selected) UITheme.Fill(batch, new Rectangle(box.X + 2, box.Bottom - 2, box.Width - 4, 2), UITheme.Select);
             if (hover)
             {
-                Main.HoverItem = EmptyHover; Main.hoverItemName = Text;
+                Main.HoverItem = EmptyHover; Main.hoverItemName = _label();
             }
         }
     }
