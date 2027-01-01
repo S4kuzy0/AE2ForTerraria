@@ -1,0 +1,36 @@
+{
+  "BridgeUIState.cs": [
+    [
+      "    public void SetBridge(",
+      "    private void Disconnect(",
+      "56541c46984f0d0467ce481044c5ff38d6763b82103e3a5bddeeee145e7caec7"
+    ],
+    [
+      "        _feedback.TextColor",
+      "        _inspect.SetText",
+      "ab35cf92b67fc6dc773aa84c68d210103a3472da54b025fd46898273ba48f6f5"
+    ]
+  ],
+  "DropCollectorUIState.cs": [
+    [
+      "    internal static bool TryParseRadius(",
+      "    private void CommitRadius(",
+      "f26715d25ae6049a87e2aaad5485a78f5bd8fd27f7e10210caa068390ade9ee6"
+    ],
+    [
+      "    private void Push(",
+      "    private void ToggleHovered(",
+      "cc7a06764f850c9d7cc5d6a803a6efa65b0af4ef7e5b0dc57fe444f4480261c9"
+    ],
+    [
+      "    private void RebuildCandidates(",
+      "    protected override void ApplyLayout(",
+      "78fdd7d040a5371501d754883e54151befff7be8347078536a8588ba26324f86"
+    ],
+    [
+      "        if (Main.netMode == NetmodeID.SinglePlayer && _collector.Collection == null)",
+      "        SetLabel(_modeButton, NetworkDeviceText.CollectorMode",
+      "864cb9357054d698a7e4cfc0d775f3e64e927138284e5f07ce5563a03b595397"
+    ]
+  ]
+}

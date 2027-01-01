@@ -22,11 +22,11 @@ public sealed class BridgeUIState : MovableWindowState
 
     public override void OnInitialize()
     {
-        InitWindow(Geometry, "ME 无线桥");
+        InitWindow(Geometry, ModText.Get("BridgeTitle","ME 无线桥"));
         _channel = Text(); _network = Text(); _original = Text(); _feedback = Text(.72f);
-        _inspect = new UIButton("检查", .75f);
-        _cycle = new UIButton("切换频道", .75f);
-        _disconnect = new UIButton("断开此无线桥", .75f);
+        _inspect = new UIButton(ModText.Get("BridgeInspect","检查"), .75f);
+        _cycle = new UIButton(ModText.Get("BridgeCycle","切换频道"), .75f);
+        _disconnect = new UIButton(ModText.Get("BridgeDisconnect","断开此无线桥"), .75f);
         _inspect.OnLeftClick += (_, _) => Refresh();
         _cycle.OnLeftClick += (_, _) => ChangeChannel();
         _disconnect.OnLeftClick += (_, _) => Disconnect();
@@ -117,7 +117,7 @@ public sealed class BridgeUIState : MovableWindowState
         if (_waiting || !_enabled || !_recover || !BridgeRecovery.InRange(Position, Main.LocalPlayer)) return;
         if (Main.netMode == NetmodeID.MultiplayerClient)
         { _waiting = true; MENet.RequestBridge(Position, disconnect: true); UpdateLabels(); return; }
-        if (BridgeRecovery.TryDisconnect(Position, Main.LocalPlayer)) UIStatus.Toast("此无线桥已断开，网络恢复独立");
+        if (BridgeRecovery.TryDisconnect(Position, Main.LocalPlayer)) UIStatus.Toast(NetworkDeviceText.BridgeDisconnected());
         Refresh();
     }
 
@@ -127,18 +127,17 @@ public sealed class BridgeUIState : MovableWindowState
     {
         if (_channel == null) return;
         bool near = Position.X >= 0 && BridgeRecovery.InRange(Position, Main.LocalPlayer);
-        UITextCache.Set(_channel, "当前频道    " + _channelValue + (_enabled ? " · 已连接" : " · 已断开"));
-        UITextCache.Set(_network, "网络管理    " + (_waiting ? "检查中…" : _manage ? "可以管理" : "无管理权限"));
-        UITextCache.Set(_original, "本地无线桥    " + (_waiting ? "检查中…" : _recover ? "你可以管理" : "无原网络管理权限"));
-        string status = !near ? "靠近此无线桥后操作" : _waiting ? "等待服务器检查权限"
-            : !_enabled ? "此无线桥已断开，网络恢复独立" : !_manage && _recover ? "无法管理合并网络；可断开自己的无线桥"
-            : !_manage ? "需要网络管理权限" : "同频道的已启用无线桥会连接网络";
-        UITextCache.Set(_feedback, status);
+        var labels=NetworkDeviceText.Bridge(_channelValue,_enabled,_manage,_recover,_waiting,near);
+        UITextCache.Set(_channel, labels.Channel);
+        UITextCache.Set(_network, labels.Network);
+        UITextCache.Set(_original, labels.Original);
+        UITextCache.Set(_feedback, labels.Feedback);
         _feedback.TextColor = !near || (!_waiting && !_manage && _enabled) ? UITheme.Warn : UITheme.TextDim;
         _inspect.Enabled = near;
         _cycle.Enabled = near && !_waiting && _manage;
         _disconnect.Enabled = near && !_waiting && _recover && _enabled;
-        _cycle.SetText(_enabled ? "切换频道" : "换频道并连接");
-        _disconnect.SetText(_enabled ? "断开此无线桥" : "已断开");
+        _inspect.SetText(ModText.Get("BridgeInspect","检查"));
+        _cycle.SetText(labels.Cycle);
+        _disconnect.SetText(labels.Disconnect);
     }
 }
