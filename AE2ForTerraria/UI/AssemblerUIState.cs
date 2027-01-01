@@ -36,7 +36,7 @@ namespace AE2ForTerraria.UI
 		{
 			InitWindow(Geometry, ModText.Get("TitleAssembler", "ME 分子装配室"));
 
-			_hint = new UIText("放入工作站；槽位随数量自动增加", 0.72f, false);
+			_hint = new UIText(ModText.Get("AssemblerStationSlotHint","放入工作站；槽位随数量自动增加"), 0.72f, false);
 			_hint.Left.Set(Pad + 8f, 0f);
 			_hint.Top.Set(40f, 0f);
 			Window.Append(_hint);
@@ -234,7 +234,7 @@ namespace AE2ForTerraria.UI
 				Math.Max(1, _assembler.Parallel),
 				MEMolecularAssemblerEntity.TicksPerItem));
 
-			UITextCache.Set(_status, ModText.Get("LabelStatus", "状态") + ": " + _assembler.LastStatus);
+			UITextCache.Set(_status, ModText.Get("LabelStatus", "状态") + ": " + LegacyCraftStatus.Display(_assembler.LastStatus));
 
 			// 进度条的长度每次都按最新进度重算
 			float barWidth = _progressBack.Width.Pixels;

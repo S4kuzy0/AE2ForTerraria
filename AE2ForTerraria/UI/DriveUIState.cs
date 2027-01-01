@@ -33,7 +33,7 @@ namespace AE2ForTerraria.UI
 		{
 			InitWindow(Geometry, ModText.Get("TitleDrive", "ME 磁盘驱动器"));
 
-			_hint = new UIText("左键取放磁盘，右键一个", 0.72f, false);
+			_hint = new UIText(ModText.Get("DriveDiskHint","左键取放磁盘，右键一个"), 0.72f, false);
 			Window.Append(_hint);
 
 			_capacity = new UIText(string.Empty, 0.82f, false);
@@ -184,9 +184,9 @@ namespace AE2ForTerraria.UI
 			_drive.RefreshCapacity();
 
             var ledger = _drive.Ledger;
-            string capacity = ledger.MaxTypes == 0 ? "未安装磁盘"
-                : UIFormat.Count(ledger.StoredTypeCount) + " / " + UIFormat.Count(ledger.MaxTypes) + " 类";
-            UITextCache.Set(_capacity, capacity + "\n已存 " + UIFormat.Count(ledger.StoredTotalAmount) + " 件物品");
+            string capacity = ledger.MaxTypes == 0 ? ModText.Get("DriveNoDisk","未安装磁盘")
+                : ModText.Format("DriveTypeCount","{0} / {1} 类",UIFormat.Count(ledger.StoredTypeCount),UIFormat.Count(ledger.MaxTypes));
+            UITextCache.Set(_capacity, capacity + "\n" + ModText.Format("DriveItemsStored","已存 {0} 件物品",UIFormat.Count(ledger.StoredTotalAmount)));
 
 			// 进度条
 			float ratio = ledger.MaxTypes > 0
@@ -212,8 +212,7 @@ namespace AE2ForTerraria.UI
                 && !_capacityBar.ContainsPoint(Main.MouseScreen))) return;
             var ledger = _drive.Ledger;
             string detail = ModText.Get("LabelItems", "件物品") + ": " + UIFormat.Exact(ledger.StoredTotalAmount);
-            detail += "\n类别：" + UIFormat.Exact(ledger.StoredTypeCount) + " / " + UIFormat.Exact(ledger.MaxTypes)
-                + "\n每种物品最多：" + UIFormat.Exact(ledger.MaxAmountPerType) + "\n不按物品总数消耗容量";
+            detail += "\n" + ModText.Format("DriveCapacityDetail","类别：{0} / {1}\n每种物品最多：{2}\n不按物品总数消耗容量",UIFormat.Exact(ledger.StoredTypeCount),UIFormat.Exact(ledger.MaxTypes),UIFormat.Exact(ledger.MaxAmountPerType));
             UITooltip.Draw(batch, ledger.MaxAmountPerType == long.MaxValue ? ModText.Get("DigitalSingularityCapacity", "数字奇点")
                 : ModText.Get("LabelCapacity", "容量"), detail);
         }

@@ -587,13 +587,51 @@ public sealed class UiRegressionSystem : ModSystem
     {
         state.Layout.X=60; state.Layout.Y=50; state.Layout.W=state.Layout.DefaultW; state.Layout.H=state.Layout.DefaultH;
         state.OnActivate(); state.Recalculate();
+        string culture = Terraria.Localization.Language.ActiveCulture.Name;
+        // Fixed, independent expectations for both explicitly covered locales.
+        // Comparing to ModText itself would let an English fallback to Chinese pass.
+        string[] expectedRange = culture == "en-US" ? new[] { "Stored", "Craftable", "Stored / craftable" }
+            : culture == "zh-Hans" ? new[] { "已储存", "可合成", "已储存/可合成" }
+            : new[] { ModText.Get("TerminalRangeStored", "已储存"), ModText.Get("TerminalRangeCraftable", "可合成"), ModText.Get("TerminalRangeCombined", "已储存/可合成") };
+        string[] expectedSort = culture == "en-US" ? new[] { "Default", "Name", "Amount", "Stage", "Edit boss order" }
+            : culture == "zh-Hans" ? new[] { "默认", "名称", "数量", "获取阶段", "调整 Boss 顺序" }
+            : new[] { ModText.Get("BrowseDefault", "默认"), ModText.Get("BrowseName", "名称"), ModText.Get("LabelQuantity", "数量"), ModText.Get("BrowseTier", "获取阶段"), ModText.Get("BrowseOrder", "调整 Boss 顺序") };
+        string expectedSortPrefix = culture == "en-US" ? "Sort · " : culture == "zh-Hans" ? "排序：" : ModText.Get("BrowseSort", "排序：");
+        if (culture is "en-US" or "zh-Hans")
+        {
+            bool english = culture == "en-US";
+            string[] names = { "_catalogueButton", "_recipesButton", "_tasksButton", "_stationsButton", "_inventoryButton", "_filterButton", "_modButton" };
+            string[] labels = english
+                ? new[] { "Terminal", "Recipes", "Tasks", "Stations", "Inventory", "Filter", "All mods" }
+                : new[] { "终端", "配方", "任务", "工作站", "背包", "筛选", "全部模组" };
+            for (int i = 0; i < names.Length; i++)
+                Assert(Field<UIButton>(state, names[i]).Text == labels[i], "terminal heading/filter reflects actual culture: " + names[i]);
+            Assert(Field<UIText>(state, "_selectionLabel").Text ==
+                (english ? "Select an item to set its amount" : "点击物品选择数量"), "selection hint reflects actual culture");
+            Assert(Field<UIText>(state, "_quantityText").Text ==
+                (english ? "Amount" : "输入数量"), "quantity entry hint reflects actual culture");
+            Assert(Field<UIIconButton>(state, "_directionButton").Hint ==
+                (english ? "Ascending · Click to reverse" : "正序，点击切换倒序"), "direction hint reflects actual culture");
+            Click(state, "_filterButton");
+            Assert(Field<string[]>(ActiveChoice(), "_choices").SequenceEqual(english
+                ? new[] { "All items", "Favorites" } : new[] { "全部物品", "已收藏" }), "terminal filter menu reflects actual culture");
+            UIChoiceMenu.Close();
+            Click(state, "_modButton");
+            Assert(Field<string[]>(ActiveChoice(), "_choices").First() ==
+                (english ? "All mods" : "全部模组"), "all-mods label changes with actual culture");
+            UIChoiceMenu.Close();
+        }
+        Assert(Field<UIButton>(state,"_craftableButton").Text == expectedRange[2],
+            "range button initially reflects the active culture (" + culture + ")");
+        Assert(Field<UIButton>(state,"_sortButton").Text == expectedSortPrefix + expectedSort[0],
+            "sort button initially reflects the active culture (" + culture + ")");
         var grid=Field<UIItemGrid>(state,"_grid");
         int revision=grid.Revision;
         var original=Field<List<ItemKey>>(state,"_filtered").ToArray();
         Click(state,"_craftableButton"); var menu=ActiveChoice();
         Assert(UIChoiceMenu.IsOpen && Field<int>(state,"_range")==2 && grid.Revision==revision,
             "range click opens a dropdown without cycling or rebuilding the catalogue");
-        Assert(Field<string[]>(menu,"_choices").SequenceEqual(new[]{"已储存","可合成","已储存/可合成"})
+        Assert(Field<string[]>(menu,"_choices").SequenceEqual(expectedRange)
             && Field<int>(menu,"_selectedIndex")==2 && Field<UIButton>(state,"_craftableButton").Dropdown,
             "range dropdown has exactly three requested choices and marks the current scope");
         RenderProbe(state,"Terminal-range-dropdown");
@@ -601,30 +639,32 @@ public sealed class UiRegressionSystem : ModSystem
         Assert(!UIChoiceMenu.IsOpen && grid.Revision==revision,
             "closing the range dropdown leaves the item list and its revision unchanged");
         Click(state,"_craftableButton"); Choose(0);
-        Assert(Field<int>(state,"_range")==0 && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Prefix!=0)
+        Assert(Field<int>(state,"_range")==0 && Field<UIButton>(state,"_craftableButton").Text==expectedRange[0]
+            && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Prefix!=0)
             && Field<List<ItemKey>>(state,"_filtered").All(k=>UISystem.GetStoredAmount(k)>0),
             "stored dropdown choice retains real prefixed stock and excludes unowned recipe outputs");
         var availability=Field<TerminalCraftingAvailability>(state,"_availability");
         availability.Catalogue.Prioritize(new[]{(int)ItemID.Torch}); availability.Catalogue.Advance(128,100);
         Click(state,"_craftableButton"); Choose(1);
-        Assert(Field<int>(state,"_range")==1 && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Type==ItemID.Torch)
+        Assert(Field<int>(state,"_range")==1 && Field<UIButton>(state,"_craftableButton").Text==expectedRange[1]
+            && Field<List<ItemKey>>(state,"_filtered").Any(k=>k.Type==ItemID.Torch)
             && Field<List<ItemKey>>(state,"_filtered").All(k=>k.Prefix==0 && availability.Catalogue.IsCraftable(k.Type)),
             "craftable dropdown choice includes a checked real recipe and only complete crafting trees");
         Click(state,"_craftableButton"); Choose(2);
-        Assert(Field<UIButton>(state,"_craftableButton").Text=="已储存/可合成"
+        Assert(Field<UIButton>(state,"_craftableButton").Text==expectedRange[2]
             && original.All(key=>Field<List<ItemKey>>(state,"_filtered").Contains(key)),
             "combined dropdown choice uses the requested name and restores all stored identities");
         revision=grid.Revision;
         Click(state,"_craftableButton"); Click(state,"_sortButton"); menu=ActiveChoice();
         Assert(Field<UIElement>(menu,"_anchor")==Field<UIElement>(state,"_sortButton")
-            && Field<string[]>(menu,"_choices").SequenceEqual(new[]{"默认","名称","数量","获取阶段","调整 Boss 顺序"})
+            && Field<string[]>(menu,"_choices").SequenceEqual(expectedSort)
             && Field<int>(state,"_sortMode")==0 && grid.Revision==revision,
             "sort click replaces the range popup without sorting until an option is selected");
         RenderProbe(state,"Terminal-sort-dropdown"); Choose(2);
-        Assert(Field<int>(state,"_sortMode")==2 && Field<UIButton>(state,"_sortButton").Text.Contains("数量") && !UIChoiceMenu.IsOpen,
+        Assert(Field<int>(state,"_sortMode")==2 && Field<UIButton>(state,"_sortButton").Text==expectedSortPrefix+expectedSort[2] && !UIChoiceMenu.IsOpen,
             "quantity sort is chosen directly from the dropdown and closes it");
         Click(state,"_sortButton"); Choose(1);
-        Assert(Field<int>(state,"_sortMode")==1 && Field<UIButton>(state,"_sortButton").Text.Contains("名称"),
+        Assert(Field<int>(state,"_sortMode")==1 && Field<UIButton>(state,"_sortButton").Text==expectedSortPrefix+expectedSort[1],
             "name sort can be selected directly without cycling through other modes");
         Click(state,"_sortButton"); Choose(0);
         Assert(WindowField<UIWindowPanel>(state,"<Window>k__BackingField").BackgroundColor==UITheme.WindowBg
@@ -799,7 +839,7 @@ public sealed class UiRegressionSystem : ModSystem
             player.inventory[45] = new Item(ItemID.Wood, 7); UIStatus.Clear();
             Assert(player.GetModPlayer<MEPlayer>().ShiftClickSlot(player.inventory,0,45)
                 && player.inventory[45].stack == 7 && drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.Wood)) == before+20
-                && UIStatus.Active().Any(line => line.Text.Contains("数量已达上限")),
+                && UIStatus.Active().Any(line => line.Text.Contains(Terraria.Localization.Language.ActiveCulture.Name == "en-US" ? "quantity limit has been reached" : "数量已达上限")),
                 "full storage shift deposit preserves the item and tells the player why nothing moved");
             long inventoryBefore=player.inventory.Take(50).Where(item=>item?.type==ItemID.Wood).Sum(item=>(long)item.stack);
             long dropsBefore=Main.item.Where(item=>item?.active==true && item.type==ItemID.Wood).Sum(item=>(long)item.stack);

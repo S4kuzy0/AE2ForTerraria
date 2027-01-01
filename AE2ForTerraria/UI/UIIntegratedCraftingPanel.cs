@@ -8,6 +8,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.UI;
 
 namespace AE2ForTerraria.UI;
@@ -17,7 +18,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
 {
     private readonly UIList _list=new() { ListPadding=5 };
     private readonly UIScrollbar _scroll=new();
-    private readonly UIButton _once=new("一次任务",.78f), _keep=new("保持库存",.78f), _output=new("产出：进网络",.78f);
+    private readonly UIButton _once=new("",.78f), _keep=new("",.78f), _output=new("",.78f);
     private readonly UIText _status=new("",.75f);
     private readonly Action<MECraftingCpuEntity,ItemKey,long> _edit;
     private bool _stations,_showKeep;
@@ -66,9 +67,9 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
 
     private int ComputeSignature()
     {
-        var hash=new HashCode(); hash.Add(_stations);hash.Add(_showKeep);hash.Add(_width);hash.Add(_height);
+        var hash=new HashCode(); hash.Add(Language.ActiveCulture);hash.Add(_stations);hash.Add(_showKeep);hash.Add(_width);hash.Add(_height);
         hash.Add(UISystem.TerminalCanManage);hash.Add(UISystem.TerminalReadable);
-        hash.Add(UISystem.ActiveCraftingCpu?.OutputToInventory);
+        hash.Add(UISystem.ActiveCraftingCpu?.OutputToInventory);hash.Add(UISystem.ActiveCraftingCpu?.LastStatus);
         if (_stations)
             foreach (var host in UISystem.GetStationHosts())
             {
@@ -93,8 +94,10 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
             Append(_once);Append(_keep);Append(_output);
             Place(_once,0,0,84,28);Place(_keep,90,0,92,28);
             Place(_output,Math.Max(188,_width-156),0,156,28);
+            _once.SetText(ModText.Get("CraftPanelOnce","一次任务"));
+            _keep.SetText(ModText.Get("CraftPanelKeep","保持库存"));
             _once.Selected=!_showKeep;_keep.Selected=_showKeep;
-            _output.SetText(_showKeep ? "补货：进网络" : UISystem.ActiveCraftingCpu?.OutputToInventory==true ? "产出：玩家背包" : "产出：进网络");
+            _output.SetText(_showKeep ? ModText.Get("CraftPanelRestockNetwork","补货：进网络") : UISystem.ActiveCraftingCpu?.OutputToInventory==true ? ModText.Get("CraftPanelToInventory","产出：玩家背包") : ModText.Get("CraftPanelToNetwork","产出：进网络"));
             _output.IgnoresMouseInteraction=_showKeep;
         }
         float top=_stations ? 0 : 36;
@@ -124,13 +127,13 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
         if (Main.netMode==NetmodeID.MultiplayerClient)
         {
             if(UISystem.TerminalCanManage) return true; // Server still rechecks the request.
-            UIStatus.Toast(UISystem.TerminalReadable ? "需要网络管理权限" : UISystem.TerminalAccessStatus);return false;
+            UIStatus.Toast(UISystem.TerminalReadable ? ModText.Get("CraftPanelNeedManage","需要网络管理权限") : UISystem.TerminalAccessStatus);return false;
         }
         var point=UISystem.ActiveTerminalPos;
         var anchor=MENetwork.CanonicalAnchor(MENetwork.Collect(point.X,point.Y));
         if (NetworkRegistry.GetOwner(anchor)==null) NetworkRegistry.TryClaim(anchor,Main.LocalPlayer?.name);
         if (NetworkRegistry.GetLevel(anchor,Main.LocalPlayer?.name)>=NetworkRegistry.LevelManage) return true;
-        UIStatus.Toast("需要网络管理权限");return false;
+        UIStatus.Toast(ModText.Get("CraftPanelNeedManage","需要网络管理权限"));return false;
     }
 
     private void BuildTasks()
@@ -146,10 +149,10 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                     count++;var row=Row(68);
                     var icon=UIItemIcon.Create(entry.Key.Type,32,null);Place(icon,9,9,32,32);row.Append(icon);
                     Label(row,UIItemNames.Display(entry.Key),49,8,width-226);
-                    Label(row,"当前 "+UISystem.GetStoredAmount(entry.Key)+" / 目标 "+entry.Target,49,36,width-65,.72f);
+                    Label(row,ModText.Format("CraftPanelStockCount","当前 {0} / 目标 {1}",UISystem.GetStoredAmount(entry.Key),entry.Target),49,36,width-65,.72f);
                     var key=entry.Key;long target=entry.Target;
-                    Button(row,"修改",width-132,8,58,()=>_edit(cpu,key,target));
-                    Button(row,"移除",width-68,8,58,()=>
+                    Button(row,ModText.Get("CraftPanelEdit","修改"),width-132,8,58,()=>_edit(cpu,key,target));
+                    Button(row,ModText.Get("CraftPanelRemove","移除"),width-68,8,58,()=>
                     {
                         if (!CanManage()) return;
                         if (Main.netMode==NetmodeID.MultiplayerClient) MENet.CpuKeep(cpu.Position,key,0); else cpu.SetKeep(key,0);
@@ -162,9 +165,9 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                 count++; var row=Row(86);var target=job;
                 var icon=UIItemIcon.Create(job.Key.Type,32,null);Place(icon,9,9,32,32);row.Append(icon);
                 Label(row,UIItemNames.Display(job.Key),49,8,width-230);
-                Label(row,"已完成 "+job.Done+" / "+job.Total,49,34,width-65,.72f);
-                Label(row,cpu.Paused || job.Paused ? "已暂停" : job.LastStatus ?? "等待处理",49,58,width-65,.72f);
-                Button(row,cpu.Paused || job.Paused ? "继续" : "暂停",width-132,8,58,()=>
+                Label(row,ModText.Format("CraftPanelJobCount","已完成 {0} / {1}",job.Done,job.Total),49,34,width-65,.72f);
+                Label(row,cpu.Paused || job.Paused ? ModText.Get("CraftPanelPaused","已暂停") : string.IsNullOrEmpty(job.LastStatus) ? ModText.Get("CraftPanelWaiting","等待处理") : LegacyCraftStatus.Display(job.LastStatus),49,58,width-65,.72f);
+                Button(row,cpu.Paused || job.Paused ? ModText.Get("BtnResume","继续") : ModText.Get("BtnPause","暂停"),width-132,8,58,()=>
                 {
                     if (!CanManage()) return;
                     if (cpu.Paused)
@@ -173,7 +176,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                     else target.Paused=!target.Paused;
                     Invalidate();
                 });
-                Button(row,"取消",width-68,8,58,()=>
+                Button(row,ModText.Get("CraftPanelCancel","取消"),width-68,8,58,()=>
                 {
                     if (!CanManage()) return;
                     if (Main.netMode==NetmodeID.MultiplayerClient) MENet.CpuRemove(cpu.Position,target.Id);else cpu.DropJob(target);
@@ -181,8 +184,8 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                 });
             }
         }
-        if (count==0) {var row=Row(56);Label(row,_showKeep ? "在配方页选择物品和数量，点击保持库存。" : "暂无任务，在配方页选择数量后下单。",12,16,width-24);}
-        _status.SetText(_showKeep ? "共 "+count+" 项库存目标 · 补货产出进入网络" : "共 "+count+" 项任务 · "+(UISystem.ActiveCraftingCpu?.LastStatus ?? "等待网络数据"));
+        if (count==0) {var row=Row(56);Label(row,_showKeep ? ModText.Get("CraftPanelKeepEmpty","在配方页选择物品和数量，点击保持库存。") : ModText.Get("CraftPanelJobsEmpty","暂无任务，在配方页选择数量后下单。"),12,16,width-24);}
+        _status.SetText(_showKeep ? ModText.Format("CraftPanelKeepSummary","共 {0} 项库存目标 · 补货产出进入网络",count) : ModText.Format("CraftPanelJobSummary","共 {0} 项任务 · {1}",count,string.IsNullOrEmpty(UISystem.ActiveCraftingCpu?.LastStatus) ? ModText.Get("CraftPanelWaitingNetwork","等待网络数据") : LegacyCraftStatus.Display(UISystem.ActiveCraftingCpu.LastStatus)));
         if(!UISystem.TerminalReadable) _status.SetText(UISystem.TerminalAccessStatus);
     }
 
@@ -201,11 +204,11 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                 var row=Row(60);
                 var slot=CreateStationSlot(position,index,Invalidate);
                 Place(slot,7,7,44,44);row.Append(slot);
-                Label(row,item==null || item.IsAir ? "放入工作站" : item.Name,61,10,width-78);
-                Label(row,item==null || item.IsAir ? "手持工作站后点击；自动增加空槽" : "点击取回 · 此网络内的终端共用",61,33,width-78,.7f);
+                Label(row,item==null || item.IsAir ? ModText.Get("CraftPanelAddStation","放入工作站") : item.Name,61,10,width-78);
+                Label(row,item==null || item.IsAir ? ModText.Get("CraftPanelStationPlace","手持工作站后点击；自动增加空槽") : ModText.Get("CraftPanelStationTake","点击取回 · 此网络内的终端共用"),61,33,width-78,.7f);
             }
         }
-        _status.SetText("已接入 "+occupied+" 个工作站 · 保留原配方环境条件");
+        _status.SetText(ModText.Format("CraftPanelStationCount","已接入 {0} 个工作站 · 保留原配方环境条件",occupied));
         if(!UISystem.TerminalReadable) _status.SetText(UISystem.TerminalAccessStatus);
     }
 
@@ -229,7 +232,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
         {
             if(!CanManage()) return true;
             if(!TryStationSlots(position,index,out var current))
-            {UIStatus.Toast("工作站已断开或槽位已变化");changed?.Invoke();return true;}
+            {UIStatus.Toast(ModText.Get("CraftPanelStationChanged","工作站已断开或槽位已变化"));changed?.Invoke();return true;}
             if(Main.netMode==NetmodeID.MultiplayerClient) {MENet.SlotAction(position,index,true,right);return true;}
             var cursor=Main.mouseItem;
             if(ContainerSlotOperations.TryChange(current,index,ref cursor,right,null,out string reason))

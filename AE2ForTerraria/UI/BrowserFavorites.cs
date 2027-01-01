@@ -133,7 +133,7 @@ internal static class BrowserFavorites
     private static bool Save()
     {
         if (_canSave) return BrowserPreferences.Write(FileName, new Saved(_entries.Any(b => b.Materials != null || b.CollectOnly) ? 3 : 2, _alwaysVisible, _entries, _position?.X ?? -1, _position?.Y ?? -1));
-        Systems.UIStatus.Toast("收藏仅保留本次会话：原设置文件有误，已保留原文件"); return false;
+        Systems.UIStatus.Toast(global::AE2ForTerraria.Systems.ModText.Get("BrowserFavoriteSessionOnly","收藏仅保留本次会话：原设置文件有误，已保留原文件")); return false;
     }
     public static void Reset() { _keys = null; _entries = null; _revision++; }
 }

@@ -158,7 +158,7 @@ namespace AE2ForTerraria.UI
 			_pageLabel = new UIText(string.Empty, 0.72f, false);
 			Window.Append(_pageLabel);
 
-            _viewButton=new UIButton("保持库存",0.75f);
+            _viewButton=new UIButton(ModText.Get("CraftPanelKeep","保持库存"),0.75f);
             _viewButton.OnLeftClick+=(_,_)=> { _showKeep=!_showKeep; _page=0; Refresh(); };
             Window.Append(_viewButton);
 
@@ -284,11 +284,10 @@ namespace AE2ForTerraria.UI
 				_page = 0;
 			}
 
-			_pageLabel.SetText(ModText.Get("Paging", "第") + " " + (_page + 1) + "/" + pages
-				+ (ModText.Get("Paging", "第") == "第" ? " 页" : string.Empty));
+			_pageLabel.SetText(ModText.Format("CraftPanelPage","第 {0}/{1} 页",_page + 1,pages));
 
-			_viewButton?.SetText(_showKeep ? "返回任务" : "保持库存");
-            if (_showKeep) { _empty.SetText(_cpu.Keep.Count==0 ? "未设置保持库存，请在终端选择物品后设置" : string.Empty);
+			_viewButton?.SetText(_showKeep ? ModText.Get("CraftPanelReturnJobs","返回任务") : ModText.Get("CraftPanelKeep","保持库存"));
+            if (_showKeep) { _empty.SetText(_cpu.Keep.Count==0 ? ModText.Get("CraftPanelKeepUnset","未设置保持库存，请在终端选择物品后设置") : string.Empty);
                 BuildKeepRows(ListTop); RefreshStatus(); Window.Recalculate(); return; }
             int start = _page * maxRows;
 			int shown = 0;
@@ -525,7 +524,7 @@ namespace AE2ForTerraria.UI
 					+ "   |   " + (_cpu.Paused
 						? ModText.Get("StatusPaused", "队列已暂停")
 						: ModText.Get("StatusRunning", "运行中"))
-					+ "   |   " + _cpu.LastStatus);
+					+ "   |   " + LegacyCraftStatus.Display(_cpu.LastStatus));
 
 			_pauseButton?.SetText(_cpu?.Paused == true
 				? ModText.Get("BtnResume", "继续")

@@ -31,7 +31,7 @@ internal static class BrowserPreferences
         catch (Exception ex)
         {
             AE2ForTerraria.Instance?.Logger.Warn("Cannot save browser preferences: " + ex.Message);
-            Systems.UIStatus.Toast("浏览设置保存失败，请查看日志");
+            Systems.UIStatus.Toast(global::AE2ForTerraria.Systems.ModText.Get("BrowserSaveFailed","浏览设置保存失败，请查看日志"));
             return false;
         }
     }

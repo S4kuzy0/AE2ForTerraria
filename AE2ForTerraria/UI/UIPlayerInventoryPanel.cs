@@ -15,7 +15,7 @@ public sealed class UIPlayerInventoryPanel : UIElement
     public const int SlotCount = 50;
     private const int Columns = 10;
     private readonly List<UIItemSlotElement> _slots = new();
-    private readonly UIText _label = new("我的背包", .78f) { DynamicallyScaleDownToWidth = true };
+    private readonly UIText _label = new(ModText.Safe("PlayerInventoryLabel","我的背包"), .78f) { DynamicallyScaleDownToWidth = true };
     private Func<Item, int, bool> _shiftLeft, _shiftRight;
 
     public UIPlayerInventoryPanel()
@@ -62,6 +62,7 @@ public sealed class UIPlayerInventoryPanel : UIElement
     public void SetBounds(float x, float y, float width, float height)
     {
         Place(this, x, y, width, height);
+        UITextCache.Set(_label, ModText.Get("PlayerInventoryLabel","我的背包"));
         Place(_label, 0, 0, width, 22);
         float step = Math.Max(8, Math.Min(50, Math.Min(width / Columns, (height - 26) / 5)));
         for (int index = 0; index < _slots.Count; index++)

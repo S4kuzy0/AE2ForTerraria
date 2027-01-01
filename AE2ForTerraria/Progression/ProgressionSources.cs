@@ -29,8 +29,20 @@ internal static class ProgressionSources
     }
     private static int AllGates(params int[] gates) => gates.Any(g=>g<0) ? -1 : gates.Max();
     private static int AnyGate(params int[] gates) => gates.Where(g=>g>=0).DefaultIfEmpty(-1).Min();
-    internal static int EventTier(ProgressionGraph graph, string id) =>
-        graph.Tiers.FirstOrDefault(t => t.Id == "bc_Terraria " + id)?.Index ?? -1;
+    internal static int EventTier(ProgressionGraph graph, string id) => EventTier(graph,id,graph.ActiveProviderName);
+    internal static int EventTier(ProgressionGraph graph, string id, string provider)
+    {
+        var declared=graph.Tiers.FirstOrDefault(t=>t.Id=="bc_Terraria "+id);
+        if(declared!=null) return declared.Index;
+        // Earliest *natural availability*, not whether an event is occurring.
+        // The installed native start-of-day rule requires hardMode AND
+        // downedMechBossAny before the random Solar Eclipse trigger.
+        // Do not guess tablet acquisition, synthesize an event checkpoint, or
+        // change Condition.Eclipse (which still reads the actual event flag).
+        if(id=="Eclipse" && provider is ("inferred" or "vanilla"))
+            return AllGates(Gate(graph,"Hardmode"),Gate(graph,"DownedMechBossAny"));
+        return -1;
+    }
     internal static int EventNpcGate(ProgressionGraph graph,int npc)
     {
         if(npc is NPCID.Clown or NPCID.GoblinSummoner or NPCID.BloodNautilus or NPCID.BloodSquid
@@ -44,6 +56,32 @@ internal static class ProgressionSources
             if(name.EndsWith("T2",StringComparison.Ordinal)) return BossTier(graph,NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime);
         }
         return 0;
+    }
+    // Standalone does not contain the BossChecklist event checkpoints, so the
+    // NPC loop in AnchorItemsFromBosses cannot see these documented vanilla
+    // event-only actors. Reuse the existing exact spawn requirements instead of
+    // fabricating an event checkpoint or attaching them to an earlier invasion.
+    // An explicit event/NPC stage remains authoritative; unknown gates stay -1.
+    internal static Dictionary<int,int> StandaloneEventSpawnGates(ProgressionGraph graph, string provider)
+    {
+        var result=new Dictionary<int,int>();
+        if(provider is not ("inferred" or "vanilla")) return result;
+        var actors=new (int npc,string eventId)[]
+        {
+            (NPCID.GoblinSummoner,"GoblinArmy"),(NPCID.Clown,"BloodMoon"),
+            (NPCID.BloodNautilus,"BloodMoon"),(NPCID.BloodSquid,"BloodMoon"),(NPCID.GoblinShark,"BloodMoon"),
+            (NPCID.BloodEelHead,"BloodMoon"),(NPCID.BloodEelBody,"BloodMoon"),(NPCID.BloodEelTail,"BloodMoon"),
+            (NPCID.DD2Betsy,"OldOnesArmy")
+        };
+        foreach(var (npc,eventId) in actors)
+        {
+            if(EventTier(graph,eventId)>=0 || graph.Tiers.Any(t=>t.NpcIds.Contains(npc))) continue;
+            int gate=EventNpcGate(graph,npc);
+            if(npc==NPCID.DD2Betsy)
+                gate=AllGates(gate,Gate(graph,"Hardmode"),Gate(graph,"DownedEowOrBoc"));
+            result[npc]=gate;
+        }
+        return result;
     }
     private static int OldOnesArmyCompletionGate(ProgressionGraph graph, int minimumDifficulty)
     {
@@ -207,6 +245,18 @@ internal static class ProgressionSources
                 int tier = gate < 0 || spawn.Value < 0 ? -1 : Math.Max(spawn.Value,gate);
                 Add(drop.ItemType,tier,ModText.Get("WorldMob", "世界 / 小怪掉落：") + Lang.GetNPCNameValue(spawn.Key));
             }
+        // Consume the real registered rules and their difficulty/world predicates,
+        // exactly as for ordinary enemies. Never evaluate CanDrop or fake rates.
+        foreach(var spawn in StandaloneEventSpawnGates(graph,graph.ActiveProviderName))
+        {
+            if(spawn.Value<0) continue;
+            foreach(var drop in GameDataIndex.GetNpcDropRecords(spawn.Key))
+            {
+                int gate=DropTier(graph,drop,spawn.Value);
+                Add(drop.ItemType,gate<0 ? -1 : Math.Max(spawn.Value,gate),
+                    ModText.Get("StageDrop", "Boss / 事件掉落：")+Lang.GetNPCNameValue(spawn.Key));
+            }
+        }
         foreach(var shop in NPCShopDatabase.AllShops.OfType<NPCShop>())
         {
             int arrival=shop.NpcType switch
@@ -385,9 +435,9 @@ internal static class ProgressionSources
             "king_slime"=>new int[]{NPCID.KingSlime}, "eye"=>new int[]{NPCID.EyeofCthulhu},
             "evil"=>new int[]{NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu},
             "skeletron"=>new int[]{NPCID.SkeletronHead}, "queen_bee"=>new int[]{NPCID.QueenBee},
-            "hardmode"=>new int[]{NPCID.WallofFlesh}, "mech"=>new int[]{NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime},
+            "hardmode"=>new int[]{NPCID.WallofFlesh}, "mech"=>new int[]{NPCID.TheDestroyer,NPCID.Retinazer,NPCID.SkeletronPrime,NPCID.Spazmatism},
             "plantera"=>new int[]{NPCID.Plantera}, "golem"=>new int[]{NPCID.Golem},
-            "duke_fishron"=>new int[]{NPCID.DukeFishron}, "empress"=>new int[]{NPCID.HallowBoss}, "moonlord"=>new int[]{NPCID.MoonLordCore},
+            "duke_fishron"=>new int[]{NPCID.DukeFishron}, "empress"=>new int[]{NPCID.HallowBoss}, "cultist"=>new int[]{NPCID.CultistBoss}, "moonlord"=>new int[]{NPCID.MoonLordCore},
             _=>Array.Empty<int>()
         };
         tier.NpcIds.AddRange(ids);

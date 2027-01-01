@@ -80,9 +80,9 @@ internal sealed class UIBossOrderPanel : UIElement
     }
     public override void OnInitialize()
     {
-        AddButton("返回", 0, 70, () => Close());
-        AddButton("恢复默认", 76, 100, () => { _draft = StorageSystem.Progression.DefaultOrder.Where(t => t.Id != "start").ToList(); _scroll = 0; });
-        AddButton("保存", 182, 70, () =>
+        AddButton(ModText.Get("GuideBack","返回"), 0, 70, () => Close());
+        AddButton(ModText.Get("BossOrderDefault","恢复默认"), 76, 100, () => { _draft = StorageSystem.Progression.DefaultOrder.Where(t => t.Id != "start").ToList(); _scroll = 0; });
+        AddButton(ModText.Get("BossOrderSave","保存"), 182, 70, () =>
         {
             if (!BossOrderPreferences.Save(_draft.Select(t => t.Id))) return;
             StorageSystem.Progression.ApplyOrder(_draft.Select(t => t.Id));
@@ -143,7 +143,7 @@ internal sealed class UIBossOrderPanel : UIElement
     {
         var d = GetDimensions(); UITheme.Fill(batch, d.ToRectangle(), UITheme.Panel);
         UITheme.Outline(batch, d.ToRectangle(), UITheme.BorderHot);
-        Utils.DrawBorderString(batch, "拖动条目排序 · 上调提前／下调延后 · 保存后生效", new Vector2(d.X + 8, d.Y + 39), UITheme.Muted, .65f);
+        Utils.DrawBorderString(batch, ModText.Get("BossOrderHint","拖动条目排序 · 上调提前／下调延后 · 保存后生效"), new Vector2(d.X + 8, d.Y + 39), UITheme.Muted, .65f);
         int rows = Math.Max(0, (int)((d.Height - 65) / 30));
         for (int i = _scroll; i < Math.Min(_draft.Count, _scroll + rows); i++)
         {
@@ -154,8 +154,8 @@ internal sealed class UIBossOrderPanel : UIElement
             string label = (i + 1) + ". " + tier.DisplayName;
             while (label.Length > 1 && FontAssets.MouseText.Value.MeasureString(label).X * .7f > row.Width - 158) label = label[..^1];
             Utils.DrawBorderString(batch, label, new Vector2(row.X + 32, row.Y + 6), UITheme.Text, .7f);
-            DrawRankButton(batch, UpBounds(row), "↑ 上调", i > 0);
-            DrawRankButton(batch, DownBounds(row), "↓ 下调", i < _draft.Count - 1);
+            DrawRankButton(batch, UpBounds(row), ModText.Get("BossOrderEarlier","↑ 上调"), i > 0);
+            DrawRankButton(batch, DownBounds(row), ModText.Get("BossOrderLater","↓ 下调"), i < _draft.Count - 1);
         }
         if (_dragging && _dropAt >= 0)
         {

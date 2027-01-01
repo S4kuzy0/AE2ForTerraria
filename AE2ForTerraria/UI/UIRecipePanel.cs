@@ -156,7 +156,7 @@ namespace AE2ForTerraria.UI
 				return;
 			}
 
-			AddSection("参考配方材料 · 左键查来源，右键查用途");
+			AddSection(ModText.Get("RecipeRefMaterial","参考配方材料 · 左键查来源，右键查用途"));
 
 			foreach (Item ingredient in first.requiredItem)
 			{
@@ -205,16 +205,16 @@ namespace AE2ForTerraria.UI
             // match the catalogue and executor, even when stock has not changed.
             CraftPlan plan = _availability.Plan(key, _quantity);
 
-			AddSection("本次新增合成 " + _quantity + " 件 · 已有库存保留");
+			AddSection(ModText.Format("RecipeNewCraft","本次新增合成 {0} 件 · 已有库存保留",_quantity));
             foreach (string blocked in plan.BlockedReasons) Add(LineKind.Bad,blocked);
-            if (plan.Limited) Add(LineKind.Bad,"规划达到复杂度上限，请拆分任务");
+            if (plan.Limited) Add(LineKind.Bad,ModText.Get("CraftStatePlanLimit","规划达到复杂度上限，请拆分任务"));
             if (Main.netMode == NetmodeID.MultiplayerClient && UISystem.ActiveCraftingTerminal == null && UISystem.ActiveAssembler == null)
-                Add(LineKind.Muted,"服务器将在执行前复核工作站与环境条件");
+                Add(LineKind.Muted,ModText.Get("RecipeServerRecheck","服务器将在执行前复核工作站与环境条件"));
             if (plan.FullySatisfied)
             {
-				Add(LineKind.Good, "材料试算齐全；执行前还会检查产物容量");
+				Add(LineKind.Good, ModText.Get("RecipeMaterialsReady","材料试算齐全；执行前还会检查产物容量"));
                 foreach (var output in plan.Outputs)
-                    Add(LineKind.Normal,"产出 / 余料: " + UIItemNames.Display(output.Key) + " ×" + output.Value, itemType:output.Key.Type);
+                    Add(LineKind.Normal,ModText.Format("RecipeOutputLine","产出 / 余料: {0} ×{1}",UIItemNames.Display(output.Key),output.Value), itemType:output.Key.Type);
 
 				// 合成步骤预览(以前 CraftPlan.Steps 填了但没人读)
 				if (plan.Steps.Count > 0)

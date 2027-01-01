@@ -674,7 +674,7 @@ namespace AE2ForTerraria.UI
 				}
                 if (!heldLocked && !SavedItemGuard.IsSelectableFilterType(heldType))
                 {
-                    UIStatus.Toast("该物品的模组未加载，无法按占位物品锁定；已有锁定记录会保留");
+                    UIStatus.Toast(ModText.Get("LockMissingMod","该物品的模组未加载，无法按占位物品锁定；已有锁定记录会保留"));
                     return;
                 }
 

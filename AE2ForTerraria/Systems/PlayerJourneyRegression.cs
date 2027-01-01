@@ -973,7 +973,9 @@ public sealed class PlayerJourneyRegression : ModSystem
             Main.LocalPlayer.inventory[25] = new Item(ItemID.LunarBar, 7);
             Main.LocalPlayer.inventory[26] = new Item(ModContent.ItemType<MEDisk1K>());
             var preview = StorageOperations.PreviewDeposit(UISystem.ActiveNetwork, Main.LocalPlayer.inventory[25]);
-            Require(preview.Accepted == 0 && preview.Reason.Contains("加盘"), "full identity capacity is reported before attempting a deposit");
+            Require(preview.Accepted == 0 && preview.Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
+                ? "Item type slots are full; add a disk to the drive. Existing types can still be stored."
+                : "物品类别已满；请右键驱动器加盘，已有类别仍可存入"), "full identity capacity is reported before attempting a deposit");
             NativePick(25); Click(Field<UIItemGrid>(UISystem.TerminalState, "_grid"));
         });
         Step("check full cursor rejection and prepare drive recovery", () =>
@@ -981,7 +983,7 @@ public sealed class PlayerJourneyRegression : ModSystem
             Require(Main.mouseItem.type == ItemID.LunarBar && Main.mouseItem.stack == 7
                 && _drive.Ledger.GetAmount(ItemKey.Crafted(ItemID.LunarBar)) == 0,
                 "full identity deposit leaves all seven items on the cursor and creates no ledger entry");
-            Require(UIStatus.Active().Any(line => line.Text.Contains("类别已满")), "the rejected deposit explicitly tells the player to add a disk");
+            Require(UIStatus.Active().Any(line => line.Text.Contains(Terraria.Localization.Language.ActiveCulture.Name == "en-US" ? "Item type slots are full" : "类别已满")), "the rejected deposit explicitly tells the player to add a disk");
             bool left = Main.mouseLeft, release = Main.mouseLeftRelease;
             using (AEUiSession.EnterOwnedInput())
             {

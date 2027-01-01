@@ -35,13 +35,13 @@ public sealed class DropCollectorUIState : MovableWindowState
     public override void OnInitialize()
     {
         InitWindow(Geometry, ModText.Get("TitleCollector", "ME 掉落收集器"));
-        _enableButton = Button("开关", () =>
+        _enableButton = Button(ModText.Get("StatusCollector","开关"), () =>
         {
             if (_collector == null) return;
             _collector.Enabled = !_collector.Enabled; Push();
         });
-        _radiusButton = Button("半径", BeginRadiusInput);
-        _modeButton = Button("模式", () =>
+        _radiusButton = Button(ModText.Get("StatusRadius","半径"), BeginRadiusInput);
+        _modeButton = Button(ModText.Get("StatusMode","模式"), () =>
         {
             if (_collector == null) return;
             if (_order == null) return;
@@ -108,7 +108,7 @@ public sealed class DropCollectorUIState : MovableWindowState
         _radiusTyping = false;
         if (_collector != null && TryParseRadius(_radiusBuffer, out float radius))
         { _collector.Radius = radius; Push(); }
-        else UIStatus.Toast("请输入有效的正数半径；大于 256 格为无限");
+        else UIStatus.Toast(ModText.Get("CollectorRadiusInvalid","请输入有效的正数半径；大于 256 格为无限"));
         ImeInput.Blur(); Refresh();
     }
 
@@ -130,7 +130,7 @@ public sealed class DropCollectorUIState : MovableWindowState
         _collector.Filter ??= new();
         if (!ItemPersistence.TryToggleFilterType(_collector.Filter, type))
         {
-            UIStatus.Toast("该物品的模组未加载，无法按占位物品添加；已有名单会保留，重新启用模组后可编辑");
+            UIStatus.Toast(ModText.Get("FilterMissingMod","该物品的模组未加载，无法按占位物品添加；已有名单会保留，重新启用模组后可编辑"));
             return;
         }
         Push();
@@ -196,10 +196,9 @@ public sealed class DropCollectorUIState : MovableWindowState
             if (_collector.Filter != null) foreach (int id in _collector.Filter) _listed.Add(id);
             _filterRevision = _collector.FilterRevision;
         }
-        SetLabel(_enableButton, "开关：" + (_collector.Enabled ? "开" : "关"));
+        SetLabel(_enableButton, NetworkDeviceText.CollectorEnabled(_collector.Enabled));
         _enableButton.Selected = _collector.Enabled;
-        SetLabel(_radiusButton, _radiusTyping ? "半径：" + (_radiusBuffer.Length == 0 ? "输入" : _radiusBuffer) + "|"
-            : "半径：" + (_collector.WorldRange ? "无限" : _collector.Radius.ToString("0.##", CultureInfo.InvariantCulture) + " 格"));
+        SetLabel(_radiusButton, NetworkDeviceText.CollectorRadius(_radiusTyping,_radiusBuffer,_collector.WorldRange,_collector.Radius));
         _radiusButton.Selected = _radiusTyping;
         if (Main.netMode == NetmodeID.SinglePlayer && _collector.Collection == null)
             _order = default(CollectionStatus);
@@ -219,9 +218,8 @@ public sealed class DropCollectorUIState : MovableWindowState
                 : ModText.Format("CollectorQuota", "限量收集 · 还缺 {0} · 下方为原名单", UIFormat.Count(order.Remaining)));
             return;
         }
-        SetLabel(_modeButton, "模式：" + (_collector.IsBlacklist ? "黑名单" : "白名单"));
-        UITextCache.Set(_list, "清单 " + _listed.Count + " 项 · 点物品加入/移出 · "
-            + (_collector.IsBlacklist ? "名单内不收集" : "仅收集名单内"));
+        SetLabel(_modeButton, NetworkDeviceText.CollectorMode(_collector.IsBlacklist));
+        UITextCache.Set(_list, NetworkDeviceText.CollectorFilter(_listed.Count,_collector.IsBlacklist));
     }
 
     private static void SetLabel(UIButton button, string text) { if (button.Text != text) button.SetText(text); }
@@ -232,6 +230,6 @@ public sealed class DropCollectorUIState : MovableWindowState
     protected override void DrawHoverTooltip(Microsoft.Xna.Framework.Graphics.SpriteBatch batch)
     {
         _filterSearch.DrawCandidates(); _filterGrid.DrawTooltip(batch);
-        if (_radiusButton.ContainsPoint(Main.MouseScreen)) UITooltip.Draw(batch, "收集半径", "点击输入；大于 256 格为无限，覆盖全世界掉落物");
+        if (_radiusButton.ContainsPoint(Main.MouseScreen)) UITooltip.Draw(batch, ModText.Get("CollectorRadiusTitle","收集半径"), ModText.Get("CollectorRadiusHint","点击输入；大于 256 格为无限，覆盖全世界掉落物"));
     }
 }
