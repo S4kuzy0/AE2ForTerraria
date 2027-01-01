@@ -14,6 +14,10 @@ internal static class ProgressionRegression
     internal static void Run(Action<bool,string> check)
     {
         CheckOldOnesArmyGates(check);
+        CheckInferredCheckpointIdentity(check);
+        CheckLunarOrderFixture(check);
+        CheckStandaloneEventGateFixture(check);
+        CheckNaturalEclipseFixture(check);
         if(Terraria.ModLoader.ModLoader.HasMod("BossChecklist"))
         {
             var stages=new List<ProgressionTier>();
@@ -39,6 +43,29 @@ internal static class ProgressionRegression
                 "frog leg uses its direct pre-boss fishing source instead of a later Blood Moon drop or crafting route");
             check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.TorchGod)) == 1,
                 "Torch God has one canonical checkpoint rather than a translated duplicate inferred stage");
+            if (live.ActiveProviderName is "inferred" or "vanilla")
+            {
+                check(live.Tiers.Single(t=>t.NpcIds.Contains(NPCID.TorchGod)).Id == "inf_Terraria/TorchGod",
+                    "standalone Torch God preserves the stable checkpoint ID and a real NPC anchor");
+                check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.HallowBoss)) == 1
+                    && live.Tiers.Any(t=>t.Id=="empress" && t.NpcIds.Contains(NPCID.HallowBoss)),
+                    "standalone Empress of Light retains one canonical HallowBoss checkpoint");
+                check(live.Tiers.Count(t=>t.NpcIds.Contains(NPCID.Spazmatism)) == 1
+                    && live.Tiers.Any(t=>t.Id=="mech" && t.NpcIds.Contains(NPCID.Retinazer) && t.NpcIds.Contains(NPCID.Spazmatism)),
+                    "standalone mechanical checkpoint owns both Twins NPCs");
+                var inferred=live.DefaultOrder.Where(t=>t.Source=="inferred").ToArray();
+                check(inferred.Length>0 && inferred.All(t=>t.NpcIds.Count==1)
+                    && inferred.Select(t=>t.NpcIds[0]).Distinct().Count()==inferred.Length
+                    && inferred.Select(t=>t.Id).Distinct().Count()==inferred.Length,
+                    "standalone inferred checkpoints have unique stable IDs and complete NPC identities");
+                var baseOrder=new List<ProgressionTier>();
+                new VanillaCheckpointProvider().TryBuild(baseOrder);
+                var baseIds=baseOrder.Select(t=>t.Id).ToHashSet();
+                check(live.DefaultOrder.Where(t=>baseIds.Contains(t.Id)).Select(t=>t.Id).SequenceEqual(baseOrder.Select(t=>t.Id))
+                    && live.DefaultOrder[0].NpcIds.Count==0,
+                    "standalone preserves existing vanilla baseline order and legitimate NPC-free start stage");
+                CheckStandaloneLunarChain(check,live);
+            }
             foreach (int item in new[] { ItemID.Squirrel, ItemID.Bunny, ItemID.Bird, ItemID.Frog, ItemID.Worm, ItemID.GoldWorm, ItemID.FairyCritterPink, ItemID.TreeNymphButterfly, ItemID.PurpleEmperorButterfly })
                 check(live.GetTierIndex(ItemKey.Crafted(item)) == 0, "capturable native critter has a pre-boss Bug Net route: " + item);
             check(live.GetTierIndex(ItemKey.Crafted(ItemID.TruffleWorm)) == ProgressionSources.BossTier(live,NPCID.WallofFlesh),
@@ -201,6 +228,196 @@ internal static class ProgressionRegression
         }
         finally {Main.recipe=recipes;Recipe.numRecipes=count;}
     }
+    private static void CheckInferredCheckpointIdentity(Action<bool,string> check)
+    {
+        // Independent EN / ZH display names, not one permissive mixed-language assertion.
+        foreach (var (language, torch, translatedTorch, queen, translatedQueen) in new[]
+        {
+            ("en-US","The Torch God","火把神","Empress of Light","光之女皇"),
+            ("zh-Hans","火把神","The Torch God","光之女皇","Empress of Light")
+        })
+        {
+            var graph=new ProgressionGraph(new RecipeIndex());
+            var start=new ProgressionTier(0,"start","Start","vanilla");
+            var empress=new ProgressionTier(1,"empress",queen,"vanilla");
+            empress.NpcIds.Add(NPCID.HallowBoss);
+            var eventWithoutNpc=new ProgressionTier(2,"event","Independent event","bosschecklist");
+            graph.Tiers.AddRange(new[]{start,empress,eventWithoutNpc});
+            int added=graph.AppendOrderedInferredBosses(new (int npc,string stableNpc,string name)[]
+            {
+                (NPCID.Deerclops,"Terraria/Deerclops","Independent rival"),
+                (NPCID.TorchGod,"Terraria/TorchGod",torch),
+                (NPCID.TorchGod,"Terraria/TorchGod",translatedTorch),
+                (NPCID.HallowBoss,"Terraria/HallowBoss",translatedQueen),
+                (NPCID.QueenSlimeBoss,"Terraria/QueenSlimeBoss","Independent rival"),
+                (NPCID.MartianSaucerCore,"Terraria/MartianSaucerCore","Independent event")
+            },false);
+            check(added==3 && graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.TorchGod))==1
+                && graph.Tiers.Any(t=>t.Id=="inf_Terraria/TorchGod" && t.DisplayName==torch && t.NpcIds.SequenceEqual(new[]{(int)NPCID.TorchGod})),
+                language+" inferred Torch God retains its exact display label and one stable NPC identity");
+            check(graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.HallowBoss))==1
+                && graph.Tiers.Single(t=>t.NpcIds.Contains(NPCID.HallowBoss))==empress,
+                language+" translated HallowBoss cannot duplicate its canonical checkpoint");
+            check(graph.Tiers.Select(t=>t.Id).SequenceEqual(new[]{"start","empress","event","inf_Terraria/Deerclops","inf_Terraria/TorchGod","inf_Terraria/QueenSlimeBoss"})
+                && graph.Tiers.Select(t=>t.Index).SequenceEqual(Enumerable.Range(0,6))
+                && start.NpcIds.Count==0 && eventWithoutNpc.NpcIds.Count==0,
+                language+" append keeps caller dependency order, distinct same-name NPCs, and legitimate NPC-free event");
+            var external=new ProgressionGraph(new RecipeIndex());
+            var existing=new ProgressionTier(0,"bc_Terraria_TorchGod",torch,"bosschecklist");
+            existing.NpcIds.Add(NPCID.TorchGod);
+            existing.SpawnItems.Add(ItemID.Torch);
+            var unknown=new ProgressionTier(1,"bc_unknown","Independent event","bosschecklist");
+            external.Tiers.AddRange(new[]{existing,unknown});
+            check(external.AppendOrderedInferredBosses(new (int npc,string stableNpc,string name)[]
+            {
+                (NPCID.TorchGod,"Terraria/TorchGod",translatedTorch),
+                (NPCID.MartianSaucerCore,"Terraria/MartianSaucerCore","Independent event")
+            },true)==0 && external.Tiers.Count==2 && external.Tiers[0]==existing
+                && existing.SpawnItems.SequenceEqual(new[]{(int)ItemID.Torch}) && unknown.NpcIds.Count==0,
+                language+" BossChecklist keeps canonical identity, payload and existing incomplete-provider fallback");
+        }
+    }
+    private static void CheckLunarOrderFixture(Action<bool,string> check)
+    {
+        foreach(var (language,cultistName,moonName,solarName,vortexName,nebulaName,stardustName) in new[]
+        {
+            ("en-US","Lunatic Cultist","Moon Lord","Solar Pillar","Vortex Pillar","Nebula Pillar","Stardust Pillar"),
+            ("zh-Hans","拜月教邪教徒","月亮领主","日耀柱","星璇柱","星云柱","星尘柱")
+        })
+        {
+            string Label(int npc)=>npc switch
+            {
+                NPCID.LunarTowerSolar=>solarName,NPCID.LunarTowerVortex=>vortexName,
+                NPCID.LunarTowerNebula=>nebulaName,NPCID.LunarTowerStardust=>stardustName,
+                _=>string.Empty
+            };
+            ProgressionTier Make(string id,string name,int npc=0,string source="vanilla")
+            {
+                var t=new ProgressionTier(0,id,name,source);
+                if(npc>0)t.NpcIds.Add(npc);
+                return t;
+            }
+            var start=Make("start","Start");
+            var cultist=Make("cultist",cultistName,NPCID.CultistBoss);
+            var moon=Make("moonlord",moonName,NPCID.MoonLordCore);
+            var independent=Make("independent","Independent event");
+            var vortex=Make("inf_Terraria/LunarTowerVortex",vortexName,NPCID.LunarTowerVortex,"inferred");
+            var solar=Make("inf_Terraria/LunarTowerSolar",solarName,NPCID.LunarTowerSolar,"inferred");
+            var final=Make("final","Another independent event");
+            solar.LootItems.Add(ItemID.FragmentSolar);
+            var tiers=new List<ProgressionTier>{start,cultist,moon,independent,vortex,final,solar};
+            var legacy=new ProgressionGraph(new RecipeIndex());
+            new VanillaCheckpointProvider().TryBuild(legacy.Tiers);
+            check(legacy.ResolveOrderEntry("cultist")=="cultist"
+                && legacy.ResolveOrderEntry("After Lunatic Cultist")=="cultist"
+                && legacy.ResolveOrderEntry("拜月教邪教徒后")=="cultist",
+                language+" stable Cultist checkpoint resolves both legacy interval aliases");
+            var snapshot=tiers.ToArray();
+            ProgressionGraph.OrderStandaloneLunarChain(tiers,"bosschecklist",Label);
+            ProgressionGraph.OrderStandaloneLunarChain(tiers,"builtin",Label);
+            check(tiers.SequenceEqual(snapshot) && solar.LootItems.SequenceEqual(new[]{(int)ItemID.FragmentSolar}),
+                language+" native lunar ordering does not change third-party provider order or metadata");
+            ProgressionGraph.OrderStandaloneLunarChain(tiers,"inferred",Label);
+            check(tiers.Select(t=>t.Id).SequenceEqual(new[]{"start","cultist","inf_Terraria/LunarTowerVortex","inf_Terraria/LunarTowerSolar",
+                    "inf_Terraria/LunarTowerNebula","inf_Terraria/LunarTowerStardust","moonlord","independent","final"})
+                && tiers.Select(t=>t.Index).SequenceEqual(Enumerable.Range(0,9))
+                && tiers[2]==vortex && tiers[3]==solar && solar.Source=="inferred"
+                && solar.LootItems.SequenceEqual(new[]{(int)ItemID.FragmentSolar})
+                && tiers[4].DisplayName==nebulaName && tiers[5].DisplayName==stardustName
+                && independent.NpcIds.Count==0 && final.NpcIds.Count==0,
+                language+" standalone lunar chain keeps exact existing pillar IDs, relative order, payload, labels and unrelated stages");
+            var ordered=tiers.ToArray();
+            ProgressionGraph.OrderStandaloneLunarChain(tiers,"vanilla",Label);
+            check(tiers.SequenceEqual(ordered) && tiers[2].NpcIds.SequenceEqual(new[]{(int)NPCID.LunarTowerVortex}),
+                language+" repeated native lunar ordering is idempotent");
+        }
+    }
+    private static void CheckStandaloneLunarChain(Action<bool,string> check, ProgressionGraph graph)
+    {
+        int Tier(int item)=>graph.GetTierIndex(ItemKey.Crafted(item));
+        int Boss(int npc)=>ProgressionSources.BossTier(graph,npc);
+        var pairs=new (int tower,int fragment)[]
+        {
+            (NPCID.LunarTowerSolar,ItemID.FragmentSolar),(NPCID.LunarTowerVortex,ItemID.FragmentVortex),
+            (NPCID.LunarTowerNebula,ItemID.FragmentNebula),(NPCID.LunarTowerStardust,ItemID.FragmentStardust)
+        };
+        int cultist=Boss(NPCID.CultistBoss), moon=Boss(NPCID.MoonLordCore);
+        check(cultist>=0 && graph.Tiers.Count(t=>t.NpcIds.Contains(NPCID.CultistBoss))==1
+            && graph.Tiers.Any(t=>t.Id=="cultist" && t.NpcIds.Contains(NPCID.CultistBoss))
+            && pairs.All(p=>Boss(p.tower)>cultist && Boss(p.tower)<moon
+                && graph.Tiers.Count(t=>t.NpcIds.Contains(p.tower))==1
+                && graph.Tiers.Any(t=>t.Id=="inf_Terraria/"+NPCID.Search.GetName(p.tower) && t.NpcIds.Contains(p.tower))),
+            "standalone has the real Cultist, four stable pillar identities and Moon Lord in proven native order");
+        check(GameDataIndex.GetNpcDropRecords(NPCID.CultistBoss).Any(d=>d.ItemType==ItemID.LunarCraftingStation && d.Conditions.Count==0)
+            && Tier(ItemID.LunarCraftingStation)==cultist,
+            "standalone Ancient Manipulator uses its actual unconditional Cultist drop, not an invented recipe");
+        foreach(var p in pairs)
+        {
+            // The real three-other-fragments recipe can supply the fourth
+            // fragment before defeating its own pillar, if all inputs are known.
+            int direct=Boss(p.tower);
+            int alternate=pairs.Where(x=>x.tower!=p.tower).Select(x=>Boss(x.tower)).Append(cultist).Max();
+            check(GameDataIndex.GetNpcDropRecords(p.tower).Any(d=>d.ItemType==p.fragment)
+                && Tier(p.fragment)==Math.Min(direct,alternate),
+                "standalone lunar fragment uses the earliest proven direct or conversion route: "+ItemID.Search.GetName(p.fragment));
+        }
+        check(Tier(ItemID.LunarOre)==moon && Tier(ItemID.LunarBar)==moon,
+            "standalone Luminite ore drop and Ancient Manipulator bar recipe retain Moon Lord gate");
+        foreach(int wing in new[]{ItemID.WingsSolar,ItemID.WingsVortex,ItemID.WingsNebula,ItemID.WingsStardust})
+            check(Tier(wing)==moon,"standalone lunar wings preserve Moon Lord gate from actual materials: "+ItemID.Search.GetName(wing));
+    }
+    private static void CheckNaturalEclipseFixture(Action<bool,string> check)
+    {
+        var graph=new ProgressionGraph(new RecipeIndex());
+        ProgressionTier Add(string id,int index,int npc=0)
+        {
+            var t=new ProgressionTier(index,id,id,"fixture");
+            if(npc>0)t.NpcIds.Add(npc);
+            graph.Tiers.Add(t);
+            return t;
+        }
+        Add("start",0);
+        var wall=Add("hardmode",6,NPCID.WallofFlesh);
+        var destroyer=Add("destroyer",9,NPCID.TheDestroyer);
+        var twins=Add("twins",11,NPCID.Retinazer);
+        var prime=Add("prime",12,NPCID.SkeletronPrime);
+        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==9
+            && ProgressionSources.EventTier(graph,"Eclipse","inferred")==9,
+            "native natural eclipse availability requires Hardmode and the earliest known mechanical boss");
+        wall.Index=13;
+        check(ProgressionSources.EventTier(graph,"Eclipse","inferred")==13,
+            "reordered native eclipse cannot bypass Hardmode even with earlier mechanical checkpoints");
+        wall.Index=6; graph.Tiers.Remove(destroyer);
+        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==11,
+            "native eclipse ANY gate accepts another proven mechanical boss instead of requiring all three");
+        graph.Tiers.Remove(twins);graph.Tiers.Remove(prime);
+        check(ProgressionSources.EventTier(graph,"Eclipse","inferred")==-1,
+            "native eclipse stays unknown without any known mechanical boss");
+        graph.Tiers.Add(destroyer);graph.Tiers.Remove(wall);
+        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==-1,
+            "native eclipse stays unknown without the Hardmode checkpoint");
+        graph.Tiers.Add(wall);
+        check(ProgressionSources.EventTier(graph,"Eclipse","bosschecklist")==-1
+            && ProgressionSources.EventTier(graph,"Eclipse","builtin")==-1
+            && ProgressionSources.EventTier(graph,"BloodMoon","vanilla")==-1
+            && ProgressionSources.ConditionTier(graph,Condition.NightOrEclipse)==0,
+            "native eclipse fallback is not used in third-party providers or other events and ordinary night remains an alternative");
+        var own=Add("bc_Terraria Eclipse",4);
+        check(ProgressionSources.EventTier(graph,"Eclipse","vanilla")==4
+            && ProgressionSources.EventTier(graph,"Eclipse","bosschecklist")==4
+            && ProgressionSources.ConditionTier(graph,Condition.Eclipse)==6,
+            "explicit Eclipse checkpoint keeps its own order but explicit Eclipse condition still requires Hardmode");
+        own.Index=14;
+        check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==14,
+            "explicit Eclipse checkpoint later than Hardmode is retained");
+        graph.Tiers.Remove(wall);
+        check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==-1,
+            "explicit Eclipse cannot discard an absent Hardmode gate");
+        bool eventBefore=Main.eclipse;
+        ProgressionSources.EventTier(graph,"Eclipse","vanilla");
+        check(Main.eclipse==eventBefore && Condition.Eclipse.IsMet()==eventBefore,
+            "planning Eclipse availability neither starts the event nor makes the actual condition true");
+    }
     private static void CheckContinuedAudit(Action<bool,string> check, ProgressionGraph graph)
     {
         int Tier(int type) => graph.GetTierIndex(ItemKey.Crafted(type));
@@ -285,6 +502,21 @@ internal static class ProgressionRegression
                 "a boss-specific checkpoint takes priority over an earlier multi-wave event containing the same NPC");
         check(ProgressionSources.ConditionTier(graph,Condition.NightOrEclipse)==0,
             "an ordinary night alternative does not inherit the Solar Eclipse stage");
+        if(graph.ActiveProviderName is ("inferred" or "vanilla")
+            && !graph.Tiers.Any(t=>t.Id=="bc_Terraria Eclipse"))
+        {
+            int anyMech=ProgressionSources.Gate(graph,"DownedMechBossAny");
+            int expected=Math.Max(hardmode,anyMech);
+            bool eventBefore=Main.eclipse;
+            check(hardmode>=0 && anyMech>=0 && ProgressionSources.EventTier(graph,"Eclipse")==expected
+                && ProgressionSources.ConditionTier(graph,Condition.Eclipse)==expected,
+                "standalone actual native eclipse availability inherits both real natural unlock gates");
+            check(Main.eclipse==eventBefore && Condition.Eclipse.IsMet()==eventBefore,
+                "standalone planning never activates Eclipse or bypasses its actual active-event condition");
+            if(Main.dedServ && !eventBefore)
+                check(!Condition.Eclipse.IsMet(),
+                    "standalone no-world inactive Eclipse remains unavailable to actual gameplay");
+        }
         check(ProgressionSources.ConditionTier(graph,Condition.Eclipse)==Math.Max(hardmode,ProgressionSources.EventTier(graph,"Eclipse")),
             "an explicit eclipse requirement retains both event and Hardmode gates");
         var incomplete=new ProgressionGraph(new RecipeIndex());
@@ -350,6 +582,75 @@ internal static class ProgressionRegression
         public bool CanShowItemDropInUI()=>true;
         public string GetConditionDescription()=>"Unknown regression predicate";
     }
+    private static void CheckStandaloneEventGateFixture(Action<bool,string> check)
+    {
+        var graph=new ProgressionGraph(new RecipeIndex());
+        ProgressionTier Add(string id,int index,int npc)
+        {
+            var tier=new ProgressionTier(index,id,id,"vanilla");
+            if(npc>0)tier.NpcIds.Add(npc);
+            graph.Tiers.Add(tier);
+            return tier;
+        }
+        Add("start",0,0);
+        var evil=Add("evil",2,NPCID.EaterofWorldsHead);
+        var wall=Add("hardmode",4,NPCID.WallofFlesh);
+        var golem=Add("golem",8,NPCID.Golem);
+        var known=ProgressionSources.StandaloneEventSpawnGates(graph,"vanilla");
+        int[] hardActors={NPCID.GoblinSummoner,NPCID.Clown,NPCID.BloodNautilus,NPCID.BloodSquid,NPCID.GoblinShark,
+            NPCID.BloodEelHead,NPCID.BloodEelBody,NPCID.BloodEelTail};
+        check(known.Count==9 && hardActors.All(n=>known.GetValueOrDefault(n,-1)==4)
+            && known.GetValueOrDefault(NPCID.DD2Betsy,-1)==8,
+            "standalone event actors retain exact eight Hardmode spawn gates and Betsy Golem plus earlier dependencies");
+        var good=new DropRecord(ItemID.ShadowFlameKnife,NPCID.GoblinSummoner,0,1,1,1,Array.Empty<Terraria.GameContent.ItemDropRules.IItemDropRuleCondition>());
+        var opaque=good with {Conditions=new Terraria.GameContent.ItemDropRules.IItemDropRuleCondition[]{new OpaqueDropCondition()}};
+        check(ProgressionSources.DropTier(graph,good,known[NPCID.GoblinSummoner])==4
+            && ProgressionSources.DropTier(graph,opaque,known[NPCID.GoblinSummoner])==-1,
+            "standalone event minimum gate survives actual drop analysis while opaque predicates remain unknown");
+        wall.Index=10;
+        var reordered=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
+        check(hardActors.All(n=>reordered.GetValueOrDefault(n,-1)==10)
+            && reordered.GetValueOrDefault(NPCID.DD2Betsy,-1)==10,
+            "standalone event gates recompute when Hardmode is moved after Golem; no pre-Hardmode route");
+        evil.Index=12;
+        check(ProgressionSources.StandaloneEventSpawnGates(graph,"inferred").GetValueOrDefault(NPCID.DD2Betsy,-1)==12,
+            "standalone Betsy cannot bypass the edited evil-boss Tavernkeep prerequisite");
+        graph.Tiers.Remove(evil);
+        check(ProgressionSources.StandaloneEventSpawnGates(graph,"inferred").GetValueOrDefault(NPCID.DD2Betsy,-1)==-1,
+            "standalone Betsy does not invent a tier when the evil-boss prerequisite is absent");
+        graph.Tiers.Remove(wall);
+        var missing=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
+        check(missing.Values.All(x=>x<0) && ProgressionSources.DropTier(graph,good,missing[NPCID.GoblinSummoner])==-1,
+            "standalone Hardmode event drops remain unknown when the Hardmode gate is absent");
+        graph.Tiers.Add(evil);graph.Tiers.Add(wall);
+        var declared=Add("bc_Terraria GoblinArmy",1,0);
+        var explicitNpc=Add("declared_blood",3,NPCID.BloodNautilus);
+        var declaredMap=ProgressionSources.StandaloneEventSpawnGates(graph,"inferred");
+        check(!declaredMap.ContainsKey(NPCID.GoblinSummoner) && !declaredMap.ContainsKey(NPCID.BloodNautilus)
+            && ProgressionSources.StandaloneEventSpawnGates(graph,"bosschecklist").Count==0
+            && ProgressionSources.StandaloneEventSpawnGates(graph,"builtin").Count==0
+            && declared.NpcIds.Count==0 && explicitNpc.NpcIds.SequenceEqual(new[]{(int)NPCID.BloodNautilus}),
+            "standalone fallback never bypasses a declared event, explicit NPC stage or third-party provider");
+    }
+    private static void CheckStandaloneEventDrops(Action<bool,string> check,ProgressionGraph graph)
+    {
+        if(graph.ActiveProviderName is not ("vanilla" or "inferred")) return;
+        var gates=ProgressionSources.StandaloneEventSpawnGates(graph,graph.ActiveProviderName);
+        var actual=new (int npc,int item)[]
+        {
+            (NPCID.GoblinSummoner,ItemID.ShadowFlameKnife),(NPCID.GoblinSummoner,ItemID.ShadowFlameBow),
+            (NPCID.GoblinSummoner,ItemID.ShadowFlameHexDoll),(NPCID.BloodNautilus,ItemID.SanguineStaff),
+            (NPCID.Clown,ItemID.Bananarang),(NPCID.BloodEelHead,ItemID.DripplerFlail),(NPCID.DD2Betsy,ItemID.DD2BetsyBow)
+        };
+        foreach(var p in actual)
+        {
+            if(!gates.TryGetValue(p.npc,out int gate)) continue; // an actual declared stage keeps its authority
+            check(gate>=0 && GameDataIndex.GetNpcDropRecords(p.npc).Any(d=>d.ItemType==p.item
+                    && ProgressionSources.DropTier(graph,d,gate)==gate)
+                && graph.GetTierIndex(ItemKey.Crafted(p.item))==gate,
+                "standalone event registered drop preserves its exact spawn and difficulty gate: "+ItemID.Search.GetName(p.item));
+        }
+    }
     private static void CheckOtherSources(Action<bool,string> check,ProgressionGraph graph)
     {
         int Tier(int type)=>graph.GetTierIndex(ItemKey.Crafted(type));
@@ -370,6 +671,7 @@ internal static class ProgressionRegression
             "Goblin Tinkerer stock follows the editable Goblin Army event checkpoint");
         check(ProgressionSources.MiningRoutes(graph).Exists(r=>r.Item==ItemID.Meteorite && r.Gate==ProgressionSources.BossTier(graph,NPCID.EaterofWorldsHead,NPCID.BrainofCthulhu)),
             "meteorite falling retains its evil-boss gate even when chest bars provide a separate early route");
+        CheckStandaloneEventDrops(check,graph);
         check(Tier(ItemID.ShadowFlameKnife)>=hardmode,
             "Hardmode Goblin Summoner drops cannot inherit the pre-Hardmode invasion checkpoint");
         check(Tier(ItemID.SanguineStaff)>=hardmode && Tier(ItemID.DD2BetsyBow)>=ProgressionSources.BossTier(graph,NPCID.Golem),

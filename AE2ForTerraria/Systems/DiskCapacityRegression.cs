@@ -63,14 +63,17 @@ public static class DiskCapacityRegression
         var units = new List<IMEStorage> { drive };
         int beforeVersion = ledger.Version;
         var preview = StorageOperations.PreviewDeposit(units, rejected);
-        check(preview.Accepted == 0 && preview.Reason.Contains("类别") && preview.Reason.Contains("加盘")
+        check(preview.Accepted == 0 && preview.Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
+                ? "Item type slots are full; add a disk to the drive. Existing types can still be stored."
+                : "物品类别已满；请右键驱动器加盘，已有类别仍可存入")
             && ledger.Version == beforeVersion && rejected.stack == 7
             && MENetwork.Deposit(units, rejected) == 0 && rejected.stack == 7,
             "full-type preflight gives an add-disk reason without consuming or changing the item");
         check(StorageOperations.PreviewDeposit(units, new Item(1, 7)).Accepted == 7,
             "full-type preflight still accepts an existing identity");
         drive.Filter = new() { 1 }; drive.IsWhitelist = true; drive.MarkFilterDirty();
-        check(StorageOperations.PreviewDeposit(units, rejected).Reason.Contains("过滤"),
+        check(StorageOperations.PreviewDeposit(units, rejected).Reason == (Terraria.Localization.Language.ActiveCulture.Name == "en-US"
+            ? "Every storage device rejects this item through its filters" : "所有存储设备的过滤规则都拒绝此物品"),
             "preflight distinguishes partition refusal from capacity refusal");
         drive.Filter.Clear(); drive.MarkFilterDirty();
         ledger.Restore(ItemKey.Crafted(33), 5);

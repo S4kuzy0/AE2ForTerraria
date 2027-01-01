@@ -57,7 +57,12 @@ namespace AE2ForTerraria.UI
         private MECraftingCpuEntity _keepEditHost;
         private bool _inventoryVisible, _favoritesOnly;
         private string _modFilter;
-        private static readonly string[] RangeChoices = { "已储存", "可合成", "已储存/可合成" };
+        private static string[] RangeChoices() => new[]
+        {
+            ModText.Get("TerminalRangeStored", "已储存"),
+            ModText.Get("TerminalRangeCraftable", "可合成"),
+            ModText.Get("TerminalRangeCombined", "已储存/可合成")
+        };
         private int _range = 2; // Stored, verified craftable, or their union.
         private UIGridScrollBar _scrollBar;
 		private UIButton _orderButton;
@@ -106,35 +111,35 @@ namespace AE2ForTerraria.UI
 			Geometry.Key = "TerminalUIState.v3";
             InitWindow(Geometry, "", frameless: true);
             Window.BackgroundColor = UITheme.WindowBg;
-            _catalogueButton=new UIButton("终端", .75f);
+            _catalogueButton=new UIButton(ModText.Get("TerminalTabCatalogue", "终端"), .75f);
             _catalogueButton.OnLeftClick+=(_,_)=>{_managementPage=0;_info?.Close();_categories.SetMode(false);RebuildList();RequestLayout();};
-            _recipesButton=new UIButton("配方", .75f);
+            _recipesButton=new UIButton(ModText.Get("BrowseRecipes", "配方"), .75f);
             _recipesButton.OnLeftClick+=(_,_)=>
             {
                 _managementPage=0;
                 if (!_selected.IsAir) Select(_selected);
                 else if (_filtered.Count>0) Select(_filtered[0]);
-                else UIStatus.Toast("先选择一个物品");
+                else UIStatus.Toast(ModText.Get("TerminalSelectItem", "先选择一个物品"));
                 RequestLayout();
             };
-            _tasksButton=new UIButton("任务", .75f);
+            _tasksButton=new UIButton(ModText.Get("TerminalTabTasks", "任务"), .75f);
             _tasksButton.OnLeftClick+=(_,_)=>ShowManagement(false);
-            _stationsButton=new UIButton("工作站", .75f);
+            _stationsButton=new UIButton(ModText.Get("TerminalTabStations", "工作站"), .75f);
             _stationsButton.OnLeftClick+=(_,_)=>ShowManagement(true);
             foreach(var button in new[]{_catalogueButton,_recipesButton,_tasksButton,_stationsButton}) Window.Append(button);
             _categories = new UIBrowserCategoryBar();
             _categories.Changed = () => { RequestLayout(); RebuildList(); };
             Window.Append(_categories);
-            _inventoryButton = new UIButton("背包");
+            _inventoryButton = new UIButton(ModText.Get("LabelInventory", "背包"));
             _inventoryButton.OnLeftClick += (_, _) => { _inventoryVisible = !_inventoryVisible; _inventoryButton.Selected = _inventoryVisible; RequestLayout(); };
             Window.Append(_inventoryButton);
-            _filterButton = new UIButton("筛选", .72f);
-            _filterButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _filterButton, new[] { "全部物品", "已收藏" },
+            _filterButton = new UIButton(ModText.Get("BrowseFilter", "筛选"), .72f);
+            _filterButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _filterButton, new[] { ModText.Get("OnlyPrefixedOff", "全部物品"), ModText.Get("BrowseFavorites", "已收藏") },
                 (index, _) => { _favoritesOnly = index == 1; _filterButton.Selected = _favoritesOnly; RebuildList(); });
             Window.Append(_filterButton);
-            _modButton = new UIButton("全部模组");
+            _modButton = new UIButton(ModText.Get("SearchAllMods", "全部模组"));
             _modButton.OnLeftClick += (_, _) => UIChoiceMenu.Show(Window, _modButton,
-                new[] { "全部模组", "Terraria" }.Concat(ModLoader.Mods.Where(m => m.Name != "ModLoader").Select(m => m.Name)).ToArray(),
+                new[] { ModText.Get("SearchAllMods", "全部模组"), "Terraria" }.Concat(ModLoader.Mods.Where(m => m.Name != "ModLoader").Select(m => m.Name)).ToArray(),
                 (index, label) => { _modFilter = index == 0 ? null : label; _modButton.SetText(label); RebuildList(); });
             Window.Append(_modButton);
 
@@ -252,12 +257,12 @@ namespace AE2ForTerraria.UI
 			_sortButton = new UIButton(SortLabel(), 0.78f, false) { Dropdown = true };
 			_sortButton.OnLeftClick += (_, _) => ShowSortMenu();
 			Window.Append(_sortButton);
-            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = "正序，点击切换倒序" };
+            _directionButton = new UIIconButton(UIIconButton.IconKind.Up) { Hint = ModText.Get("BrowseAsc", "正序，点击切换倒序") };
             _directionButton.OnLeftClick += (_,_) =>
             {
                 UIChoiceMenu.Close(); _sortDescending = !_sortDescending;
                 _directionButton.Icon = _sortDescending ? UIIconButton.IconKind.Down : UIIconButton.IconKind.Up;
-                _directionButton.Hint = _sortDescending ? "倒序，点击切换正序" : "正序，点击切换倒序";
+                _directionButton.Hint = _sortDescending ? ModText.Get("BrowseDesc", "倒序，点击切换正序") : ModText.Get("BrowseAsc", "正序，点击切换倒序");
                 RebuildList();
             };
             Window.Append(_directionButton);
@@ -275,7 +280,7 @@ namespace AE2ForTerraria.UI
 
             _playerInventory = new UIPlayerInventoryPanel();
             _playerInventory.SetTransferHandlers(DepositSlot, DepositAllOfType);
-            _selectionLabel = new UIText("点击物品选择数量", .72f) { DynamicallyScaleDownToWidth = true };
+            _selectionLabel = new UIText(ModText.Get("TerminalSelectQuantity", "点击物品选择数量"), .72f) { DynamicallyScaleDownToWidth = true };
 
 			_info = new UIBrowserDetails(Window, terminal: true);
             _craftReadiness = new UIText("", .72f) { DynamicallyScaleDownToWidth = true };
@@ -342,12 +347,12 @@ namespace AE2ForTerraria.UI
 			};
 			Window.Append(_quantityInput);
 
-			_quantityText = new UIText("输入数量", 0.78f, false);
+			_quantityText = new UIText(ModText.Get("LabelQuantityTyping", "输入数量"), 0.78f, false);
 			_quantityInput.Append(_quantityText);
 			_quantityText.Left.Set(6f, 0f);
 			_quantityText.Top.Set(4f, 0f);
 
-			_craftableButton = new UIButton("已储存", 0.82f, false) { Dropdown = true };
+			_craftableButton = new UIButton(RangeLabel(), 0.82f, false) { Dropdown = true };
 			_craftableButton.OnLeftClick += (_, _) => ShowRangeMenu();
 			Window.Append(_craftableButton);
 
@@ -391,7 +396,7 @@ namespace AE2ForTerraria.UI
             var anchor=MENetwork.CanonicalAnchor(MENetwork.Collect(p.X,p.Y));
             if(NetworkRegistry.GetOwner(anchor)==null) NetworkRegistry.TryClaim(anchor,Main.LocalPlayer?.name);
             if(NetworkRegistry.GetLevel(anchor,Main.LocalPlayer?.name)>=level) return true;
-            UIStatus.Toast("当前网络权限不足");return false;
+            UIStatus.Toast(ModText.Get("TerminalInsufficientAccess", "当前网络权限不足"));return false;
         }
         private void Visible(UIElement element,bool visible)
         {
@@ -404,7 +409,7 @@ namespace AE2ForTerraria.UI
             if (_info == null || _keepButton == null) return;
             float w = Geo.W, h = Geo.H, inner = w - Pad * 2;
             bool catalogue = _managementPage == 0 && !_info.IsOpen;
-            _catalogueButton.SetText("终端");
+            _catalogueButton.SetText(ModText.Get("TerminalTabCatalogue", "终端"));
             Place(_catalogueButton, Pad, Pad, 80, 22);
             Visible(_recipesButton, false); Visible(_stationsButton, false);
             Visible(_tasksButton, !IsAccess);
@@ -501,8 +506,18 @@ namespace AE2ForTerraria.UI
             _viewMode = UISystem.ActiveTerminalViewMode;
             _inventoryVisible = false; _searchFocused = _quantityTyping = false;
             _selection.Clear(); _selected = ItemKey.None; _selectedPlan = null;
-            UITextCache.Set(_selectionLabel, "点击物品选择数量");
+            UITextCache.Set(_selectionLabel, ModText.Get("TerminalSelectQuantity", "点击物品选择数量"));
             _range = IsAccess ? 0 : 2; _craftableButton.SetText(RangeLabel());
+            _sortButton.SetText(SortLabel());
+            _catalogueButton.SetText(ModText.Get("TerminalTabCatalogue", "终端"));
+            _recipesButton.SetText(ModText.Get("BrowseRecipes", "配方"));
+            _tasksButton.SetText(ModText.Get("TerminalTabTasks", "任务"));
+            _stationsButton.SetText(ModText.Get("TerminalTabStations", "工作站"));
+            _inventoryButton.SetText(ModText.Get("LabelInventory", "背包"));
+            _filterButton.SetText(ModText.Get("BrowseFilter", "筛选"));
+            _modButton.SetText(_modFilter ?? ModText.Get("SearchAllMods", "全部模组"));
+            _directionButton.Hint = _sortDescending ? ModText.Get("BrowseDesc", "倒序，点击切换正序") : ModText.Get("BrowseAsc", "正序，点击切换倒序");
+            UpdateQuantityText();
             _availability = TerminalCraftingCacheSystem.Current; _availability.Refresh();
             _lastAvailabilityRefresh = Main.GameUpdateCount;
             _availabilityRevision = _availability.Revision;
@@ -609,7 +624,7 @@ namespace AE2ForTerraria.UI
 			_capacity.Used = used;
 			_capacity.Max = unlimited ? 0 : max;
 			_capacity.Label = ModText.Get("LabelNetworkCapacity", "网络容量");
-            if(unlimited) UITextCache.Set(_capacityCount,"已储存 "+totalItems.ToString("N0")+" 件");
+            if(unlimited) UITextCache.Set(_capacityCount,ModText.Format("TerminalStoredCount", "已储存 {0} 件", totalItems.ToString("N0")));
             if(_itemCapacity!=unlimited) {_itemCapacity=unlimited;RequestLayout();}
 		}
 
@@ -785,7 +800,13 @@ namespace AE2ForTerraria.UI
 
         private static int DisplayStageOf(int type) => StorageSystem.Progression?.GetDisplayTierIndex(StageOf(type)) ?? -1;
         private static int StageOf(int type) => StorageSystem.Progression?.GetTierIndex(ItemKey.Crafted(type)) ?? -1;
-        private string SortLabel() => "排序：" + (_sortMode switch { 1 => "名称", 2 => "数量", 3 => "获取阶段", _ => "默认" });
+        private static string[] SortChoices() => new[]
+        {
+            ModText.Get("BrowseDefault", "默认"), ModText.Get("BrowseName", "名称"),
+            ModText.Get("LabelQuantity", "数量"), ModText.Get("BrowseTier", "获取阶段"),
+            ModText.Get("BrowseOrder", "调整 Boss 顺序")
+        };
+        private string SortLabel() => ModText.Get("BrowseSort", "排序：") + SortChoices()[_sortMode];
 
 		private string QuantityLabel()
 		{
@@ -848,7 +869,7 @@ namespace AE2ForTerraria.UI
 			}
 			else if (!cpu.SetKeep(key, newTarget))
 			{
-				UIStatus.Toast("物品或数量无效", new Color(255, 200, 150));
+				UIStatus.Toast(ModText.Get("TerminalInvalidItemOrAmount", "物品或数量无效"), new Color(255, 200, 150));
 				return;
 			}
 
@@ -874,12 +895,12 @@ namespace AE2ForTerraria.UI
         {
             if (IsAccess || _selected.IsAir || !_info.IsOpen) { _selectedPlan = null; return; }
             _selectedPlan = _availability.Plan(_selected, _orderQuantity);
-            string reason = _selectedPlan.FullySatisfied ? "合成树材料与配方条件已满足"
+            string reason = _selectedPlan.FullySatisfied ? ModText.Get("TerminalPlanReady", "合成树材料与配方条件已满足")
                 : _selectedPlan.BlockedReasons.Count > 0 ? _selectedPlan.BlockedReasons[0]
-                : _selectedPlan.Limited ? "规划尚未完成，暂不计为可合成"
-                : _selectedPlan.Missing.Count > 0 ? "缺少：" + _selectedPlan.Missing[0].ItemName + " ×" + _selectedPlan.Missing[0].Amount
-                : "暂无可用合成路线";
-            UITextCache.Set(_craftReadiness, "点击排查：" + reason);
+                : _selectedPlan.Limited ? ModText.Get("TerminalPlanPending", "规划尚未完成，暂不计为可合成")
+                : _selectedPlan.Missing.Count > 0 ? ModText.Format("TerminalMissingAmount", "缺少：{0} ×{1}", _selectedPlan.Missing[0].ItemName, _selectedPlan.Missing[0].Amount)
+                : ModText.Get("TerminalNoPlan", "暂无可用合成路线");
+            UITextCache.Set(_craftReadiness, ModText.Format("TerminalInspectReason", "点击排查：{0}", reason));
             _craftReadiness.TextColor = _selectedPlan.FullySatisfied ? UITheme.Ok : UITheme.Warn;
         }
 
@@ -898,8 +919,8 @@ namespace AE2ForTerraria.UI
             if (_selectedPlan?.FullySatisfied != true)
             {
                 UIStatus.Toast(_selectedPlan?.BlockedReasons.Count > 0 ? _selectedPlan.BlockedReasons[0]
-                    : _selectedPlan?.Missing.Count > 0 ? "缺少：" + _selectedPlan.Missing[0].ItemName
-                    : "合成树尚未满足，请查看缺料和工作站条件");
+                    : _selectedPlan?.Missing.Count > 0 ? ModText.Format("TerminalMissingItem", "缺少：{0}", _selectedPlan.Missing[0].ItemName)
+                    : ModText.Get("TerminalPlanNotReady", "合成树尚未满足，请查看缺料和工作站条件"));
                 UISystem.OpenGuide(GuidePage.Recipe, _selected.Type, quantity: _orderQuantity);
                 return;
             }
@@ -1026,7 +1047,7 @@ namespace AE2ForTerraria.UI
 				// 上限给个合理值,免得一次规划太大卡住
 				_orderQuantity = parsed;
 			}
-            else UIStatus.Toast("请输入有效的正整数数量");
+            else UIStatus.Toast(ModText.Get("TerminalPositiveAmount", "请输入有效的正整数数量"));
 
 			_quantityButton.SetText(QuantityLabel());
             if (!IsAccess && !_selected.IsAir) _info.Show(_selected, _orderQuantity, remember: false, preserveTab: true);
@@ -1044,7 +1065,7 @@ namespace AE2ForTerraria.UI
 				? (_quantityBuffer.Length == 0
 					? ModText.Get("LabelQuantityTyping", "输入数量") + "|"
 					: _quantityBuffer + "|")
-				: "输入数量");
+				: ModText.Get("LabelQuantityTyping", "输入数量"));
 		}
 
         private bool MatchesCatalogue(int type) => _categories.Matches(type) && (!_favoritesOnly || BrowserFavorites.Contains(type))
@@ -1052,18 +1073,18 @@ namespace AE2ForTerraria.UI
         private void ShowRangeMenu()
         {
             if (IsAccess) return;
-            UIChoiceMenu.Show(Window, _craftableButton, RangeChoices, (index, _) =>
+            UIChoiceMenu.Show(Window, _craftableButton, RangeChoices(), (index, _) =>
             {
                 if (_range == index) return;
                 _range = index; _craftableButton.SetText(RangeLabel()); RebuildList();
             }, selectedIndex: _range);
         }
 
-        private string RangeLabel() => RangeChoices[_range];
+        private string RangeLabel() => RangeChoices()[_range];
 
         private void ShowSortMenu()
         {
-            UIChoiceMenu.Show(Window, _sortButton, new[] { "默认", "名称", "数量", "获取阶段", "调整 Boss 顺序" }, (index, _) =>
+            UIChoiceMenu.Show(Window, _sortButton, SortChoices(), (index, _) =>
             {
                 if(index == 4) { _searchFocused = _quantityTyping = false; ImeInput.Blur(); UIBossOrderPanel.Show(this,Window,() => RebuildList()); return; }
                 _sortMode = index;
@@ -1082,7 +1103,7 @@ namespace AE2ForTerraria.UI
             if (Main.netMode == NetmodeID.MultiplayerClient) { MENet.Withdraw(UISystem.ActiveTerminalPos,_selected,wanted); return; }
             long taken = StorageOperations.Withdraw(UISystem.ActiveNetwork,_selected,wanted,Main.LocalPlayer);
             AfterNetworkChange();
-            UIStatus.Toast("已取出 " + taken + " 件；未取出的余量仍在网络中");
+            UIStatus.Toast(ModText.Format("TerminalWithdrawCount", "已取出 {0} 件；未取出的余量仍在网络中", taken));
         }
 
         internal bool RecipeShortcutHovered => !_searchFocused && !_quantityTyping && _grid != null
@@ -1170,7 +1191,7 @@ namespace AE2ForTerraria.UI
                 else total += StorageOperations.Withdraw(UISystem.ActiveNetwork,key,wanted,Main.LocalPlayer);
             }
             AfterNetworkChange();
-            UIStatus.Toast(Main.netMode == NetmodeID.MultiplayerClient ? "批量取出请求已发送" : "已按所选词缀取出 " + total + " 件");
+            UIStatus.Toast(Main.netMode == NetmodeID.MultiplayerClient ? ModText.Get("TerminalBatchWithdrawSent", "批量取出请求已发送") : ModText.Format("TerminalWithdrawPrefixed", "已按所选词缀取出 {0} 件", total));
         }
 
         private void UpdateSelectionButtons()
@@ -1239,8 +1260,8 @@ namespace AE2ForTerraria.UI
 					+ ModText.Get("MsgStoredTail", "件物品"));
 			}
 
-            else UIStatus.Toast("未存入：" + StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, player,
-                _depositAmmoAndCoins, onlyType: type));
+            else UIStatus.Toast(ModText.Format("TerminalDepositReason", "未存入：{0}", StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, player,
+                _depositAmmoAndCoins, onlyType: type)));
 
 			return true;
 		}
@@ -1254,8 +1275,8 @@ namespace AE2ForTerraria.UI
             if (preview.Accepted <= 0) { UIStatus.Toast(preview.Message); return; }
             long moved=MENetwork.Deposit(UISystem.ActiveNetwork,Main.mouseItem);
             Main.LocalPlayer.inventory[58]=Main.mouseItem.Clone();
-            if (moved>0) { AfterNetworkChange(); UIStatus.Toast("已存入 "+moved+" 件" + (moved < preview.Requested ? "；其余留在手中。" + preview.Reason : "")); }
-            else UIStatus.Toast("存储空间不足或过滤规则拒绝此物品");
+            if (moved>0) { AfterNetworkChange(); UIStatus.Toast(moved < preview.Requested ? ModText.Format("TerminalDepositPartial", "已存入 {0} 件；其余留在手中。{1}", moved, preview.Reason) : ModText.Format("TerminalDepositCount", "已存入 {0} 件", moved)); }
+            else UIStatus.Toast(ModText.Get("TerminalDepositRejected", "存储空间不足或过滤规则拒绝此物品"));
         }
         private bool DepositSlot(Item item, int slotIndex)
 		{
@@ -1299,7 +1320,7 @@ namespace AE2ForTerraria.UI
 				AfterNetworkChange();
 			}
 
-            else UIStatus.Toast("未存入：请检查存储容量或过滤规则，物品保留在背包");
+            else UIStatus.Toast(ModText.Get("TerminalDepositInventoryRejected", "未存入：请检查存储容量或过滤规则，物品保留在背包"));
 
 			return true;
 		}
@@ -1332,8 +1353,8 @@ namespace AE2ForTerraria.UI
             if (Main.netMode == NetmodeID.MultiplayerClient) { MENet.DepositAll(UISystem.ActiveTerminalPos,_depositAmmoAndCoins); return; }
             long moved = StorageOperations.DepositInventory(UISystem.ActiveNetwork,Main.LocalPlayer,_depositAmmoAndCoins);
             AfterNetworkChange();
-            UIStatus.Toast(moved > 0 ? "已存入 " + moved + " 件；收藏与未存入的物品保留在背包"
-                : "未存入：" + StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, Main.LocalPlayer, _depositAmmoAndCoins));
+            UIStatus.Toast(moved > 0 ? ModText.Format("TerminalDepositInventory", "已存入 {0} 件；收藏与未存入的物品保留在背包", moved)
+                : ModText.Format("TerminalDepositReason", "未存入：{0}", StorageOperations.DepositRemainderReason(UISystem.ActiveNetwork, Main.LocalPlayer, _depositAmmoAndCoins)));
         }
 
         private void AfterNetworkChange()
@@ -1368,14 +1389,14 @@ namespace AE2ForTerraria.UI
 		{
             if (_status?.Parent != null && _status.ContainsPoint(Main.MouseScreen))
             {
-                UITooltip.Draw(spriteBatch, "点击排查存取", "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明"); return;
+                UITooltip.Draw(spriteBatch, ModText.Get("TerminalInspectStorage", "点击排查存取"), ModText.Get("TerminalInspectStorageHint", "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明")); return;
             }
             if (!Main.mouseItem.IsAir && _grid.Parent != null && _grid.ContainsPoint(Main.MouseScreen))
             {
                 string message = Main.netMode == NetmodeID.MultiplayerClient
-                    ? "存入时由服务器核验容量；未能存入的物品保留在手中"
+                    ? ModText.Get("TerminalServerDepositHint", "存入时由服务器核验容量；未能存入的物品保留在手中")
                     : StorageOperations.PreviewDeposit(UISystem.ActiveNetwork, Main.mouseItem).Message;
-                UITooltip.Draw(spriteBatch, "存入网络", message); return;
+                UITooltip.Draw(spriteBatch, ModText.Get("TerminalDepositTitle", "存入网络"), message); return;
             }
 			_info?.DrawTooltip(spriteBatch);
             _searchBox?.DrawCandidates();
@@ -1388,7 +1409,7 @@ namespace AE2ForTerraria.UI
 
 				int recipes = StorageSystem.Recipes.GetRecipesFor(ItemKey.Crafted(key.Type)).Count;
                 if (!IsAccess) return _availability.Catalogue.IsCraftable(key.Type)
-                    ? "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出" : "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出";
+                    ? ModText.Get("TerminalReadyItemHint", "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出") : ModText.Get("TerminalStoredItemHint", "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出");
 				return recipes > 0
 					? ModText.Get("LblRecipeCount", "配方数量") + ": " + recipes
 					: ModText.Get("LblNoRecipeShort", "无配方(只能靠掉落/商店)");

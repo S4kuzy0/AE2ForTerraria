@@ -15,17 +15,17 @@ public static class StorageOperations
 {
     public readonly record struct DepositPreview(long Requested, long Accepted, string Reason)
     {
-        public string Message => Accepted <= 0 ? "无法存入：" + Reason
-            : Accepted < Requested ? "可存入 " + Accepted + " 件；其余保留。" + Reason
-            : "可存入全部 " + Accepted + " 件";
+        public string Message => Accepted <= 0 ? ModText.Format("StoragePreviewRefused", "无法存入：{0}", Reason)
+            : Accepted < Requested ? ModText.Format("StoragePreviewPartial", "可存入 {0} 件；其余保留。{1}", Accepted, Reason)
+            : ModText.Format("StoragePreviewAll", "可存入全部 {0} 件", Accepted);
     }
 
     /// <summary>Read-only prediction using the same identity, partitions and ledger rules as Deposit.</summary>
     public static DepositPreview PreviewDeposit(List<IMEStorage> storage, Item item)
     {
         long requested = item == null || item.IsAir ? 0 : item.stack;
-        if (requested <= 0) return new(0, 0, "请先选择物品");
-        if (storage == null || storage.Count == 0) return new(requested, 0, "没有连接的存储设备");
+        if (requested <= 0) return new(0, 0, ModText.Get("StoragePreviewPick", "请先选择物品"));
+        if (storage == null || storage.Count == 0) return new(requested, 0, ModText.Get("StoragePreviewNoDevice", "没有连接的存储设备"));
         ItemKey key = ItemKey.FromItem(item);
         long remaining = requested;
         bool allowed = false, types = false, excess = false, quantity = false;
@@ -40,11 +40,11 @@ public static class StorageOperations
             types |= !ledger.ContainsType(key.Type) && ledger.StoredTypeCount >= ledger.MaxTypes;
             quantity |= ledger.GetTypeAmount(key.Type) >= ledger.MaxAmountPerType || ledger.StoredTotalAmount == long.MaxValue;
         }
-        string reason = !allowed ? "所有存储设备的过滤规则都拒绝此物品"
-            : excess ? "已有类别超过容量；可右键驱动器继续加盘，或先取出物品"
-            : types ? "物品类别已满；请右键驱动器加盘，已有类别仍可存入"
-            : quantity ? "该物品数量已达上限；请增加驱动器或使用数字奇点"
-            : "可用容量不足；请右键驱动器加盘";
+        string reason = !allowed ? ModText.Get("StoragePreviewFiltered", "所有存储设备的过滤规则都拒绝此物品")
+            : excess ? ModText.Get("StoragePreviewExcessTypes", "已有类别超过容量；可右键驱动器继续加盘，或先取出物品")
+            : types ? ModText.Get("StoragePreviewFullTypes", "物品类别已满；请右键驱动器加盘，已有类别仍可存入")
+            : quantity ? ModText.Get("StoragePreviewFullAmount", "该物品数量已达上限；请增加驱动器或使用数字奇点")
+            : ModText.Get("StoragePreviewFullCapacity", "可用容量不足；请右键驱动器加盘");
         return new(requested, requested - remaining, reason);
     }
 
@@ -59,7 +59,7 @@ public static class StorageOperations
             var preview = PreviewDeposit(storage, item);
             if (preview.Accepted < preview.Requested) return preview.Reason;
         }
-        return "没有可存入的物品，或背包物品已变化；收藏物品会保留";
+        return ModText.Get("StoragePreviewNoInventory", "没有可存入的物品，或背包物品已变化；收藏物品会保留");
     }
 
     /// <summary>Called after authority/permission checks; client UI only sends an upgrade intent.</summary>

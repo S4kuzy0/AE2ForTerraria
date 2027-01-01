@@ -354,6 +354,51 @@ UI: {
 	DepositWithAmmo: 存入: 含弹药/钱币
 	OnlyStored: 只显示已存
 	IncludeCraftable: 含可合成物品
+	TerminalRangeStored: "已储存"
+	TerminalRangeCraftable: "可合成"
+	TerminalRangeCombined: "已储存/可合成"
+	TerminalTabCatalogue: "终端"
+	TerminalSelectItem: "先选择一个物品"
+	TerminalTabTasks: "任务"
+	TerminalTabStations: "工作站"
+	TerminalSelectQuantity: "点击物品选择数量"
+	TerminalInsufficientAccess: "当前网络权限不足"
+	TerminalInvalidItemOrAmount: "物品或数量无效"
+	TerminalPlanReady: "合成树材料与配方条件已满足"
+	TerminalPlanPending: "规划尚未完成，暂不计为可合成"
+	TerminalNoPlan: "暂无可用合成路线"
+	TerminalPlanNotReady: "合成树尚未满足，请查看缺料和工作站条件"
+	TerminalPositiveAmount: "请输入有效的正整数数量"
+	TerminalDepositRejected: "存储空间不足或过滤规则拒绝此物品"
+	TerminalDepositInventoryRejected: "未存入：请检查存储容量或过滤规则，物品保留在背包"
+	TerminalInspectStorage: "点击排查存取"
+	TerminalInspectStorageHint: "查看当前连接、权限、容量与过滤，并可跳转到设备和入门说明"
+	TerminalServerDepositHint: "存入时由服务器核验容量；未能存入的物品保留在手中"
+	TerminalDepositTitle: "存入网络"
+	TerminalReadyItemHint: "完整合成树已满足 · 左键拿起物品；R 查看配方；Shift＋左键快速取出"
+	TerminalStoredItemHint: "左键拿起已储存物品；R 查看配方与缺料；Shift＋左键快速取出"
+	TerminalBatchWithdrawSent: "批量取出请求已发送"
+	TerminalStoredCount: "已储存 {0} 件"
+	TerminalMissingAmount: "缺少：{0} ×{1}"
+	TerminalMissingItem: "缺少：{0}"
+	TerminalInspectReason: "点击排查：{0}"
+	TerminalWithdrawCount: "已取出 {0} 件；未取出的余量仍在网络中"
+	TerminalWithdrawPrefixed: "已按所选词缀取出 {0} 件"
+	TerminalDepositReason: "未存入：{0}"
+	TerminalDepositPartial: "已存入 {0} 件；其余留在手中。{1}"
+	TerminalDepositCount: "已存入 {0} 件"
+	TerminalDepositInventory: "已存入 {0} 件；收藏与未存入的物品保留在背包"
+	StoragePreviewRefused: "无法存入：{0}"
+	StoragePreviewPartial: "可存入 {0} 件；其余保留。{1}"
+	StoragePreviewAll: "可存入全部 {0} 件"
+	StoragePreviewPick: "请先选择物品"
+	StoragePreviewNoDevice: "没有连接的存储设备"
+	StoragePreviewFiltered: "所有存储设备的过滤规则都拒绝此物品"
+	StoragePreviewExcessTypes: "已有类别超过容量；可右键驱动器继续加盘，或先取出物品"
+	StoragePreviewFullTypes: "物品类别已满；请右键驱动器加盘，已有类别仍可存入"
+	StoragePreviewFullAmount: "该物品数量已达上限；请增加驱动器或使用数字奇点"
+	StoragePreviewFullCapacity: "可用容量不足；请右键驱动器加盘"
+	StoragePreviewNoInventory: "没有可存入的物品，或背包物品已变化；收藏物品会保留"
 	OnlyPrefixedOn: 仅带词缀
 	OnlyPrefixedOff: 全部物品
 	RemoveHead: 移除队首
@@ -668,6 +713,7 @@ UI: {
 	Vanilla_golem: 石巨人
 	Vanilla_duke_fishron: 猪龙鱼公爵
 	Vanilla_empress: 光之女皇
+	Vanilla_cultist: 拜月教邪教徒
 	Vanilla_moonlord: 月亮领主
 	LblAndMore: " 等"
 	AcqMoreWays: "{0} 等 {1} 种途径"

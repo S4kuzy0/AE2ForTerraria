@@ -571,15 +571,10 @@ namespace AE2ForTerraria.Progression
 
 			// 模组自己的 Boss 按推断分数追加在后面。
 			// 判定 Boss 走图鉴(便宜),不再 new NPC().SetDefaults() —— 那个会让加载卡死。
-			List<(int npc, float score)> extras = ProgressionGraph.ComputeInferredBosses();
-
-			int index = output.Count;
-			foreach ((int npc, float score) in extras)
-			{
-				output.Add(new ProgressionTier(index++, "inf_" + (NPCLoader.GetNPC(npc)?.FullName ?? "Terraria/" + Terraria.ID.NPCID.Search.GetName(npc)), NpcIndex.GetName(npc), Name));
-			}
-
-			return extras.Count > 0;
+            // Build supplies NPC identities and dependency order through the single
+            // AppendInferredBosses path. Pre-populating inferred display tiers here
+            // makes the append pass skip their missing NPC metadata as name duplicates.
+            return ProgressionGraph.ComputeInferredBosses().Count > 0;
 		}
 	}
 
@@ -607,6 +602,7 @@ namespace AE2ForTerraria.Progression
             "石巨人后" or "After Golem" => "golem",
             "猪龙鱼公爵后" or "After Duke Fishron" => "duke_fishron",
             "光之女皇后" or "After Empress of Light" => "empress",
+            "拜月教邪教徒后" or "After Lunatic Cultist" => "cultist",
             "月亮领主后" or "After Moon Lord" => "moonlord",
             _ => null
         };
@@ -641,6 +637,7 @@ namespace AE2ForTerraria.Progression
 					case "golem": return "石巨人";
 					case "duke_fishron": return "猪龙鱼公爵";
 					case "empress": return "光之女皇";
+					case "cultist": return "拜月教邪教徒";
 					case "moonlord": return "月亮领主";
 					default: return id;
 				}
@@ -663,6 +660,7 @@ namespace AE2ForTerraria.Progression
 			new Checkpoint("golem", () => NPC.downedGolemBoss),
 			new Checkpoint("duke_fishron", () => NPC.downedFishron),
 			new Checkpoint("empress", () => NPC.downedEmpressOfLight),
+			new Checkpoint("cultist", () => NPC.downedAncientCultist),
 			new Checkpoint("moonlord", () => NPC.downedMoonlord),
 		};
 

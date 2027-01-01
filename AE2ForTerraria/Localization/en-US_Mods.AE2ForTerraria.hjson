@@ -357,6 +357,51 @@ UI: {
 	DepositWithAmmo: Store: incl. ammo/coins
 	OnlyStored: Stored Only
 	IncludeCraftable: Include Craftable
+	TerminalRangeStored: "Stored"
+	TerminalRangeCraftable: "Craftable"
+	TerminalRangeCombined: "Stored / craftable"
+	TerminalTabCatalogue: "Terminal"
+	TerminalSelectItem: "Select an item first"
+	TerminalTabTasks: "Tasks"
+	TerminalTabStations: "Stations"
+	TerminalSelectQuantity: "Select an item to set its amount"
+	TerminalInsufficientAccess: "Insufficient permissions for this network"
+	TerminalInvalidItemOrAmount: "Invalid item or amount"
+	TerminalPlanReady: "The full recipe tree is ready"
+	TerminalPlanPending: "Planning incomplete; not confirmed craftable"
+	TerminalNoPlan: "No crafting route available"
+	TerminalPlanNotReady: "Plan incomplete; check missing materials and stations"
+	TerminalPositiveAmount: "Enter a valid positive whole number"
+	TerminalDepositRejected: "Not enough storage, or this item is blocked by a filter"
+	TerminalDepositInventoryRejected: "Not stored. Check storage capacity and filters; the item remains in your inventory."
+	TerminalInspectStorage: "Inspect storage"
+	TerminalInspectStorageHint: "Check connections, permissions, capacity and filters. Open devices or the getting-started guide."
+	TerminalServerDepositHint: "The server checks available capacity; any remainder stays on the cursor."
+	TerminalDepositTitle: "Store in network"
+	TerminalReadyItemHint: "Recipe tree ready · Left-click to pick up; R for recipes; Shift + left-click for quick withdrawal"
+	TerminalStoredItemHint: "Left-click to pick up stored items; R for recipes and shortages; Shift + left-click for quick withdrawal"
+	TerminalBatchWithdrawSent: "Batch withdrawal request sent"
+	TerminalStoredCount: "Stored {0} items"
+	TerminalMissingAmount: "Missing: {0} ×{1}"
+	TerminalMissingItem: "Missing: {0}"
+	TerminalInspectReason: "Inspect: {0}"
+	TerminalWithdrawCount: "Took {0} items; the remainder stays in the network."
+	TerminalWithdrawPrefixed: "Took {0} items with the selected prefixes."
+	TerminalDepositReason: "Not stored: {0}"
+	TerminalDepositPartial: "Stored {0} items; the remainder stays on the cursor. {1}"
+	TerminalDepositCount: "Stored {0} items"
+	TerminalDepositInventory: "Stored {0} items; favorites and unstored items remain in inventory."
+	StoragePreviewRefused: "Cannot store: {0}"
+	StoragePreviewPartial: "Can store {0}; the remainder stays with you. {1}"
+	StoragePreviewAll: "Can store all {0} items"
+	StoragePreviewPick: "Select an item first"
+	StoragePreviewNoDevice: "No storage devices connected"
+	StoragePreviewFiltered: "Every storage device rejects this item through its filters"
+	StoragePreviewExcessTypes: "Stored item types exceed capacity. Add a disk to the drive or withdraw items first."
+	StoragePreviewFullTypes: "Item type slots are full; add a disk to the drive. Existing types can still be stored."
+	StoragePreviewFullAmount: "This item's quantity limit has been reached. Add a drive or use a Digital Singularity."
+	StoragePreviewFullCapacity: "Not enough capacity. Add a disk to the drive."
+	StoragePreviewNoInventory: "No eligible items to store, or the inventory changed. Favorites are retained."
 	OnlyPrefixedOn: Prefixed only
 	OnlyPrefixedOff: All items
 	RemoveHead: Remove First
@@ -671,6 +716,7 @@ UI: {
 	Vanilla_golem: Golem
 	Vanilla_duke_fishron: Duke Fishron
 	Vanilla_empress: Empress of Light
+	Vanilla_cultist: Lunatic Cultist
 	Vanilla_moonlord: Moon Lord
 	LblAndMore: " etc."
 	AcqMoreWays: "{0} and {1} more ways"

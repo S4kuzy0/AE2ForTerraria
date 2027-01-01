@@ -98,6 +98,7 @@ namespace AE2ForTerraria.Progression
 			_inferredCache.Clear(); InvalidateTierCache();
 
 			AppendInferredBosses();
+            OrderStandaloneLunarChain(Tiers, ActiveProviderName, NpcIndex.GetName);
             DefaultOrder = Tiers.ToArray();
             var savedOrder = !Main.dedServ ? global::AE2ForTerraria.UI.BossOrderPreferences.Order : Array.Empty<string>();
             if(savedOrder.Count > 0) ApplyOrder(savedOrder);
@@ -139,22 +140,15 @@ namespace AE2ForTerraria.Progression
 			ApplySummonDependencies(extras);
 			extras.Sort((a, b) => a.score.CompareTo(b.score));
 
-			int added = 0;
-
-			foreach ((int npc, float score) in extras)
-			{
-				string name = NpcIndex.GetName(npc);
-				if (string.IsNullOrWhiteSpace(name) || Tiers.Any(t => t.NpcIds.Contains(npc)) || MatchedByExistingTier(name))
-				{
-					continue;
-				}
-
+            // Keep the dependency-adjusted order and a single metadata-producing append.
+            // The existing name fallback remains for incomplete third-party providers.
+            int added = AppendOrderedInferredBosses(extras.Select(entry =>
+            {
+                int npc = entry.npc;
                 var modNpc = NPCLoader.GetNPC(npc);
                 string stableNpc = modNpc == null ? "Terraria/" + NPCID.Search.GetName(npc) : modNpc.Mod.Name + "/" + modNpc.Name;
-                var inferred = new ProgressionTier(Tiers.Count,"inf_"+stableNpc,name,"inferred");
-                inferred.NpcIds.Add(npc); Tiers.Add(inferred);
-				added++;
-			}
+                return (npc, stableNpc, NpcIndex.GetName(npc));
+            }), ActiveProviderName is "bosschecklist" or "builtin");
 
 			if (added > 0)
 			{
@@ -171,7 +165,61 @@ namespace AE2ForTerraria.Progression
 			}
 		}
 
-		private bool MatchedByExistingTier(string npcName)
+        // The native Cultist yields the Ancient Manipulator; the four lunar
+        // pillars precede Moon Lord. In standalone fallback only, keep existing
+        // pillar identities and payloads, and move the same objects as one block.
+        // Pillars are unordered relative to each other in-game, so preserve the
+        // existing inferred order rather than claiming a mandated pillar sequence.
+        internal static void OrderStandaloneLunarChain(List<ProgressionTier> tiers, string provider, Func<int,string> localizedName)
+        {
+            if (provider is not ("inferred" or "vanilla")) return;
+            var cultist = tiers.FirstOrDefault(t => t.Id=="cultist" && t.NpcIds.Contains(NPCID.CultistBoss));
+            var moon = tiers.FirstOrDefault(t => t.Id=="moonlord" && t.NpcIds.Contains(NPCID.MoonLordCore));
+            if (cultist==null || moon==null || tiers.IndexOf(cultist)>=tiers.IndexOf(moon)) return;
+            int[] npcs={NPCID.LunarTowerSolar,NPCID.LunarTowerVortex,NPCID.LunarTowerNebula,NPCID.LunarTowerStardust};
+            var pillars=tiers.Where(t=>t.NpcIds.Count==1 && npcs.Contains(t.NpcIds[0])).ToList();
+            // A translated inference filter can omit a known vanilla pillar.
+            // Restore only those exact IDs, using the same stable inferred key.
+            foreach(int npc in npcs)
+            {
+                if(pillars.Any(t=>t.NpcIds.Contains(npc))) continue;
+                string id="inf_Terraria/"+NPCID.Search.GetName(npc);
+                if(tiers.Any(t=>t.Id==id)) continue; // do not silently overwrite conflicting metadata
+                string label=localizedName(npc);
+                if(string.IsNullOrWhiteSpace(label)) continue;
+                var pillar=new ProgressionTier(0,id,label,"inferred");
+                pillar.NpcIds.Add(npc);
+                pillars.Add(pillar);
+            }
+            foreach(var pillar in pillars) tiers.Remove(pillar);
+            tiers.InsertRange(tiers.IndexOf(moon),pillars);
+            for(int i=0;i<tiers.Count;i++) tiers[i].Index=i;
+        }
+
+        // The order is supplied by ApplySummonDependencies, not re-sorted here.
+        // Numeric identity is authoritative. Same-name distinct inferred NPCs must
+        // not be lost in standalone mode; legacy external providers still use their
+        // existing name fallback because they can omit IDs for boss variants.
+        internal int AppendOrderedInferredBosses(IEnumerable<(int npc, string stableNpc, string name)> ordered,
+            bool preserveProviderNameFallback)
+        {
+            int added = 0;
+            foreach (var (npc, stableNpc, name) in ordered)
+            {
+                string id = "inf_" + stableNpc;
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(stableNpc)
+                    || Tiers.Any(t => t.Id == id || t.NpcIds.Contains(npc))
+                    || MatchedByExistingTier(name, preserveProviderNameFallback))
+                    continue;
+                var tier = new ProgressionTier(Tiers.Count, id, name, "inferred");
+                tier.NpcIds.Add(npc);
+                Tiers.Add(tier);
+                added++;
+            }
+            return added;
+        }
+
+		private bool MatchedByExistingTier(string npcName, bool preserveProviderNameFallback)
 		{
 			string want = Normalize(npcName);
 			if (want.Length < 4)
@@ -182,6 +230,7 @@ namespace AE2ForTerraria.Progression
 
 			foreach (ProgressionTier tier in Tiers)
 			{
+                if (!preserveProviderNameFallback && tier.NpcIds.Count > 0) continue;
 				string have = Normalize(tier.DisplayName);
 				if (have.Length >= 4 && (have.Contains(want) || want.Contains(have)))
 				{
