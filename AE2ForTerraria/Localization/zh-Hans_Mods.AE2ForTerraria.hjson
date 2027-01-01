@@ -296,6 +296,29 @@ Configs: {
 }
 
 UI: {
+	CraftPanelOnce: "一次任务"
+	CraftPanelKeep: "保持库存"
+	CraftPanelToNetwork: "产出：进网络"
+	CraftPanelRestockNetwork: "补货：进网络"
+	CraftPanelToInventory: "产出：玩家背包"
+	CraftPanelNeedManage: "需要网络管理权限"
+	CraftPanelEdit: "修改"
+	CraftPanelRemove: "移除"
+	CraftPanelPaused: "已暂停"
+	CraftPanelWaiting: "等待处理"
+	CraftPanelCancel: "取消"
+	CraftPanelKeepEmpty: "在配方页选择物品和数量，点击保持库存。"
+	CraftPanelJobsEmpty: "暂无任务，在配方页选择数量后下单。"
+	CraftPanelWaitingNetwork: "等待网络数据"
+	CraftPanelAddStation: "放入工作站"
+	CraftPanelStationPlace: "手持工作站后点击；自动增加空槽"
+	CraftPanelStationTake: "点击取回 · 此网络内的终端共用"
+	CraftPanelStationChanged: "工作站已断开或槽位已变化"
+	CraftPanelStockCount: "当前 {0} / 目标 {1}"
+	CraftPanelJobCount: "已完成 {0} / {1}"
+	CraftPanelKeepSummary: "共 {0} 项库存目标 · 补货产出进入网络"
+	CraftPanelJobSummary: "共 {0} 项任务 · {1}"
+	CraftPanelStationCount: "已接入 {0} 个工作站 · 保留原配方环境条件"
 	SearchAllMods: 全部模组
 	SearchResultCount: 共 {0} 项
 	SearchClearQuery: 清除搜索词

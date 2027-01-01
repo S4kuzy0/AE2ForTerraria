@@ -299,6 +299,29 @@ Configs: {
 }
 
 UI: {
+	CraftPanelOnce: "Jobs"
+	CraftPanelKeep: "Keep Stock"
+	CraftPanelToNetwork: "Output: Network"
+	CraftPanelRestockNetwork: "Restock: Network"
+	CraftPanelToInventory: "Output: Inventory"
+	CraftPanelNeedManage: "Network management permission required"
+	CraftPanelEdit: "Edit"
+	CraftPanelRemove: "Remove"
+	CraftPanelPaused: "Paused"
+	CraftPanelWaiting: "Waiting"
+	CraftPanelCancel: "Cancel"
+	CraftPanelKeepEmpty: "On the Recipes page, select an item and quantity, then choose Keep Stock."
+	CraftPanelJobsEmpty: "No jobs. Set a quantity on the Recipes page to place an order."
+	CraftPanelWaitingNetwork: "Waiting for network data"
+	CraftPanelAddStation: "Add a station"
+	CraftPanelStationPlace: "Hold a station and click. A new empty slot is added automatically."
+	CraftPanelStationTake: "Click to retrieve. Shared by terminals on this network."
+	CraftPanelStationChanged: "The station disconnected or its slots changed."
+	CraftPanelStockCount: "Stored: {0} / Target: {1}"
+	CraftPanelJobCount: "Completed: {0} / {1}"
+	CraftPanelKeepSummary: "Stock targets: {0} · Restock to network"
+	CraftPanelJobSummary: "Jobs: {0} · {1}"
+	CraftPanelStationCount: "Connected stations: {0} · Recipe environment requirements still apply"
 	SearchAllMods: All mods
 	SearchResultCount: "{0} matches"
 	SearchClearQuery: Clear search
