@@ -69,7 +69,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
     {
         var hash=new HashCode(); hash.Add(Language.ActiveCulture);hash.Add(_stations);hash.Add(_showKeep);hash.Add(_width);hash.Add(_height);
         hash.Add(UISystem.TerminalCanManage);hash.Add(UISystem.TerminalReadable);
-        hash.Add(UISystem.ActiveCraftingCpu?.OutputToInventory);
+        hash.Add(UISystem.ActiveCraftingCpu?.OutputToInventory);hash.Add(UISystem.ActiveCraftingCpu?.LastStatus);
         if (_stations)
             foreach (var host in UISystem.GetStationHosts())
             {
@@ -166,7 +166,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
                 var icon=UIItemIcon.Create(job.Key.Type,32,null);Place(icon,9,9,32,32);row.Append(icon);
                 Label(row,UIItemNames.Display(job.Key),49,8,width-230);
                 Label(row,ModText.Format("CraftPanelJobCount","已完成 {0} / {1}",job.Done,job.Total),49,34,width-65,.72f);
-                Label(row,cpu.Paused || job.Paused ? ModText.Get("CraftPanelPaused","已暂停") : job.LastStatus ?? ModText.Get("CraftPanelWaiting","等待处理"),49,58,width-65,.72f);
+                Label(row,cpu.Paused || job.Paused ? ModText.Get("CraftPanelPaused","已暂停") : string.IsNullOrEmpty(job.LastStatus) ? ModText.Get("CraftPanelWaiting","等待处理") : LegacyCraftStatus.Display(job.LastStatus),49,58,width-65,.72f);
                 Button(row,cpu.Paused || job.Paused ? ModText.Get("BtnResume","继续") : ModText.Get("BtnPause","暂停"),width-132,8,58,()=>
                 {
                     if (!CanManage()) return;
@@ -185,7 +185,7 @@ internal sealed class UIIntegratedCraftingPanel : UIElement
             }
         }
         if (count==0) {var row=Row(56);Label(row,_showKeep ? ModText.Get("CraftPanelKeepEmpty","在配方页选择物品和数量，点击保持库存。") : ModText.Get("CraftPanelJobsEmpty","暂无任务，在配方页选择数量后下单。"),12,16,width-24);}
-        _status.SetText(_showKeep ? ModText.Format("CraftPanelKeepSummary","共 {0} 项库存目标 · 补货产出进入网络",count) : ModText.Format("CraftPanelJobSummary","共 {0} 项任务 · {1}",count,UISystem.ActiveCraftingCpu?.LastStatus ?? ModText.Get("CraftPanelWaitingNetwork","等待网络数据")));
+        _status.SetText(_showKeep ? ModText.Format("CraftPanelKeepSummary","共 {0} 项库存目标 · 补货产出进入网络",count) : ModText.Format("CraftPanelJobSummary","共 {0} 项任务 · {1}",count,string.IsNullOrEmpty(UISystem.ActiveCraftingCpu?.LastStatus) ? ModText.Get("CraftPanelWaitingNetwork","等待网络数据") : LegacyCraftStatus.Display(UISystem.ActiveCraftingCpu.LastStatus)));
         if(!UISystem.TerminalReadable) _status.SetText(UISystem.TerminalAccessStatus);
     }
 

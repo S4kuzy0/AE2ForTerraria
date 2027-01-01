@@ -296,6 +296,14 @@ Configs: {
 }
 
 UI: {
+	CraftStateQueueRetained: "队列已暂停；任务已保留"
+	CraftStateLegacyQueued: "已加入旧设备队列"
+	CraftStateAwaitStorage: "等待连接存储"
+	CraftStateAwaitAccess: "等待使用权限"
+	CraftStateAwaitRecipe: "等待可用配方"
+	CraftStatePlanLimit: "规划达到复杂度上限，请拆分任务"
+	CraftStateNetworkChanged: "网络已变化，等待重新规划"
+	CraftStateMaterialsLocked: "材料已锁定，需要管理权限"
 	CraftPanelOnce: "一次任务"
 	CraftPanelKeep: "保持库存"
 	CraftPanelToNetwork: "产出：进网络"

@@ -525,7 +525,7 @@ namespace AE2ForTerraria.UI
 					+ "   |   " + (_cpu.Paused
 						? ModText.Get("StatusPaused", "队列已暂停")
 						: ModText.Get("StatusRunning", "运行中"))
-					+ "   |   " + _cpu.LastStatus);
+					+ "   |   " + LegacyCraftStatus.Display(_cpu.LastStatus));
 
 			_pauseButton?.SetText(_cpu?.Paused == true
 				? ModText.Get("BtnResume", "继续")

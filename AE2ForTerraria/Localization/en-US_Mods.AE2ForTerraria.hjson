@@ -299,6 +299,14 @@ Configs: {
 }
 
 UI: {
+	CraftStateQueueRetained: "Queue paused; job retained"
+	CraftStateLegacyQueued: "Queued on the legacy machine"
+	CraftStateAwaitStorage: "Waiting for storage to connect"
+	CraftStateAwaitAccess: "Waiting for access permission"
+	CraftStateAwaitRecipe: "Waiting for an available recipe"
+	CraftStatePlanLimit: "Planning limit reached; split the job"
+	CraftStateNetworkChanged: "Network changed; waiting to replan"
+	CraftStateMaterialsLocked: "Materials are locked; management permission required"
 	CraftPanelOnce: "Jobs"
 	CraftPanelKeep: "Keep Stock"
 	CraftPanelToNetwork: "Output: Network"
